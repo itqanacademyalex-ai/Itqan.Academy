@@ -1596,7 +1596,7 @@ setInterval(async()=>{if(role!='s'||!admitted||final||!conn||!conn.open)return;
    الطالب: لو اتصال المايك بتاعه فشل أو اتقفل وهو فاتح المايك، يبعته تاني لوحده. */
 /* الطالب بيبلّغ المعلم بالمشاكل اللي حصلت عنده عشان تتكتب في تقرير نهاية الحصة */
 function dg(k,v){try{if(role=='s'&&conn&&conn.open)conn.send({t:'dg',k,v})}catch(e){}}
-function micResend(){if(role!='s'||!micS||!micS.enabled)return;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}sendMic()}
+function micResend(){/* إصلاح: الطالب بيرد على طلب المعلم حتى لو التراك اتقفل أو مات — قبل كده كان بيرجع من غير ما يعمل حاجة */if(role!='s'||!admitted||!canTalk)return;if(!micS||micS.readyState!='live'){window.micWant=1;prepMic(0).then(ok=>{if(!ok)return;if(micS&&micS.readyState=='live')micS.enabled=true;sendMic()});return}if(!micS.enabled)micS.enabled=true;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}sendMic()}
 setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
  for(const o of Object.values(conns)){if(!o.adm||!o.can||!o.mic||!o.c||!o.c.open){o.mb=0;continue}
   const pc=o.mc&&o.mc.peerConnection,q=pcSt(o.mc);let bad=!pc||q=='failed'||q=='closed';
