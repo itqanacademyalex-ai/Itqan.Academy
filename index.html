@@ -1596,7 +1596,7 @@ setInterval(async()=>{if(role!='s'||!admitted||final||!conn||!conn.open)return;
    الطالب: لو اتصال المايك بتاعه فشل أو اتقفل وهو فاتح المايك، يبعته تاني لوحده. */
 /* الطالب بيبلّغ المعلم بالمشاكل اللي حصلت عنده عشان تتكتب في تقرير نهاية الحصة */
 function dg(k,v){try{if(role=='s'&&conn&&conn.open)conn.send({t:'dg',k,v})}catch(e){}}
-function micResend(){/* إصلاح: الطالب بيرد على طلب المعلم حتى لو التراك اتقفل أو مات — قبل كده كان بيرجع من غير ما يعمل حاجة */if(role!='s'||!admitted||!canTalk)return;if(!micS||micS.readyState!='live'){window.micWant=1;prepMic(0).then(ok=>{if(!ok)return;if(micS&&micS.readyState=='live')micS.enabled=true;sendMic()});return}if(!micS.enabled)micS.enabled=true;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}sendMic()}
+function micResend(){/* إصلاح: الطالب بيرد على طلب المعلم حتى لو التراك اتقفل أو مات —بس بشرط إنه هو نفسه فاتح المايك، عشان ما نفتحش مايك حد قافله بنفسه */if(role!='s'||!admitted||!canTalk||!window.micUser)return;if(!micS||micS.readyState!='live'){prepMic(0).then(ok=>{if(!ok||!window.micUser||!canTalk)return;if(micS&&micS.readyState=='live'){micS.enabled=true;sendMic()}});return}micS.enabled=true;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}sendMic()}
 setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
  for(const o of Object.values(conns)){if(!o.adm||!o.can||!o.mic||!o.c||!o.c.open){o.mb=0;continue}
   const pc=o.mc&&o.mc.peerConnection,q=pcSt(o.mc);let bad=!pc||q=='failed'||q=='closed';
@@ -1632,7 +1632,7 @@ async function sMic(){window.acUnlock&&acUnlock();
   if(micS.enabled&&LG.pub){micS.enabled=false;ui();return}const me=await lgMe(1);if(LG.on)peer.broadcast(me);ui();return}
  if(!canTalk)return alert('كتم المعلم ميكروفونك');
  if(!micS||micS.readyState!='live'){if(await prepMic(1))sendMic();return}
- if(micS.enabled){micS.enabled=false;ui()}else{const stale=micStale(micS);sendMic();if(stale){window._quietReset=1;audioReset().finally(()=>{window._quietReset=0})}}
+ if(micS.enabled){micS.enabled=false;window.micUser=0;ui()}else{const stale=micStale(micS);sendMic();if(stale){window._quietReset=1;audioReset().finally(()=>{window._quietReset=0})}}
 }
 function micReady(){return micP||Promise.resolve(!!(micS&&micS.readyState=='live'))}
 /* بيطلب إذن الميكروفون ويحتفظ بالـtrack مقفول (enabled=false) لحد ما المعلم يقبل الطالب */
@@ -1649,7 +1649,7 @@ function prepMic(g){
 /* بيفتح المايك ويبعته للمعلم — يتنفذ تلقائياً أول ما الطالب يتقبل */
 function sendMic(){
  if(!micS||micS.readyState!='live'||!canTalk||!admitted||!peer||peer.destroyed)return;
- micS.enabled=true;
+ window.micUser=1;micS.enabled=true;
  if(!myCall){const c=myCall=peer.call('itqan-'+room,new MediaStream([micS]));setTimeout(()=>{try{audioPri(c.peerConnection)}catch(e){}},900);c.on('close',()=>{if(myCall===c)myCall=null});watchCall(c,'الميكروفون')}
  ui()}
 function dropCall(){if(micS)micS.enabled=false;if(myCall){const c=myCall;myCall=null;try{c.close()}catch(e){}}ui()}
