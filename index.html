@@ -577,7 +577,7 @@ async function getIce(){
  try{await psReady}catch(e){}
  const tu=TURN_STATIC.concat(await metIce());iceWhy=tu.length?'':'لا توجد بيانات TURN';
  hasTurn=tu.some(x=>JSON.stringify(x.urls||'').indexOf('turn')>-1);
- ICE={iceServers:STUN.concat(tu)};return ICE}
+ ICE={iceServers:STUN.concat(tu)};window.ITQAN_ICE=ICE;return ICE}
 const MC={audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false,channelCount:1,sampleRate:48000}};
 /* عدّاد الصوت + كاشف «المايك مفتوح بس مش بيلقط»: المايك الحقيقي دايماً فيه همس بسيط حتى في أوضة ساكتة،
    فلو الإشارة صفر بالظبط (أو محرّك الصوت متوقف) لمدة 5 ثواني يبقى فيه خلل → window.MZ بيعدّ الثواني */

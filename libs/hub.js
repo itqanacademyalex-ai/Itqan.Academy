@@ -42,7 +42,7 @@
     } catch (e) {}
     /* إصلاح: لو كلاودفلير مش راجع TURN، نستخدم TURN بتاع الصفحة (ExpressTURN) بدل STUN لوحده —
        من غيره الصوت بيبقى في اتجاه واحد على الشبكات الصعبة */
-    try{const w=window.ICE;if(w&&Array.isArray(w.iceServers)&&w.iceServers.some(x=>String((x&&x.urls)||'').indexOf('turn')>-1))return w}catch(e){}
+    try{const w=window.ITQAN_ICE;if(w&&Array.isArray(w.iceServers)&&w.iceServers.some(x=>String((x&&x.urls)||'').indexOf('turn')>-1))return w.iceServers}catch(e){}
     return ICE;
   }
   /* 🔊 صوت أثبت: لو جزء صغير من الصوت ضاع في السكة (نت ضعيف في الرفع) بيطلع «زي الروبوت».
