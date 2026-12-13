@@ -1482,7 +1482,7 @@ async function startTPeer(){
    c.on('stream',s=>{const o=conns[c.peer];if(!o||!o.adm||!o.cp){c.close();return}o.sc=c;if(!boxes['s:'+c.peer])sys('📷 '+o.name+' فتح الكاميرا');showCam('s:'+c.peer,s,o.name)});
    c.on('close',()=>hideCam('s:'+c.peer));return}
   {const o=conns[c.peer];if(o)o.mc=c}
-  c.on('stream',s=>{const o=conns[c.peer];if(!o||!o.adm||!o.can)return;o.mc=c;attachMic(o,s)});
+  c.on('stream',s=>{const o=conns[c.peer];if(!o||!o.adm||!o.can)return;/* صوت مكالمة قديمة وصل متأخر بعد ما واحدة أحدث بقت شغالة: مانسيبش الميت يغلب الحيّ */if(o.mc&&o.mc!==c&&o.mc.open!==false)return;o.mc=c;attachMic(o,s)});
   c.on('close',()=>{const o=conns[c.peer];if(o&&(o.mc===c||!o.mc))dropMic(o)});
  });
 }
@@ -1604,8 +1604,28 @@ setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
   o.mb=bad?(o.mb||0)+1:0;{const au=o.mb>=2?0:1;if(o.auS!==au){o.auS=au;try{render()}catch(e){}}}
   if(!bad&&o.mrN&&Date.now()-(o.mrT||0)>60000)o.mrN=0;
   if(o.mb>=3&&Date.now()-(o.mrT||0)>[12,25,45,60][Math.min(o.mrN||0,3)]*1000){o.mb=0;o.mrT=Date.now();o.mrN=(o.mrN||0)+1;hS(o.name).remic++;hEv('🎤 صوت '+o.name+' مش واصل للمعلم — اتطلب منه يبعته تاني');try{o.c.send({t:'remic'})}catch(e){}}}},5000);
-setInterval(()=>{if(role!='s'||!admitted||final||!micS||!micS.enabled||!canTalk)return;const q=pcSt(myCall);
+setInterval(()=>{if(role!='s'||!admitted||final||!micS||!micS.enabled||!canTalk)return;let q=pcSt(myCall);
+ /* «واقف لحظة» مش فشل: بنديله ~6 ثواني يرجع لوحده قبل أي إعادة بعت — والجودة الضعيفة لوحدها مابتقطعش المكالمة أبدًا (بتتظبط بالبتريت تحت) */
+ if(q=='disconnected'){window._mdT=window._mdT||Date.now();if(Date.now()-window._mdT<6000)return;q='failed'}else window._mdT=0;
  if(!myCall||q=='failed'||q=='closed'){if(Date.now()-(window._mrS||0)>8000){window._mrS=Date.now();micResend()}}},4000);
+/* 🔊 صوت الطالب بيكيّف نفسه مع نتّه: لما الشبكة تتخنق أو الصوت يضيع، بنقلل جودة الصوت على مراحل (64 → 32 → 20 كيلو)
+   بدل ما الصوت يقطع خالص، وأول ما الشبكة ترتاح بنرجّعه. FEC/DTX في الـSDP زي ما هما — إحنا بنغيّر البتريت بس.
+   الجودة الضعيفة لوحدها مابتقطعش المكالمة: إعادة البعت بتحصل بس لو المكالمة فشلت أو اتقفلت (فوق). */
+const MBR=[64000,32000,20000];let mbrI=0,mbrC=null,mbrN=-1,mbrL=0,mbrBad=0,mbrGood=0;
+function mbrSend(br){const c=myCall;if(!c||!c.peerConnection)return;let ss=[];try{ss=c.peerConnection.getSenders?c.peerConnection.getSenders():[]}catch(e){return}
+ ss.filter(se=>se&&se.track&&se.track.kind=='audio').forEach(se=>{try{const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=br;se.setParameters(q).catch(()=>{})}catch(e){}})}
+setInterval(async()=>{try{if(role!='s'||!admitted||final||!canTalk||!micS||!micS.enabled||!myCall||!myCall.peerConnection)return;
+ if(mbrC!==myCall){mbrC=myCall;mbrI=0;mbrN=-1;mbrL=0;mbrBad=0;mbrGood=0;mbrSend(MBR[0])}
+ let sent=0,lim='',lost=0;const ST=await myCall.peerConnection.getStats();
+ ST.forEach(r=>{if(r.type=='outbound-rtp'&&(r.kind||r.mediaType)=='audio'){sent=r.packetsSent||0;lim=r.qualityLimitationReason||''}
+  else if(r.type=='remote-inbound-rtp'&&(r.kind||r.mediaType)=='audio'){lost=r.packetsLost||0}});
+ const dP=sent-(mbrN<0?sent:mbrN);mbrN=sent;
+ /* خنق حقيقي: المحرّك بيقول الشبكة هي اللي مضيقة عليه، أو أكتر من 8% من الصوت بيضيع */
+ const bad=lim=='bandwidth'||(dP>0&&lost-mbrL>dP*0.08);mbrL=lost;
+ mbrBad=bad?mbrBad+1:0;mbrGood=bad?0:mbrGood+1;
+ if(mbrBad>=2&&mbrI<MBR.length-1){mbrI++;mbrBad=0;mbrGood=0;mbrSend(MBR[mbrI])}
+ else if(mbrGood>=3&&mbrI>0){mbrI--;mbrBad=0;mbrGood=0;mbrSend(MBR[mbrI])}
+}catch(e){}},4000);
 /* الآيفون بيوقف الصوت لو جت مكالمة أو رسالة صوتية أو اتغيّرت السماعة: نشغّله تاني على طول، ولو اترفض يظهر زرار تشغيل الصوت */
 A.addEventListener('pause',()=>{if(role=='s'&&A.srcObject)setTimeout(()=>{if(A.paused)A.play().then(()=>$('#unm').hidden=true).catch(()=>$('#unm').hidden=false)},300)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role=='s'&&A.srcObject&&A.paused)A.play().then(()=>$('#unm').hidden=true).catch(()=>$('#unm').hidden=false)});
@@ -1649,10 +1669,13 @@ function prepMic(g){
 /* بيفتح المايك ويبعته للمعلم — يتنفذ تلقائياً أول ما الطالب يتقبل */
 function sendMic(){
  if(!micS||micS.readyState!='live'||!canTalk||!admitted||!peer||peer.destroyed)return;
- micS.enabled=true;
+ /* المايك بيتبعت فعلاً دلوقتي ← نيّة الطالب = مفتوح (ده اللي micResend بيستأذن بيه) */
+ window.micUser=1;micS.enabled=true;
+ /* اتصال المايك لو فشل أو اتقفل: بنقفله ونبعت واحد جديد — زمان كان بيفضل ماسك مكانه فالصوت مايتعادش بعته خالص */
+ if(myCall){const q=pcSt(myCall);if(q=='failed'||q=='closed'){const c=myCall;myCall=null;try{c.close()}catch(e){}}}
  if(!myCall){const c=myCall=peer.call('itqan-'+room,new MediaStream([micS]));setTimeout(()=>{try{audioPri(c.peerConnection)}catch(e){}},900);c.on('close',()=>{if(myCall===c)myCall=null});watchCall(c,'الميكروفون')}
  ui()}
-function dropCall(){if(micS)micS.enabled=false;if(myCall){const c=myCall;myCall=null;try{c.close()}catch(e){}}ui()}
+function dropCall(){window.micUser=0;if(micS)micS.enabled=false;if(myCall){const c=myCall;myCall=null;try{c.close()}catch(e){}}ui()}
 function stopMic(){if(micS){const t=micS;micS=null;t.stop()}if(sSr){sSr.stop();sSr=null}stopSScr();dropCall()}
 /* تطبيق الكمبيوتر: بنبلّغه ببداية/نهاية مشاركة الشاشة عشان يظهر زر القلم للرسم على الشاشة */
 const shareSig=on=>{try{window.itqanApp&&window.itqanApp.share&&window.itqanApp.share(on)}catch(e){}};
