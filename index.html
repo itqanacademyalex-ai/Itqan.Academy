@@ -860,6 +860,22 @@ function vGet(c){try{return localStorage.getItem('itqan_v_'+c)||''}catch(e){retu
 const REG_URL='https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
 /* الرابط المكتوب في البرنامج له الأولوية على أي رابط قديم محفوظ على الجهاز */
 const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.getItem('itqan_reg')||'{}').u||''}catch(e){return ''}};
+/* ===== 🗄 حسابات Drive المتعددة للتسجيلات =====
+   كل حساب فيه نسخة من نفس السكربت (registry.gs) متنشرة كـ Web app، والترتيب هنا هو ترتيب الاستخدام:
+   لما حساب يقرب يتملي، الرفع بينتقل للي بعده ويفضل عليه (مفيش رجوع تلقائي لحساب مليان).
+   عشان تضيف حساب جديد: حط رابط /exec بتاع النشر بتاعه في سطر جديد في آخر القايمة. مفيش أي حاجة تانية في الكود.
+   (لو خليت عنصر واحد بس — اللي هو الحساب الحالي — البرنامج بيشتغل زي الأول بالظبط) */
+const REC_HOSTS=[
+ REG_URL /* 1) الحساب الحالي: سكربت السجل اللي فوق */
+ /* , 'https://script.google.com/macros/s/AKfycb.../exec'  // 2) الحساب التاني */
+ /* , 'https://script.google.com/macros/s/AKfycb.../exec'  // 3) والتالت وهكذا */
+];
+/* هامش الأمان: لازم يبقى أكبر من أكبر تسجيل واحد، عشان الحساب مايتمليش في نص الرفع (ونضيّع آخر الفيديو).
+   حصة ساعتين ≈ 700 ميجا فيديو، فـ 300 ميجا قليل — سيبها 1 جيجا، وكبّرها لو الحصص أطول من كده */
+const REC_MARGIN=1024*1024*1024;
+const REC_IX='itqan_rec_host'; /* رقم الحساب اللي بنرفع عليه دلوقتي — محفوظ على الجهاز عشان يفضل بعد أي تحديث للصفحة */
+function recIdx(){try{const i=+localStorage.getItem(REC_IX);return i>=0&&i<REC_HOSTS.length?i:0}catch(e){return 0}}
+function recIdxSet(i){try{localStorage.setItem(REC_IX,String(i))}catch(e){}}
 /* الجدول على الموقع نفسه (schedule.json) — من غير جوجل. الوقت من ساعة السيرفر (Date header) بتوقيت القاهرة، مش من ساعة الموبايل */
 async function siteChk(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),10000);
  const r=await fetch('schedule.json?t='+Date.now(),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const J=await r.json(),x=(J.rooms||{})[String(code).toLowerCase()];
@@ -3704,6 +3720,18 @@ function recHold(){try{if(!recLive())return false;
  return now-(window.RCHK||0)<Math.min(480000,60000*Math.pow(2,Math.max(0,(window.RN||1)-1)))}catch(e){return false}}
 /* أثناء الحصة: الرفع بأجزاء 512 كيلو وبحد أقصى ~1.2 ميجابت/ثانية في الأول (وبيقل لوحده لو النت اتخنق) عشان مايزاحمش الصوت */
 const RPIECE=524288,RCAP=150000;
+/* ---- 🗄 المساحة والتنقّل بين حسابات Drive (قبل أي رفع) ---- */
+/* المساحة الفاضية على حساب Drive ده بالبايت — -1 معناها السكربت مردّش (نسخة قديمة أو مش منشور)،
+   وفي الحالة دي بنكمّل رفع عادي بدل ما نعتبره مليان */
+async function recFree(u){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+ try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'sp'}),signal:ac.signal});const j=await r.json();return j&&j.ok&&j.free>=0?+j.free:-1}catch(e){return -1}finally{clearTimeout(tm)}}
+/* الحساب اللي هيرفع عليه: بنسأل الحساب الحالي عن المساحة الفاضية، ولو أقل من الهامش بننقل للي بعده
+   ونحفظ الاختيار. لو كلهم مليانين بيرجّع null (المعلم بيتبلّغ في سجل الحصة) */
+async function recHost(){
+ const n=REC_HOSTS.length;if(!n)return null;const s=recIdx();
+ for(let k=0;k<n;k++){const i=(s+k)%n,free=await recFree(REC_HOSTS[i]);
+  if(free<0||free>=REC_MARGIN){if(i!==s){recIdxSet(i);try{hEv('↪️ التسجيلات هترفع من دلوقتي على حساب Drive رقم '+(i+1)+' — الحساب رقم '+(s+1)+' قرب يتملي')}catch(e){}}return{u:REC_HOSTS[i],i:i}}}
+ return null}
 function recUp(meta,onSt){
  const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now()};
  const sv=()=>rtx('meta','readwrite',s=>s.put(meta)).catch(()=>{});
@@ -3721,8 +3749,19 @@ function recUp(meta,onSt){
   U.busy=1;
   try{
    /* الرفع بيروح لسكربت السجل الأول (بيعمل فولدر لكل حصة)، ولو مارضيش بيرجع لسكربت التسجيل القديم */
-   if(!meta.sid){if(!meta.fb&&REG_URL&&meta.u!==REG_URL){meta.u0=meta.u;meta.u=REG_URL}
-    let j;try{j=await api({a:'start',name:meta.name,mime:meta.mime,f:meta.f||'',c:meta.c||''})}catch(e){/* مشكلة نت ← نعيد على نفس السجل (عشان الملف يروح لفولدر الحصة ويظهر في المكتبة). نرجع للسكربت القديم بس لو السجل رفض فعلًا */if(meta.u0&&!meta.fb&&!UPNET(e)){meta.fb=1;meta.u=meta.u0;j=await api({a:'start',name:meta.name,mime:meta.mime})}else throw e}
+   if(!meta.sid){
+    /* 🗄 بنسأل عن المساحة الفاضية قبل أي رفع. الحساب الحالي قرب يتملي ← اللي بعده، ولو كلهم مليانين
+       بنقول للمعلم بوضوح والتسجيل بيفضل محفوظ على الجهاز ويرجع لوحده أول ما تفضى مساحة (مش بنضيّعه) */
+    if(!meta.h)meta.h=await recHost();
+    if(!meta.h){if(!U.full){U.full=1;try{hEv('⚠️ مفيش مساحة على أي حساب Drive ('+REC_HOSTS.length+' حساب) — التسجيل محفوظ على الجهاز وهيرفع لوحده أول ما تفضى مساحة. كلّم الإدارة.')}catch(e){}}U.err='مفيش مساحة على أي حساب Drive';U.busy=0;onSt&&onSt();setTimeout(U.pump,60000);return}
+    if(meta.u!==meta.h.u){if(!meta.u0&&meta.u&&meta.u!==meta.h.u)meta.u0=meta.u;meta.u=meta.h.u;meta.sid='';meta.off=0;await sv()}
+    let j;try{j=await api({a:'start',name:meta.name,mime:meta.mime,f:meta.f||'',c:meta.c||''})}catch(e){
+     /* الحساب رفض الرفع: بنجرب الحساب اللي بعده مرة واحدة (التسجيل لسه في الذاكرة وعلى الجهاز) قبل ما نبلّغ */
+     let nx=null;const n=REC_HOSTS.length,ci=meta.h?meta.h.i:0;if(!UPNET(e)&&n>1){const k=(ci+1)%n;if(k!==ci)nx={u:REC_HOSTS[k],i:k}}
+     if(nx){meta.h=nx;meta.u=nx.u;meta.sid='';meta.off=0;await sv();try{hEv('↪️ رفع «'+meta.name+'» اتنقل لحساب Drive رقم '+(nx.i+1)+' — '+String(e.message||e).slice(0,60))}catch(x){}
+      j=await api({a:'start',name:meta.name,mime:meta.mime,f:meta.f||'',c:meta.c||''})}
+     /* مشكلة نت ← نعيد على نفس السجل (عشان الملف يروح لفولدر الحصة ويظهر في المكتبة). نرجع للسكربت القديم بس لو السجل رفض فعلًا */
+     else if(meta.u0&&!meta.fb&&!UPNET(e)){meta.fb=1;meta.u=meta.u0;j=await api({a:'start',name:meta.name,mime:meta.mime})}else throw e}
     meta.sid=j.s;await sv()}
    while(U.q.length){if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);break}
     const live=recLive()&&window.HUBMODE,t0=Date.now();
@@ -3747,7 +3786,7 @@ function recUp(meta,onSt){
    /* جلسة الرفع ضاعت من السيرفر (رفع قديم قبل التحديث): مفيش طريقة نكمّل نفس الملف — نوقف بدل ما نعيد للأبد */
    /* رفع قديم مش هيكمل أبدًا: جلسة Drive انتهت (بتعيش أسبوع) أو الأجزاء مش متطابقة مع اللي على Drive — بيتلغى بدل ما يفضل يعيد كل حصة ويستهلك النت */
    if((/^session/.test(U.err)&&U.fails>=3)||(/^(chunk|drive) (400|404)/.test(U.err)&&U.fails>=4)){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{rtx('meta','readwrite',s=>s.delete(meta.id))}catch(x){}try{hEv('⚠️ رفع «'+meta.name+'» وقف نهائيًا (جلسة الرفع انتهت)')}catch(x){}U.busy=0;onSt&&onSt();return}
-   if(meta.u0&&!meta.fb&&meta.u===REG_URL&&meta.off===0&&U.fails>=3&&!UPNET(U.err)&&!/^chunk 4/.test(U.err)){meta.fb=1;meta.u=meta.u0;meta.sid='';U.fails=0;try{hEv('↪️ رفع «'+meta.name+'» رجع لسكربت التسجيل القديم ('+U.err+')')}catch(x){}}if(U.fails==3)try{hEv('⚠️ رفع التسجيل على Drive بيتعطّل ('+U.err+') — بيحاول تاني لوحده')}catch(x){}U.busy=0;onSt&&onSt();setTimeout(U.pump,Math.min(30000,2000*U.fails));return}
+   if(meta.u0&&!meta.fb&&meta.u!==meta.u0&&meta.off===0&&U.fails>=3&&!UPNET(U.err)&&!/^chunk 4/.test(U.err)){meta.fb=1;meta.u=meta.u0;meta.sid='';U.fails=0;try{hEv('↪️ رفع «'+meta.name+'» رجع لسكربت التسجيل القديم ('+U.err+')')}catch(x){}}if(U.fails==3)try{hEv('⚠️ رفع التسجيل على Drive بيتعطّل ('+U.err+') — بيحاول تاني لوحده')}catch(x){}U.busy=0;onSt&&onSt();setTimeout(U.pump,Math.min(30000,2000*U.fails));return}
   U.busy=0;onSt&&onSt();if(U.q.length&&!U.fin)U.pump()};
  return U}
 /* ---- المحرك: يرسم الفيديو على canvas ويدمج الأصوات ويسجل ---- */
@@ -3857,6 +3896,14 @@ function libFetch(c){if(LIBP[c]&&Date.now()-LIBP[c].t<20000)return LIBP[c].p;
   /* POST الأول (أضمن)، ولو السكربت المنشور لسه مايعرفهوش نجرّب GET */
   try{j=await go(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'lib',c})});if(j&&!j.ok&&(!j.e||j.e=='key'))j=null}catch(e){}
   if(!j&&!slow)try{j=await go(u+(u.includes('?')?'&':'?')+'a=lib&c='+encodeURIComponent(c)+'&t='+Date.now(),{})}catch(e){}
+  /* 🗄 حصص اترفعت على حساب Drive تاني (بعد ما الحساب الأول قرب يتملي): بنجيبها من حسابها وندمجها مع مكتبة
+     الحساب الأساسي، عشان الحصة تفضل ظاهرة للطلاب مهما كان الحساب اللي اترفعت عليه. أي حساب مش راد بيتجاهل */
+  if(j&&j.ok&&REC_HOSTS.length>1){try{const items=j.items||[],rest=REC_HOSTS.filter(x=>x!==u);
+   const got=await Promise.all(rest.map(async x=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
+    try{const r=await fetch(x,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'lib',c}),signal:ac.signal});const k=JSON.parse(await r.text());return k&&k.ok&&k.items?k.items:[]}catch(e){return[]}finally{clearTimeout(t)}}));
+   got.forEach(m=>m.forEach(it=>{const same=items.filter(z=>z.d===it.d)[0];
+    if(!same)items.push(it);else{const have={};(same.files||[]).forEach(f=>have[f.id]=1);(it.files||[]).forEach(f=>{if(!have[f.id])same.files.push(f)});if(!same.hw&&it.hw)same.hw=it.hw}}));
+   items.sort((a,b)=>a.d<b.d?1:-1)}catch(e){}}
   if(j&&j.ok)try{localStorage.setItem('itqan_lib_'+c,JSON.stringify(j))}catch(e){}else delete LIBP[c];
   return{j,net,slow:slow&&!j}})();
  LIBP[c]={p,t:Date.now()};return p}

@@ -125,6 +125,8 @@ function doGet_(e) {
   if (p.a === 'tr') { const h = String(p.h || ''); if (!/^[a-f0-9]{64}$/.test(h)) return out_({ ok: false }); const x = PropertiesService.getScriptProperties().getProperty('tr_' + h); return out_(x ? { ok: true, p: x } : { ok: false }); }
   if (p.a === 'tb') { const h = String(p.h || ''); if (!/^[a-f0-9]{64}$/.test(h)) return out_({ ok: false }); const x = PropertiesService.getScriptProperties().getProperty('tb_' + h); return out_(x ? { ok: true, b: x } : { ok: false, e: 'notfound' }); }
   if (p.a === 'list') { try { return out_({ ok: true, rooms: sheet_() }); } catch (x) { return out_({ ok: false, e: String(x) }); } }
+  /* 🗄 المساحة الفاضية: افتح رابط النشر بتاع أي حساب وجواه ?a=sp عشان تشوف فاضي كام */
+  if (p.a === 'sp') return sp_();
   return out_({ ok: false });
 }
 
@@ -172,6 +174,9 @@ function doPost_(e) {
   if (b.a === 'hwst') { if (!hOk_(b.c, b.h)) return out_({ ok: false, e: 'auth' }); let S = null; try { S = JSON.parse(PropertiesService.getScriptProperties().getProperty('hws_' + b.c + '|' + b.d) || 'null'); } catch (x) {}
     const f = cls_(b.c, b.d), hw = f ? jget_(f, 'hw.json') : null, run = S && S.s == 'run' && Date.now() - S.t < 600000;
     return out_({ ok: true, st: run ? 'run' : hw ? hw.st : S && S.s == 'err' ? 'err' : '', e: S && S.e || '', hw: hw }); }
+  /* 🗄 المساحة الفاضية على حساب Drive بتاع السكربت ده — الموقع بيسأل قبل أي تسجيل،
+     ولو أقل من الهامش بيرفع على الحساب اللي بعده في قايمة REC_HOSTS */
+  if (b.a === 'sp') return sp_();
   if (b.a === 'start') return upStart_(b);
   if (b.a === 'chunk') return upChunk_(b);
   if (b.a === 'status') return upStatus_(b);
@@ -258,6 +263,15 @@ function folder_(name) {
     const s = f.getFoldersByName(n); f = s.hasNext() ? s.next() : f.createFolder(n);
   });
   return f;
+}
+/* 🗄 فاضي كام على حساب الـ Drive اللي السكربت ده بيرفع عليه (بايت).
+   getStorageUsed() بيحسب كل مساحة الحساب (Drive + جيميل + صور)، وده اللي بيوقّف الرفع فعلًا لما الـ 15 جيجا تخلص.
+   free = -1 لو مش قادر أقراها (مفيش صلاحية) — الموقع بيعتبرها «مش مليان» ويكمّل رفع عادي */
+function sp_() {
+  let lim = 0, used = 0;
+  try { lim = Number(DriveApp.getStorageLimit()) || 0; used = Number(DriveApp.getStorageUsed()) || 0; } catch (x) { return out_({ ok: true, free: -1, limit: 0, used: 0 }); }
+  if (!(lim > 0)) return out_({ ok: true, free: -1, limit: 0, used: used });
+  return out_({ ok: true, free: Math.max(0, lim - used), limit: lim, used: used });
 }
 function upStart_(b) {
   const f = folder_(b.f), c = String(b.c || '').toLowerCase();
