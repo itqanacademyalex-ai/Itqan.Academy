@@ -40,6 +40,9 @@
       const j = await fetch(HUB + '/turn', { signal: ac.signal }).then(r => r.json()).finally(() => clearTimeout(t));
       if (j && j.ok && Array.isArray(j.iceServers) && j.iceServers.length) { iceC = { ice: j.iceServers, exp: Date.now() + 4 * 3600e3 }; return iceC.ice; }
     } catch (e) {}
+    /* إصلاح: لو كلاودفلير مش راجع TURN، نستخدم TURN بتاع الصفحة (ExpressTURN) بدل STUN لوحده —
+       من غيره الصوت بيبقى في اتجاه واحد على الشبكات الصعبة */
+    try{const w=window.ICE;if(w&&Array.isArray(w.iceServers)&&w.iceServers.some(x=>String((x&&x.urls)||'').indexOf('turn')>-1))return w}catch(e){}
     return ICE;
   }
   /* 🔊 صوت أثبت: لو جزء صغير من الصوت ضاع في السكة (نت ضعيف في الرفع) بيطلع «زي الروبوت».
