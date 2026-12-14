@@ -858,7 +858,7 @@ function vGet(c){try{return localStorage.getItem('itqan_v_'+c)||''}catch(e){retu
 /* ===== سجل الحصص على Google (apps-script/registry.gs) =====
    قبل ما المعلم يفتح غرفة ثابتة: (1) كود المعلم لازم يكون صح، (2) لازم يكون ميعاد الحصة — من قبلها بـ 10 دقايق لحد ما تخلص.
    الوقت بيتحسب على السيرفر بتوقيت القاهرة، فتغيير ساعة الجهاز مش هيفرق */
-const REG_URL='https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
+const REG_URL='';
 /* الرابط المكتوب في البرنامج له الأولوية على أي رابط قديم محفوظ على الجهاز */
 const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.getItem('itqan_reg')||'{}').u||''}catch(e){return ''}};
 /* ===== 🗄 حسابات Drive المتعددة للتسجيلات =====
@@ -3692,7 +3692,7 @@ const RE_URL=/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-
 let RC=null,recOwner=null,recOn=0,recStopped=0,recWait=0,recSelfEng=null,hubT0=0,_hc=null,_hcT=null,rcEd=0,rcMsg='';
 let RCFG=null;try{RCFG=JSON.parse(localStorage.getItem('itqan_rc'))}catch(e){}
 /* ===== إعداد التسجيل الدائم على Google Drive ===== */
-const DEF_REC={u:'https://script.google.com/macros/s/AKfycby6s-kmvk3Kl5mgA0GwFfhgbcF9soP2Zui4EMO8pXxIPGAjt73OJC0Z2QtKINFzbjMe/exec',k:'',n:'حصة'};
+const DEF_REC={u:'',k:'',n:'حصة'};
 if(!RCFG||!RCFG.u)RCFG={u:DEF_REC.u,k:'',on:1};
 RC=recCfgOk(DEF_REC);
 const RUPS=[],RDONE=[];
