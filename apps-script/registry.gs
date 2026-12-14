@@ -274,7 +274,12 @@ function sp_() {
   return out_({ ok: true, free: Math.max(0, lim - used), limit: lim, used: used });
 }
 function upStart_(b) {
-  const f = folder_(b.f), c = String(b.c || '').toLowerCase();
+  const c = String(b.c || '').toLowerCase();
+  /* 🔒 السكربت ده منشور «Anyone»، فكان أي حد معاه رابط /exec يقدر يبدأ رفع على Drive بتاعنا بتوكن السكربت.
+     بقى لازم نفس بصمة الغرفة (hOk_) اللي باقي أوامر المعلم بتستخدمها.
+     تسجيل من غير كود غرفة = مرفوض (fail closed): مفيش رفع من غير بصمة، ومفيش استثناء للطريقة القديمة. */
+  if (!hOk_(c, b.h)) return out_({ ok: false, e: 'auth' });
+  const f = folder_(b.f);
   /* المكتبة: فولدر المجموعة بتاع الغرفة دي */
   if (/^[a-z0-9]{4,6}$/.test(c) && String(b.f || '').indexOf('/') > 0) { try { const g = f.getParents(); if (g.hasNext()) PropertiesService.getScriptProperties().setProperty('gf_' + c, g.next().getId()); } catch (x) {} } meta = { name: String(b.name || 'ملف').slice(0, 200), mimeType: String(b.mime || 'application/octet-stream').split(';')[0], parents: [f.getId()] };
   const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
@@ -320,8 +325,14 @@ function upDone_(s, id) {
   if (rc && id) hwAuto_(rc, id);
 }
 function upLoc_(s) { return CacheService.getScriptCache().get('up_' + s) || PropertiesService.getScriptProperties().getProperty('up_' + s); }
+/* الغرفة اللي الجلسة اترفعت عليها (بتتسجّل في upStart_) — عشان محدش يرفع جزء جلسة غرفة تانية */
+function upRoom_(s) { return String(CacheService.getScriptCache().get('upc_' + s) || PropertiesService.getScriptProperties().getProperty('upc_' + s) || '').toLowerCase(); }
 function upChunk_(b) {
+  /* 🔒 نفس بصمة الغرفة + الجزء لازم يتبع نفس الغرفة اللي الجلسة بدأت فيها (upc_) */
+  const rc = String(b.c || '').toLowerCase();
+  if (!hOk_(rc, b.h)) return out_({ ok: false, e: 'auth' });
   const loc = upLoc_(b.s); if (!loc) return out_({ ok: false, e: 'session' });
+  if (upRoom_(b.s) !== rc) return out_({ ok: false, e: 'auth' });
   const bytes = b.d ? Utilities.base64Decode(b.d) : null;
   const range = bytes && bytes.length ? 'bytes ' + b.st + '-' + b.en + '/' + b.tot : 'bytes */' + b.tot;
   const r = UrlFetchApp.fetch(loc, { method: 'put', contentType: String(b.m || 'application/octet-stream').split(';')[0], payload: bytes || '', headers: { 'Content-Range': range }, muteHttpExceptions: true });
@@ -331,7 +342,11 @@ function upChunk_(b) {
   return out_({ ok: false, e: 'chunk ' + c + ' ' + r.getContentText().slice(0, 80) });
 }
 function upStatus_(b) {
+  /* 🔒 نفس بصمة الغرفة + الجلسة لازم تكون من نفس الغرفة */
+  const rc = String(b.c || '').toLowerCase();
+  if (!hOk_(rc, b.h)) return out_({ ok: false, e: 'auth' });
   const loc = upLoc_(b.s); if (!loc) return out_({ ok: false, e: 'session' });
+  if (upRoom_(b.s) !== rc) return out_({ ok: false, e: 'auth' });
   const r = UrlFetchApp.fetch(loc, { method: 'put', payload: '', headers: { 'Content-Range': 'bytes */*' }, muteHttpExceptions: true });
   /* لو الملف خلص رفع فعلًا (والرد الأخير ضاع في النت) Drive بيرد 200 — نقول للموقع إنه خلص بدل ما يفضل يعيد */
   const code = r.getResponseCode(); if (code == 200 || code == 201) { let id = ''; try { id = JSON.parse(r.getContentText()).id; } catch (x) {} upDone_(b.s, id); return out_({ ok: true, done: 1, id: id }); }

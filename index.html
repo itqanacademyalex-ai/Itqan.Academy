@@ -540,7 +540,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.01-r';
+const VER='2027.01.01-s';
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
  const inClass=typeof role!='undefined'&&role&&(role=='t'||admitted||window.WASIN);
@@ -3736,7 +3736,9 @@ function recUp(meta,onSt){
  const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now()};
  const sv=()=>rtx('meta','readwrite',s=>s.put(meta)).catch(()=>{});
  /* كل طلب ليه مهلة دقيقتين: لو النت اتغيّر (4G ← Wi-Fi) الطلب بيعلّق للأبد — كده بيتلغى ويتعاد لوحده */
- const api=async b=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);let r;try{r=await fetch(meta.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:meta.k,...b}),signal:ac.signal})}catch(e){throw new Error(ac.signal.aborted?'timeout':'net')}finally{clearTimeout(tm)}if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.e||'error');return j};
+ /* 🔒 بصمة الغرفة (نفس الـ h بتاع باقي أوامر السجل) — من كود المعلم المحفوظ على الجهاز ده. لو الجهاز مامعاهوش الكود بتبعت '' والسجل بيرفض الرفع (fail closed) */
+ let hh='';const rH=async()=>{if(hh)return hh;let p='';try{p=tpGet(meta.c)}catch(e){}return hh=(meta.c&&p)?await hwH(meta.c,p):''};
+ const api=async b=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);let r;try{r=await fetch(meta.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:meta.k,...b,c:meta.c||'',h:await rH()}),signal:ac.signal})}catch(e){throw new Error(ac.signal.aborted?'timeout':'net')}finally{clearTimeout(tm)}if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.e||'error');return j};
  const b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>{const r=String(f.result),i=r.indexOf(';base64,');res(i<0?'':r.slice(i+8))};f.onerror=()=>rej(f.error);f.readAsDataURL(bl)});
  U.save=sv;
  U.add=c=>{U.q.push(c);rtx('chunks','readwrite',s=>s.put({key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,blob:c.blob,last:c.last})).catch(()=>{});U.pump()};
