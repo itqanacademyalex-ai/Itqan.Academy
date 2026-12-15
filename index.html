@@ -867,7 +867,7 @@ const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.g
    (لو خليت عنصر واحد بس — اللي هو الحساب الحالي — البرنامج بيشتغل زي الأول بالظبط) */
 const REC_HOSTS=[
  REG_URL /* 1) الحساب الحالي: سكربت السجل اللي فوق */
- /* , 'https://script.google.com/macros/s/AKfycb.../exec'  // 2) الحساب التاني */
+ , 'https://script.google.com/macros/s/AKfycbwadcnFPBZXvztF14dxMcEB4VAXJ3v8OXYt_JGYgJj57DfK1AoYjruK1pI82crMUQ-p/exec'  /* 2) itqanacademy2015 — التسجيلات */
  /* , 'https://script.google.com/macros/s/AKfycb.../exec'  // 3) والتالت وهكذا */
 ];
 /* هامش الأمان: لازم يبقى أكبر من أكبر تسجيل واحد، عشان الحساب مايتمليش في نص الرفع (ونضيّع آخر الفيديو).
@@ -3278,7 +3278,7 @@ async function fxCloudPull(){try{const K=await syk(),u=regUrl();if(!u)return;if(
   if(add){fxRender();fxEnsureTk();toast('☁️','اتضافت '+add+' غرفة من جهاز تاني')}}
  fxPulled=1;fxCloudPush()}catch(e){fxSyncSt('⚠️ تعذّرت قراءة الغرف من السجل')}}
 /* بعد الدخول: كل الحصص المحفوظة بتشتغل مع بعض في نفس الصفحة */
-function sxHome(){setTimeout(fxCloudPull,800);$('#sec').classList.add('sxwide');
+function sxHome(){setTimeout(fxCloudPull,800);/* نرفع قايمة الغرف لكل حسابات التسجيل عشان أي حساب يستقبل رفع محتاج بصمة الغرفة */if(regCfg().k)setTimeout(()=>{try{regSync(1)}catch(e){}},1500);$('#sec').classList.add('sxwide');
  $('#sxA').innerHTML='<h3>➕ حصة جديدة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sxn" style="flex:1;min-width:170px" placeholder="اسم الحصة / المادة (اختياري)"><input id="sxt" style="flex:1;min-width:170px" placeholder="اسم المعلم (اختياري)"><button class="sxb g" onclick="sxNew()">إنشاء الحصة وتوليد الروابط</button></div>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sxb g" onclick="tPanel()" style="flex:1;font-size:15px;padding:11px">👩‍🏫 لينكات المعلمين</button><button class="sxb g" onclick="sPanel()" style="flex:1;font-size:15px;padding:11px;background:#33475a">🎓 لينكات الطلاب</button></div><button class="sxb g" onclick="fxAdd()" style="margin-top:8px;font-size:15px;padding:11px;width:100%;background:#8a6d1d">➕ مجموعة جديدة (الاسم والمعلم والمواعيد)</button>'+
  '<details id="fxd" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:6px 0">📌 الغرف الثابتة <span id="fxn" style="color:#d8bf96"></span> <small style="color:#8f9cab;font-weight:400">— اضغطي للعرض</small></summary><small style="color:#8f9cab">كود ثابت لكل معلم أو مجموعة، بيتبعت مرة واحدة ويفضل هو هو كل حصة</small><input id="fxq" type="search" placeholder="🔎 دوّري باسم المجموعة أو المعلم أو الكود" oninput="fxRender()" style="background:#1c2631;border:1px solid #3d5468;border-radius:12px;padding:9px 12px;color:#fff;font:inherit;width:100%;margin:6px 0"><div id="sxfx"></div></details>'+
