@@ -540,7 +540,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.01-v';
+const VER='2027.01.01-w';
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
  const inClass=typeof role!='undefined'&&role&&(role=='t'||admitted||window.WASIN);
@@ -866,8 +866,8 @@ const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.g
    عشان تضيف حساب جديد: حط رابط /exec بتاع النشر بتاعه في سطر جديد في آخر القايمة. مفيش أي حاجة تانية في الكود.
    (لو خليت عنصر واحد بس — اللي هو الحساب الحالي — البرنامج بيشتغل زي الأول بالظبط) */
 const REC_HOSTS=[
- 'https://script.google.com/macros/s/AKfycbwadcnFPBZXvztF14dxMcEB4VAXJ3v8OXYt_JGYgJj57DfK1AoYjruK1pI82crMUQ-p/exec' /* 1) itqanacademy2015 — التسجيلات الجديدة (الأساسي) */
- , REG_URL /* 2) الحساب القديم: بيمسك الرفع لو الجديد قرب يتملي */
+ REG_URL /* 1) الحساب الحالي: سكربت السجل اللي فوق */
+ , 'https://script.google.com/macros/s/AKfycbwadcnFPBZXvztF14dxMcEB4VAXJ3v8OXYt_JGYgJj57DfK1AoYjruK1pI82crMUQ-p/exec'  /* 2) itqanacademy2015 — التسجيلات */
  /* , 'https://script.google.com/macros/s/AKfycb.../exec'  // 3) والتالت وهكذا */
 ];
 /* هامش الأمان: لازم يبقى أكبر من أكبر تسجيل واحد، عشان الحساب مايتمليش في نص الرفع (ونضيّع آخر الفيديو).
