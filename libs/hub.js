@@ -32,26 +32,37 @@
   }
 
   /* خوادم TURN من Cloudflare (لو متفعّلة على الخادم) — بتتجاب مرة كل كام ساعة */
-  let iceC = null;
+  let iceC = null, iceP = null;
+  /* ⚡ بيانات TURN بتتجاب أول ما الصفحة تفتح (بالتوازي مع باقي التحميل) وبتتحفظ في الجلسة —
+     زمان كانت بتتطلب جوّه أول مكالمة، فكان الصوت بيستنى زيادة قبل ما يبدأ */
+  function iceSaved() { try { const o = JSON.parse(sessionStorage.getItem('itqan_icec') || 'null'); if (o && Array.isArray(o.ice) && o.ice.length && Date.now() < o.exp) return o; } catch (e) {} return null; }
+  function iceSave(ice, exp) { try { sessionStorage.setItem('itqan_icec', JSON.stringify({ ice, exp })); } catch (e) {} }
   async function hubIce() {
     if (iceC && Date.now() < iceC.exp) return iceC.ice;
+    if (iceP) return iceP;
+    iceP = iceLoad();
+    try { return await iceP; } finally { iceP = null; }
+  }
+  async function iceLoad() {
+    const sv = iceSaved(); if (sv) { iceC = { ice: sv.ice, exp: sv.exp }; return sv.ice; }
     try {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
       const j = await fetch(HUB + '/turn', { signal: ac.signal }).then(r => r.json()).finally(() => clearTimeout(t));
-      if (j && j.ok && Array.isArray(j.iceServers) && j.iceServers.length) { iceC = { ice: j.iceServers, exp: Date.now() + 4 * 3600e3 }; return iceC.ice; }
+      if (j && j.ok && Array.isArray(j.iceServers) && j.iceServers.length) { iceC = { ice: j.iceServers, exp: Date.now() + 4 * 3600e3 }; iceSave(iceC.ice, iceC.exp); return iceC.ice; }
     } catch (e) {}
     /* إصلاح: لو كلاودفلير مش راجع TURN، نستخدم TURN بتاع الصفحة (ExpressTURN) بدل STUN لوحده —
        من غيره الصوت بيبقى في اتجاه واحد على الشبكات الصعبة */
     try{const w=window.ITQAN_ICE;if(w&&Array.isArray(w.iceServers)&&w.iceServers.some(x=>String((x&&x.urls)||'').indexOf('turn')>-1))return w.iceServers}catch(e){}
     return ICE;
   }
+  try { const p = hubIce(); p && p.catch && p.catch(() => {}); } catch (e) {}
   /* 🔊 صوت أثبت: لو جزء صغير من الصوت ضاع في السكة (نت ضعيف في الرفع) بيطلع «زي الروبوت».
      بنطلب من Opus يبعت مع كل جزء نسخة مضغوطة من اللي قبله (FEC) ويرفع حدّه شوية — الجزء اللي يضيع بيترجّع بدل ما يتألّف */
   function opusSafe(sdp) {
     try {
       const m = /a=rtpmap:(\d+) opus\/48000[^\r\n]*/i.exec(sdp); if (!m) return sdp;
       const pt = m[1], re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
-      const add = p => { const has = k => new RegExp('(^|;)\\s*' + k + '=').test(p); if (!has('useinbandfec')) p += ';useinbandfec=1'; if (!has('usedtx')) p += ';usedtx=0'; if (!has('maxaveragebitrate')) p += ';maxaveragebitrate=64000'; if (!has('stereo')) p += ';stereo=0'; return p.replace(/^;/, ''); };
+      const add = p => { const has = k => new RegExp('(^|;)\\s*' + k + '=').test(p); if (!has('useinbandfec')) p += ';useinbandfec=1'; if (!has('usedtx')) p += ';usedtx=0'; if (!has('maxaveragebitrate')) p += ';maxaveragebitrate=48000'; if (!has('stereo')) p += ';stereo=0'; return p.replace(/^;/, ''); };
       return re.test(sdp) ? sdp.replace(re, (x, p) => 'a=fmtp:' + pt + ' ' + add(p)) : sdp.replace(m[0], m[0] + '\r\na=fmtp:' + pt + ' ' + add(''));
     } catch (e) { return sdp; }
   }
@@ -69,7 +80,7 @@
     }
     async init() {
       if (this.sid) return;
-      const pc = this.pc = new RTCPeerConnection({ iceServers: await hubIce(), bundlePolicy: 'max-bundle', iceTransportPolicy: window.HUB_RELAY ? 'relay' : 'all' });
+      const pc = this.pc = new RTCPeerConnection({ iceServers: await hubIce(), bundlePolicy: 'max-bundle', iceCandidatePoolSize: 4, iceTransportPolicy: window.HUB_RELAY ? 'relay' : 'all' });
       const gen = this.gen;
       pc.ontrack = e => { const mid = e.transceiver && e.transceiver.mid; if (mid == null) return; this.byMid[mid] = e.track; const w = this.wait[mid]; if (w) { delete this.wait[mid]; w(e.track); } };
       let dt = 0;
@@ -152,7 +163,8 @@
           (j.tracks || []).forEach(t => { if (!t.errorCode && t.mid != null) this.pull.set(sid + '|' + t.trackName, { mid: t.mid, ref: 1 }); else fail.push(t.trackName); });
           return fail;
         });
-        if (need.length) { log('tracks not ready yet', need.length); await new Promise(r => setTimeout(r, 1000 + 500 * i)); }
+        /* الصوت أولاً: لو الصوت وصل وفاضل تراك تانية (كاميرا/شاشة) مانستناهاش — زمان كان بيستنى كل التراك مع بعض، فالصوت كان بيتأخر ~8 ثواني بعد أي انقطاع */
+        if (need.length) { log('tracks not ready yet', need.join(',')); await new Promise(r => setTimeout(r, 400 + 350 * i)); }
       }
       return names.map(n => this.pull.get(sid + '|' + n)).filter(Boolean);
     }
@@ -189,8 +201,10 @@
       const outs = Object.values(this.hp.calls).filter(c => c._out && c.open), ins = Object.values(this.hp.calls).filter(c => !c._out && c._sid && c.open);
       this.reset();
       (async () => {
-        for (const c of outs) { c._names = null; try { await c._publish(true); } catch (e) { log('heal pub', e); } }
-        for (const c of ins) { c._mids = []; try { await c._pull(); } catch (e) { log('heal pull', e); } }
+        /* بعد الجلسة الجديدة السحب ممكن يفشل مرة (التراك لسه بيظهر في Cloudflare) — بنعيد المحاولة بسرعة
+           بدل ما نستنى دورة «الصوت وقف» (زمان كان الصوت بيرجع بعد ~12 ثانية) */
+        for (const c of outs) { c._names = null; for (let k = 0; k < 4; k++) { try { await c._publish(true); break; } catch (e) { log('heal pub', e); await new Promise(r => setTimeout(r, 500 + 500 * k)); } } }
+        for (const c of ins) { c._mids = []; for (let k = 0; k < 5; k++) { try { await c._pull(); if (c._ok) break; } catch (e) { log('heal pull', e); } if (k < 4) await new Promise(r => setTimeout(r, 500 + 500 * k)); } }
       })().finally(() => { this.healing = 0; });
     }
     close() { this.reset(); }
