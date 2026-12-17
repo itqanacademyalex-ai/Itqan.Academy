@@ -1559,7 +1559,21 @@ function roster2(){
  const wrap=n=>{const f=P[n];P[n]=function(){try{this.getTransceivers().forEach(t=>{if(t.receiver&&t.receiver.track&&t.receiver.track.kind=='audio'&&!t.stopped)t.setCodecPreferences(pref)})}catch(e){}return f.apply(this,arguments)}};
  wrap('createOffer');wrap('createAnswer')})();
 /* الصوت أولوية قصوى: لو النت زحمة المتصفح يضحّي بالصورة قبل الصوت */
-function audioPri(pc){try{pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='audio')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].priority='high';q.encodings[0].networkPriority='high';q.encodings[0].maxBitrate=64000;se.setParameters(q).catch(()=>{})})}catch(e){}}
+function audioPri(pc){try{pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='audio')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].priority='high';q.encodings[0].networkPriority='high';q.encodings[0].maxBitrate=(window.AUDC||48000);se.setParameters(q).catch(()=>{})})}catch(e){}}
+/* 🎚️ سقف بتريت الصوت عند المعلم بيتظبط على نت الرفع الحقيقي (اللي بيكلّم Cloudflare):
+   خسارة فوق 5% أو زمن رجوع فوق 350 مللي ← 32 كيلو (الصوت يفضل واضح ومايتقطعش)، وبعد 20 ثانية نظيفة بيرجع 48 */
+let audC=48000,audBad=0,audGood=0;
+function audSet(){window.AUDC=audC;try{if(!peer||!peer._sfu||!peer._sfu.pc)return;peer._sfu.pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='audio')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=audC;se.setParameters(q).catch(()=>{})})}catch(e){}}
+setInterval(async()=>{try{
+ if(role!='t'||!peer||peer.destroyed||!peer._sfu||!peer._sfu.pc)return;
+ let loss=0,rtt=0,got=0;const S=await peer._sfu.pc.getStats();
+ S.forEach(r=>{if(r.type=='remote-inbound-rtp'&&(r.kind||r.mediaType)=='audio'){loss=r.fractionLost||0;rtt=r.roundTripTime||0;got=1}});
+ if(!got)return;
+ const bad=loss>.05||rtt>.35;
+ audBad=bad?audBad+1:0;audGood=bad?0:audGood+1;
+ if(audBad>=2&&audC>32000){audC=32000;audBad=0;audGood=0;audSet();try{hEv('📊 شبكة الرفع مضيقة — بتريت الصوت اتظبط على 32 كيلو')}catch(e){}}
+ else if(audGood>=4&&audC<48000){audC=48000;audBad=0;audGood=0;audSet();try{hEv('📊 الشبكة رجعت طبيعية — بتريت الصوت رجع 48 كيلو')}catch(e){}}
+}catch(e){}},5000);
 function tuneCall(call,br,pref,fps){try{const pc=call&&call.peerConnection;if(!pc)return;audioPri(pc);pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='video')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=br;if(fps)q.encodings[0].maxFramerate=fps;else delete q.encodings[0].maxFramerate;q.degradationPreference=pref;se.setParameters(q).catch(()=>{})})}catch(e){}}
 /* المعلم بيبعت نسخة لكل طالب، فرفع النت عنده بيتقسم على الكل — لو الصورة أخدت كل الرفع الصوت بيتقطّع عند الجميع.
    BWF بيتظبط لوحده (تحت في الوضع الخفيف): ينزل بسرعة أول ما يبان ضغط، ويطلع بالراحة لما النت يستقر */
@@ -1581,11 +1595,15 @@ function callCam(o){try{o.cc&&o.cc.close()}catch(e){}o.cc=null;if(!camT)return;o
    المعلم: كل 5 ثواني يشوف اتصال كل طالب — لو فشل أو اتقفل والطالب لسه في الحصة يتصل بيه تاني.
    الطالب: كل 3 ثواني يتأكد إن صوت المعلم واصل فعلاً — لو الاتصال فشل أو مفيش صوت بيوصل ~9 ثواني يطلب من المعلم يتصل تاني،
    ولو ده مانفعش 3 مرات يعيد الاتصال بالكامل (زي الريفريش بالظبط بس لوحده). */
-let sqN=0,tCall=null,auBad=0,auLast=-1,auAsk=0,auTry=0,auPL=[0,0],auBuf=0;
+let sqN=0,tCall=null,auBad=0,auLast=-1,auAsk=0,auTry=0,auPL=[0,0],auBuf=0,auBufAt=0;
 /* نت الطالب متذبذب (بيضيع منه صوت أو بيوصل متقطّع): نكبّر مخزن الصوت عنده لثلث ثانية —
    الصوت بيتأخر شوية صغيرة بس بيوصل متصل بدل ما يتقطّع */
-function auJB(lo,rc,ji){const dl=lo-auPL[0],dr=rc-auPL[1];auPL=[lo,rc];if(dr<=0||auBuf)return;
- if(dl/(dl+dr)>.03||ji>.04){auBuf=1;dg('jb');try{tCall.peerConnection.getReceivers().forEach(r=>{if(r.track&&r.track.kind=='audio'){if('jitterBufferTarget' in r)r.jitterBufferTarget=350;else r.playoutDelayHint=.35}})}catch(e){}}}
+function auJBSize(ms){try{tCall.peerConnection.getReceivers().forEach(r=>{if(r.track&&r.track.kind=='audio'){if('jitterBufferTarget' in r)r.jitterBufferTarget=ms;else r.playoutDelayHint=ms/1000}})}catch(e){}}
+function auJB(lo,rc,ji){const dl=lo-auPL[0],dr=rc-auPL[1];auPL=[lo,rc];if(dr<=0)return;
+ /* مخزن الصوت بيكبر لما النت بيضيع — ولازم يرجع طبيعي بعدين:
+    زمان كان بيفضل 350 مللي لآخر الحصة (تأخير ثابت) حتى لو النت رجع تمام */
+ if(!auBuf){if(dl/(dl+dr)>.03||ji>.04){auBuf=1;auBufAt=Date.now();dg('jb');auJBSize(350)}return}
+ if(dl===0&&ji<.03&&Date.now()-auBufAt>45000){auBuf=0;auBufAt=0;dg('jb0');auJBSize(0)}}
 const pcSt=c=>{const pc=c&&c.peerConnection;return pc?(pc.connectionState||pc.iceConnectionState):''};
 setInterval(()=>{if(role!='t'||!peer||peer.destroyed)return;
  Object.values(conns).forEach(o=>{if(!o.adm||!o.c||!o.c.open)return;const q=pcSt(o.call),bad=q=='failed'||q=='closed';
