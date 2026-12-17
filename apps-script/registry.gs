@@ -165,6 +165,8 @@ function doPost_(e) {
   if (b.a === 'hwsubs') return hwSubs_(b);
   if (b.a === 'hwgrade') return hwGrade_(b);
   if (b.a === 'hwlist') return hwList_(b);
+  /* ملف مرفق بالواجب: المعلم بيربط ملف (مرفوع في «ملفات» الحصة) بواجب الحصة — والطالب بيفتحه جوه الواجب */
+  if (b.a === 'hwmat') return hwMat_(b);
   /* 📎 ملفات الحصة: المعلم بيرفع أي ملف (PDF، صور، HTML…) والطلاب بيشوفوه في تاب «الملفات» */
   if (b.a === 'mstart') return matStart_(b);
   if (b.a === 'mlist') return matList_(b);
@@ -473,7 +475,10 @@ function jput_(f, name, o) { const x = fileIn_(f, new RegExp('^' + name.replace(
 /* ▶ Run من المحرر: بيختار الموديل ويجرّبه — النتيجة في Execution log */
 function testGemini() { PropertiesService.getScriptProperties().deleteProperty('gem_model'); const m = gemPick_(); Logger.log('الموديل: ' + m + '\n' + JSON.stringify(gem_([{ text: 'رجّع JSON: {"ok":true}' }], 0))); }
 const nrm_ = s => String(s == null ? '' : s).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.\-\/]+/gu, ' ').trim();
-const pubHw_ = hw => ({ title: hw.title || '', qs: (hw.qs || []).map(q => ({ type: q.type, q: q.q, options: q.options || null, fig: q.fig || '' })) });
+const pubHw_ = hw => { const o = { title: hw.title || '', qs: (hw.qs || []).map(q => ({ type: q.type, q: q.q, options: q.options || null, fig: q.fig || '' })) };
+  /* ملف الواجب (لو المعلم رفعه) بيوصل للطالب مع الأسئلة — ومن غيره الرد زي ما هو بالظبط */
+  const m = (Array.isArray(hw.mat) ? hw.mat : []).filter(x => x && x.id).map(x => ({ id: x.id, n: String(x.n || 'ملف').slice(0, 150), m: String(x.m || '').slice(0, 100), s: +x.s || 0 }));
+  if (m.length) o.mat = m; return o; };
 /* رسمة السؤال (هندسة/رسم بياني): SVG بس، من غير سكربت ولا روابط خارجية — والموقع بيعرضها كصورة فمفيش أي كود بيشتغل */
 /* رسمة السؤال بوصف قصير (بدل ما الذكاء الاصطناعي يكتب SVG طويل = أبطأ بكتير): قايمة عناصر بإحداثيات رياضية (y لفوق)،
    والسكربت بيرسمها SVG نضيف بمقاس ثابت. العناصر:
@@ -597,14 +602,17 @@ function hwMake_(c, d, re) {
     o = { title: (R.find(x => x && x.title) || {}).title || '', questions: [].concat(...R.map(x => (x && x.questions) || [])) }; } catch (e) { return ({ ok: false, e: String(e.message || e) }); }
   const qs = (o.questions || []).filter(q => q && q.q).slice(0, 10).map(q => ({ type: /^(mcq|tf|fill|short)$/.test(q.type) ? q.type : 'short', q: String(q.q).slice(0, 600), options: Array.isArray(q.options) ? q.options.slice(0, 6).map(String) : null, answer: String(q.answer || '').slice(0, 600), explain: String(q.explain || '').slice(0, 400), fig: fig_(q.fig) }));
   if (!qs.length) return ({ ok: false, e: 'gen' });
-  const hw = { st: 'draft', at: Date.now(), title: String(o.title || '').slice(0, 120), qs: qs }; jput_(f, 'hw.json', hw);
+  const hw = { st: 'draft', at: Date.now(), title: String(o.title || '').slice(0, 120), qs: qs }; if (old && Array.isArray(old.mat) && old.mat.length) hw.mat = old.mat; jput_(f, 'hw.json', hw);
   return ({ ok: true, hw: hw });
 }
 function hwPub_(b) {
   if (!hOk_(b.c, b.h)) return out_({ ok: false, e: 'auth' }); const f = cls_(b.c, b.d); if (!f) return out_({ ok: false, e: 'class' });
   const h = b.hw || {}; const qs = (h.qs || []).filter(q => q && q.q).slice(0, 15).map(q => ({ type: /^(mcq|tf|fill|short)$/.test(q.type) ? q.type : 'short', q: String(q.q).slice(0, 600), options: Array.isArray(q.options) ? q.options.slice(0, 6).map(String) : null, answer: String(q.answer || '').slice(0, 600), explain: String(q.explain || '').slice(0, 400), fig: fig_(q.fig) }));
   if (!qs.length) return out_({ ok: false, e: 'empty' });
-  const hw = { st: b.pub ? 'pub' : 'draft', at: Date.now(), title: String(h.title || '').slice(0, 120), qs: qs }; jput_(f, 'hw.json', hw);
+  const hw = { st: b.pub ? 'pub' : 'draft', at: Date.now(), title: String(h.title || '').slice(0, 120), qs: qs };
+  /* ملف الواجب بيفضل مربوط زي ما هو لما المعلم يحفظ أو ينشر (الحفظ مايمسحوش) */
+  const oldM = jget_(f, 'hw.json'); if (oldM && Array.isArray(oldM.mat) && oldM.mat.length) hw.mat = oldM.mat;
+  jput_(f, 'hw.json', hw);
   if (b.pub) { const t = '📝 ' + (hw.title || 'الواجب') + ' — الإجابات النموذجية\n\n' + qs.map((q, i) => (i + 1) + ') ' + q.q + (q.options ? '\n   [' + q.options.join(' / ') + ']' : '') + '\n   ✅ ' + q.answer + (q.explain ? '\n   💡 ' + q.explain : '')).join('\n\n');
     const x = fileIn_(f, /الإجابات_النموذجية\.txt$/); if (x) x.setContent('﻿' + t); else f.createFile(f.getName() + '_الإجابات_النموذجية.txt', '﻿' + t, MimeType.PLAIN_TEXT); }
   CacheService.getScriptCache().remove('lb2_' + b.c);
@@ -615,6 +623,30 @@ function hwPub_(b) {
 const dig_ = s => String(s == null ? '' : s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
 function nums_(s) { return (dig_(s).match(/-?\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?/g) || []).map(x => { const m = x.split('/'); return m.length == 2 ? (+m[0]) / (+m[1]) : +x; }).filter(isFinite); }
 function numEq_(a, k) { const A = nums_(a), K = nums_(k); if (!K.length || A.length != K.length) return false; return K.every((v, i) => Math.abs(v - A[i]) < 1e-6 * Math.max(1, Math.abs(v))); }
+/* 📎 ملف الواجب: المعلم بيرفع الملف من صفحة الواجب (نفس رفع ملفات الحصة — بيستقر في «📎 ملفات» الحصة)،
+   وبعدها بيتربط بالواجب هنا. الملف بيتفتح باللينك للطالب من غير أي تسجيل دخول. */
+function hwMat_(b) {
+  if (!hOk_(b.c, b.h)) return out_({ ok: false, e: 'auth' });
+  const f = cls_(b.c, b.d); if (!f) return out_({ ok: false, e: 'class' });
+  const hw = jget_(f, 'hw.json'); if (!hw) return out_({ ok: false, e: 'nohw' });
+  let mat = Array.isArray(hw.mat) ? hw.mat.slice(0, 8) : [];
+  if (b.del) mat = mat.filter(x => x && x.id !== String(b.id || ''));
+  else {
+    const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) return out_({ ok: false, e: 'bad' });
+    /* الملف لازم يكون فعلًا في «📎 ملفات» الحصة دي — مش أي ملف على Drive */
+    let x; try { x = DriveApp.getFileById(id); } catch (e) { return out_({ ok: false, e: 'nofile' }); }
+    const g = matDir_(b, false); let own = false;
+    if (g) { const ps = x.getParents(); while (ps.hasNext()) if (ps.next().getId() == g.getId()) own = true; }
+    if (!own) return out_({ ok: false, e: 'nofile' });
+    try { if (x.getSharingAccess() != DriveApp.Access.ANYONE_WITH_LINK) x.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+    mat = mat.filter(y => y && y.id !== id);
+    mat.push({ id: id, n: String(b.n || x.getName()).replace(/[\\/:*?"<>|]/g, '_').slice(0, 150), m: String(b.m || x.getMimeType()).split(';')[0].slice(0, 100), s: +b.s || x.getSize() });
+  }
+  if (mat.length) hw.mat = mat; else delete hw.mat;
+  jput_(f, 'hw.json', hw); CacheService.getScriptCache().remove('lb2_' + String(b.c).toLowerCase());
+  return out_({ ok: true, mat: hw.mat || [] });
+}
+
 function hwSub_(b) {
   const f = cls_(String(b.c || '').toLowerCase(), b.d); if (!f) return out_({ ok: false, e: 'class' });
   const hw = jget_(f, 'hw.json'); if (!hw || hw.st != 'pub') return out_({ ok: false, e: 'nohw' });
