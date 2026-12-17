@@ -2,7 +2,7 @@
    - الصفحة دايماً من النت (عشان أي تحديث يوصل فوراً) — مفيش تخزين للموقع نفسه
    - لو مفيش نت: صفحة «مفيش اتصال» بدل الصفحة البيضا
    - مابيلمسش أي طلبات تانية (الاتصال بالحصة، المكتبات، الإيميل...) */
-const C = 'itqan-v10';
+const C = 'itqan-v11';
 const ICON = 'icons/icon-192.png';
 
 self.addEventListener('install', e => {
@@ -27,11 +27,27 @@ button{padding:12px 24px;border-radius:12px;border:0;background:#1a9486;color:#f
 <script>addEventListener('online',()=>location.reload());setInterval(()=>{if(navigator.onLine)location.reload()},10000)</script></body></html>`,
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
 
+/* التحميل: بنعيد المحاولة جوه الـ worker قبل ما نعرض صفحة «مفيش اتصال».
+   زمان كانت نافذة واحدة 20 ثانية وبعدها على طول الصفحة البديلة، فكان أي تعليق
+   في الشبكة (نت الموبايل، أو جيت هب بطيء في مصر) بيقفل على المعلم والطالب
+   بشاشة «الإنترنت ضعيف» وهو أصلًا متوصل.
+   دلوقتي: ٣ محاولات، كل محاولة 20 ثانية، بينها انتظار قصير — والصفحة البديلة آخر حل بس.
+   محاولة بتنجح = الصفحة تفتح عادي، حتى لو المحاولة اللي قبلها علّقت. */
+const TRIES = 3, TRY_MS = 20000;
+const one = req => {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TRY_MS);
+  return fetch(req, { signal: ctl.signal }).finally(() => clearTimeout(t));
+};
+const nav = async req => {
+  let last;
+  for (let i = 0; i < TRIES; i++) {
+    try { return await one(req); }
+    catch (err) { last = err; if (i < TRIES - 1) await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+  throw last;
+};
+
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;
-  /* لو النت معلّق (متوصل بس مابيردش) ماتسيبش الشاشة بيضا: بعد 20 ثانية اعرض صفحة «حاول تاني» */
-  e.respondWith(Promise.race([
-    fetch(e.request),
-    new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))
-  ]).catch(offline));
+  e.respondWith(nav(e.request).catch(offline));
 });
