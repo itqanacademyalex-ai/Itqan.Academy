@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Quiz Football</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b1220;color:#fff;font-family:Tahoma,Arial,sans-serif;color-scheme:dark;overflow:hidden}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{display:flex;justify-content:center;align-items:stretch;font-weight:700;padding:6px}#hud>*{padding:5px 14px;font-style:normal}
+.tm{font-size:clamp(14px,2.4vw,22px)}#sc{background:#111;font-size:clamp(20px,3vw,30px);min-width:80px;text-align:center}#tm{background:#ffd84a;color:#111;min-width:64px;text-align:center}
+#snd{border:0;background:#222;color:#fff;font-size:18px;cursor:pointer;border-radius:0 8px 8px 0}
+#cv{display:block;margin:0 auto;height:min(40dvh,40vw);aspect-ratio:5/2;max-width:100%;border-radius:10px}
+#hv{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:6px;min-height:0}
+.h{border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0;text-align:center}
+#h0{background:#14264f;border-top:6px solid #2f6df0}#h1{background:#4a1a1f;border-top:6px solid #e03a3a}
+.nm{font-weight:700;opacity:.85;font-size:clamp(13px,2vw,20px)}.st{font-size:clamp(12px,1.9vw,18px);opacity:.9;min-height:1.3em}
+.q{font-size:clamp(20px,4vw,44px);font-weight:700;min-height:1.3em}
+.ob,.kb{flex:1;gap:8px;min-height:0}.ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kb{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sw{display:none;flex:1;border:3px dashed #ffffff77;border-radius:14px;align-items:center;justify-content:center;font-size:clamp(16px,3vw,30px);font-weight:700;touch-action:none;user-select:none;background:#ffffff14;line-height:1.5;padding:8px}
+.h button{position:relative;font:inherit;font-weight:700;font-size:clamp(18px,3.6vw,38px);border:0;border-radius:12px;background:#ffffff22;color:#fff;cursor:pointer;touch-action:none;user-select:none}
+.h button:active{background:#ffffff44}.h small{position:absolute;top:3px;left:8px;font-size:12px;opacity:.6}
+.lock{opacity:.4;pointer-events:none}.h .ok{background:#2fbf64}.h .no{background:#d33f3f}
+#menu{position:absolute;inset:0;background:rgba(5,10,25,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px}
+#menu h1{margin:0;color:#ffd84a;font-size:clamp(28px,6vw,52px)}#menu p{margin:0;line-height:1.7;opacity:.9;max-width:680px;font-size:clamp(13px,2.2vw,17px)}
+#menu label{display:flex;gap:8px;align-items:center;font-size:16px}#menu input,#menu select{font:inherit;padding:7px 10px;border-radius:8px;border:0;min-width:130px}#menu input[type=checkbox]{min-width:0;width:18px;height:18px}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#go{font:inherit;font-weight:700;font-size:22px;padding:12px 42px;border:0;border-radius:30px;background:#ffd84a;color:#111;cursor:pointer}
+
+.fr{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;line-height:1.08;margin:0 .14em;font-size:.92em;position:relative;top:-.04em;white-space:nowrap}
+.fr>.ft,.fr>.fb{padding:0 .22em}
+.fr>.fb{border-top:.09em solid currentColor}
+.h button bdi,.h button span{overflow-wrap:break-word}
+/* ===== 1-player mode ===== */
+body.solo #hv{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+body.solo #h1{justify-content:center;gap:10px}
+body.solo #h1 .q,body.solo #h1 .ob,body.solo #h1 .sw,body.solo #h1 .kb{display:none!important}
+body.solo #h1 .st{min-height:2.8em;font-size:clamp(12px,2vw,17px)}
+body.solo #h1::before{content:'🤖';font-size:clamp(30px,7vw,54px);line-height:1;opacity:.95}
+.bb{display:none;height:9px;border-radius:6px;background:#ffffff24;overflow:hidden}
+body.solo #bb1{display:block}
+.bb>i{display:block;height:100%;width:0;background:#ffd84a}
+
+/* ===== online (two devices) ===== */
+body.online #hv{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+body.online.me1 #hv{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+body.online:not(.me1) #h1 .q,body.online:not(.me1) #h1 .ob,body.online:not(.me1) #h1 .sw,body.online:not(.me1) #h1 .kb{display:none!important}
+body.online.me1 #h0 .q,body.online.me1 #h0 .ob,body.online.me1 #h0 .sw,body.online.me1 #h0 .kb{display:none!important}
+body.online #h1 .st,body.online.me1 #h0 .st{min-height:2.6em;font-size:clamp(12px,2vw,17px);display:flex;align-items:center;justify-content:center}
+#conn{position:fixed;left:0;right:0;top:0;background:#b3261e;color:#fff;font:700 13px Tahoma,Arial,sans-serif;text-align:center;padding:6px;z-index:50;display:none}
+#lobby{display:none;flex-direction:column;gap:10px;align-items:center;width:100%;max-width:620px}
+#lobby .lrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+#lobby button{font:inherit;font-weight:700;font-size:16px;padding:10px 20px;border:0;border-radius:22px;background:#2f6df0;color:#fff;cursor:pointer}
+#lobby button:disabled{opacity:.45;cursor:default}
+#lobby button.alt{background:#ffffff26}
+#lobby input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:0;min-width:120px}
+#lcode{font:900 clamp(26px,8vw,44px) Tahoma,Arial,sans-serif;letter-spacing:.16em;color:#ffd84a;direction:ltr}
+#lroom{display:none;flex-direction:column;gap:8px;align-items:center}
+#lstat,#lwait{font-size:14px;opacity:.9;min-height:1.2em;line-height:1.6}
+body.online.onend #menu .row{display:none!important}
+@media (max-width:760px){
+ body.online .h.opp{display:none}
+ body.online #hv{grid-template-columns:minmax(0,1fr)!important}
+ body.online #h1 .st,body.online.me1 #h0 .st{min-height:0}
+ body.online #h1 .nm,body.online.me1 #h0 .nm{font-size:12px}
+}
+</style></head><body>
+<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="snd" title="Commentary on/off">🔊</button></div>
+<canvas id="cv"></canvas>
+<div id="hv"><section class="h" id="h0"></section><section class="h" id="h1"></section></div>
+<div id="menu"><h1>⚽ Quiz Football</h1>
+<p id="mt">One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>swipe fast</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: swipe in your half (or press your keys) &nbsp;|&nbsp; Keeper: hold ◀ ▶ (or your 1st / 3rd key)</p>
+<div class="row"><label>Mode <select id="md"><option value="2" selected>2 Players</option><option value="1">1 Player (vs computer)</option><option value="online">Online — 2 devices</option></select></label><label id="l0"><span id="lb0">Blue</span> <input id="i0" value="Player 1"></label><label id="l1">Red <input id="i1" value="Player 2"></label></div>
+<div class="row"><label>Questions <select id="tp"><option value="mix">Mixed</option><option value="mul">Multiplication</option><option value="add">Add &amp; Subtract</option><option value="div">Division</option><option value="frac">Fractions</option><option value="gcf">GCF</option><option value="lcm">LCM</option><option value="pct">Percentages</option><option value="pdf" id="opdf" disabled>My questions (PDF)</option></select></label>
+<label>First to <select id="gl"><option value="2">2 goals</option><option value="3" selected>3 goals</option><option value="5">5 goals</option></select></label>
+<label>Time <select id="tl"><option value="120">2 min</option><option value="240" selected>4 min</option><option value="360">6 min</option></select></label>
+<label><input type="checkbox" id="cm" checked> Voice commentary</label></div>
+<div class="row" id="pdfrow"><label>📄 Your questions <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
+<div id="lobby">
+ <div class="lrow" id="lnm"><label>Your name <input id="onm" maxlength="16" placeholder="Your name" value=""></label></div>
+ <div class="lrow" id="lby"><button id="creat" type="button">Create room</button><span style="opacity:.7">or</span>
+  <input id="jcode" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="joinb" type="button" class="alt">Join</button></div>
+ <div id="lstat"></div>
+ <div id="lroom"><div>Room code</div><div id="lcode"></div><div id="lwait"></div>
+  <div class="lrow"><button id="startb" type="button" disabled>Start match</button><button id="leaveb" type="button" class="alt">Leave room</button></div></div>
+</div>
+<button id="go">Start match</button></div>
+</div>
+<div id="conn"></div>
+<script>window.PDF_WORKER_URL='pdf.worker.min.js';</script>
+<script src="pdf.min.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
