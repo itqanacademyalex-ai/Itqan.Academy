@@ -1,5 +1,7 @@
 import { BANKS, ONLINE_TOPICS, TOPIC_LABEL, bankDeck, genTopic } from './quiz-data.js';
 import { Net } from './net.js';
+/* v2 render layer (visual only): active only with ?rv=2, absent = the renderer that ships today */
+let R2=null;try{if(new URLSearchParams(location.search).get('rv')==='2')import('./render2.js').then(m=>{R2=m;try{R2.init()}catch(e){}}).catch(()=>{R2=null})}catch(e){}
 
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
@@ -227,7 +229,7 @@ function update(dt){ if(online)return updateOnline(dt);if(st=='menu'||st=='end')
   if(!S.fly){S.wait-=dt;if(S.wait<=0)shotAt(R(-4,4)/10,R(2,8)/10,.9,.3+R(0,5)/10)}
   else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;judge()}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
-function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){g.save();g.translate(x,y);g.scale(s,s);
+function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c,tc,num,sw,arms,tm});return}g.save();g.translate(x,y);g.scale(s,s);
  if(hd){g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=3;g.beginPath();g.ellipse(0,0,17+Math.sin(tm*8)*2,6,0,0,7);g.stroke()}
  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,12,4,0,0,7);g.fill();
  if(lean){g.translate(0,-22);g.rotate(lean);g.translate(0,22)}g.lineCap='round';
@@ -243,7 +245,7 @@ function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v);fig(q[0],q[1],s,
  if(poss==t&&i>0&&!(H&&H.t==t&&H.i==i)){g.fillStyle=t?'#ff5a5a':'#5a96ff';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]-52*s);g.lineTo(q[0]-5*s,q[1]-61*s);g.lineTo(q[0]+5*s,q[1]-61*s);g.closePath();g.fill();g.stroke()}}
 
 function ballAt(x,y,r){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=2;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(x,y,r*.38,0,7);g.fill()}
-function mkBG2(){const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);
+function mkBG2(){if(R2){const rc=R2.shootBG();if(rc)return rc}const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);
  const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
  for(let r=0;r<11;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.04;const px=k*7+(r%2)*3,py=4+r*8;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
  x.globalAlpha=1;for(let k=0;k<4;k++){x.fillStyle=['#e03a3a','#1d4fd0','#ffd84a','#1aa35a'][k];x.fillRect(k*225,94,225,15);x.fillStyle=k==2?'#111':'#fff';x.font='bold 11px Tahoma';x.textAlign='center';x.fillText('QUIZ FOOTBALL ⚽',k*225+112,106)}
@@ -256,7 +258,7 @@ let SPK=[],lastDT=0;
 function sparkBurst(x,y,n,hot){if(RM)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=70+Math.random()*230;SPK.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,l:1,hot:hot||0})}}
 function sparkStep(dt){for(let i=SPK.length-1;i>=0;i--){const p=SPK[i];p.l-=dt*1.9;if(p.l<=0){SPK.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt}}
 function sparkDraw(){for(const p of SPK){const a=Math.max(0,p.l);g.fillStyle=p.hot>0?'rgba(255,'+Math.round(150+90*a)+',60,'+a+')':'rgba(255,232,150,'+a+')';g.beginPath();g.arc(p.x,p.y,1.6+2.6*a,0,7);g.fill()}}
-function drawShoot(tm){if(!BG2)BG2=mkBG2();g.drawImage(BG2,0,0);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
+function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
  const dt=Math.min(.05,Math.max(0,(tm-(lastDT||tm))));lastDT=tm;sparkStep(dt);
  if(S.fly){const lk=Math.max(0,(S.u-.45)/.55);if(Math.abs(S.tx-S.kx)<.45&&S.res==null){lean=cl((S.tx-S.kx)*2,-.9,.9)*lk;arms=lk>0?1:0}
   if(S.res=='save'){kx=S.sx+(S.tx-S.sx)*Math.min(1,S.rt*6);lean=cl((S.tx-S.sx)*2,-1.1,1.1);arms=1}}
@@ -282,8 +284,9 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();g.drawImage(BG2,0,0);const gx=450,gw=
   else if(q=='over'){Y=tY-130*kk;r=8-3*kk}
   else{X=tX-Math.sign(S.tx||1)*80*kk;Y=tY+70*kk*kk}}
  else{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(450,345,14,5,0,0,7);g.fill()}
- ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText('⚽ '+nm[S.att]+'    🧤 '+nm[k],12,28)}
-function draw(){const tm=performance.now()/1000;g.clearRect(0,0,CW,CH);if(st=='shoot')drawShoot(tm);else drawPlay();
+ ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText('⚽ '+nm[S.att]+'    🧤 '+nm[k],12,28)}
+function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
+function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}g.clearRect(0,0,CW,CH);if(st=='shoot')drawShoot(tm);else drawPlay();
  if(msgT>0){g.font='900 56px Tahoma';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#000a';g.strokeText(msg,CW/2,CH/2+10);g.fillStyle='#ffd84a';g.fillText(msg,CW/2,CH/2+10)}
  if(capT>0&&cap){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,CH-30,CW,30);g.fillStyle='#fff';g.font='italic 17px Tahoma';g.textAlign='center';g.fillText('🎙 '+cap,CW/2,CH-9)}}
 let last=0;(function loop(ms){const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;update(dt);draw();requestAnimationFrame(loop)})(0);

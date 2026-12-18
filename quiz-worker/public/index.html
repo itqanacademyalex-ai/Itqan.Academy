@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Quiz Football</title>
+<script>try{if(new URLSearchParams(location.search).get('rv')==='2')document.documentElement.className+=' rv2'}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +11,9 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 .tm{font-size:clamp(14px,2.4vw,22px)}#sc{background:#111;font-size:clamp(20px,3vw,30px);min-width:80px;text-align:center}#tm{background:#ffd84a;color:#111;min-width:64px;text-align:center}
 #snd{border:0;background:#222;color:#fff;font-size:18px;cursor:pointer;border-radius:0 8px 8px 0}
 #cv{display:block;margin:0 auto;height:min(40dvh,40vw);aspect-ratio:5/2;max-width:100%;border-radius:10px}
+html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
+@media (max-height:800px){html.rv2 #cv{height:min(42dvh,40vw,calc(100dvh - 388px))}}
+@media (max-height:560px){html.rv2 #cv{height:min(40dvh,40vw)}}
 #hv{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:6px;min-height:0}
 .h{border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0;text-align:center}
 #h0{background:#14264f;border-top:6px solid #2f6df0}#h1{background:#4a1a1f;border-top:6px solid #e03a3a}
