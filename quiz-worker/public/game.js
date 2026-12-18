@@ -248,7 +248,7 @@ function answer(p,i){ if(online)return answerOnline(p,i);
  statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);
  if(attempts[p]>=2)return;
  attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
- if(attempts[p]>=2){ldone[p]=true;$('h'+p).classList.add('closed');$('st'+p).textContent=L('Closed for this question','\u0627\u062a\u0642\u0641\u0644 \u0644\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
+ if(attempts[p]>=2){ldone[p]=true;$('h'+p).classList.add('closed');$('st'+p).textContent=L('Out for this question','\u062e\u0644\u0635\u062a \u0645\u062d\u0627\u0648\u0644\u0627\u062a\u0643 \u0641\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
  $('st'+p).textContent=L('One attempt left','\u0641\u0627\u0636\u0644 \u0644\u0643 \u0645\u062d\u0627\u0648\u0644\u0629 \u0648\u0627\u062d\u062f\u0629');
  updStatus();
 }
