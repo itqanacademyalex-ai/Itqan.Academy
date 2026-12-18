@@ -93,7 +93,7 @@ for(let p=0;p<2;p++){$('h'+p).innerHTML=`<div class=nm id=nm${p}></div><div clas
   if(!canAim()||!ballScr)return;
   const c=toCv(e);
   const d=Math.hypot(c.x-ballScr.x,c.y-ballScr.y);
-  if(d>95)return;                       /* هدف لمس سخي حول الكورة */
+  if(d>115)return;                       /* هدف لمس سخي حول الكورة */
   e.preventDefault();
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
   d0={x0:c.x,y0:c.y,t:performance.now()};
@@ -261,7 +261,7 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
   });
 })();
 
-function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&done&&lwin==null)s=L('✖ Time up — no answer shown','✖ الوقت خلص — الإجابة مش بتظهر');else if(st!='shoot'&&done&&lwin!=null)s=(lwin===p)?L('✔ Correct — ball won','✔ صح — الكورة معاك'):L('✖ Question closed','✖ السؤال اتقفل');else if(st!='shoot'&&ldone[p])s=L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
+function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&done&&lwin==null)s=L('✖ Time up — no answer shown','✖ الوقت خلص — الإجابة مش بتظهر');else if(st!='shoot'&&done&&lwin!=null)s=(lwin===p)?L('✔ Correct — ball won','✔ صح — الكورة معاك'):L('✖ Question closed','✖ السؤال اتقفل');else if(st!='shoot'&&ldone[p])s=L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Drag the ball to shoot!','🎯 اسحب الكورة عشان تسدد!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
 let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
@@ -358,11 +358,11 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
 function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0};
  const pickT=(free?['free']:['close','long','free'].filter(function(t){return t!==lastShotType}));
  S.type=pickT[Math.floor(Math.random()*pickT.length)];lastShotType=S.type;
- const TY={close:{dur:.62,bend:.05,arc:10,y0:250},long:{dur:1.15,bend:.30,arc:34,y0:330},free:{dur:1.05,bend:.32,arc:30,y0:330}}[S.type];
+ const TY={close:{dur:.62,bend:.05,arc:10,y0:205},long:{dur:1.15,bend:.30,arc:34,y0:268},free:{dur:1.05,bend:.32,arc:30,y0:268}}[S.type];
  S.tdur=TY.dur;S.bendK=TY.bend;S.arc=TY.arc;S.y0=TY.y0;
  msgT=1.7;msg=S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display=p==w?'none':'grid';$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
- updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Move your keeper!','الكمبيوتر لوحده قدام المرمى! حرّك الحارس!'):(you(w)?L('You\'re one on one with the keeper! Swipe to shoot!','إنت واحد قدام الحارس! اسحب عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Swipe to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
+ updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Move your keeper!','الكمبيوتر لوحده قدام المرمى! حرّك الحارس!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Swipe to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
@@ -483,6 +483,11 @@ function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c
 function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v);fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
  if(poss==t&&i>0&&!(H&&H.t==t&&H.i==i)){g.fillStyle=t?'#ff5a5a':'#5a96ff';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]-52*s);g.lineTo(q[0]-5*s,q[1]-61*s);g.lineTo(q[0]+5*s,q[1]-61*s);g.closePath();g.fill();g.stroke()}}
 
+function drawShooter(){
+ if(!ballScr)return;
+ const t=(online?me:S.att);
+ fig(ballScr.x,ballScr.y+8,1.0,TC[t]||'#2f6df0','#fff',t+1,0,dirOf(t),true,0,0,0);
+}
 function drawAim(){
  if(!dragAim)return;
  const b=ballScr; if(!b)return;
@@ -539,7 +544,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  const tX=gx+S.tx*gw,tY=gy-S.ty*gh;let X=gx,Y=330,r=14;
  if(S.fly&&S.res==null&&(S.pw||0)>=.65&&!S.spk){S.spk=true;sparkBurst(gx,330,16,1)}
  ballScr={x:X,y:Y};
- if(st=='shoot'&&!S.fly)drawAim();
+ if(st=='shoot'&&!S.fly){drawShooter();drawAim();}
  if(S.fly&&S.res==null){const e=S.u;
   const bend=(S.bend||0)*Math.sin(e*Math.PI);
   window.__qpath={e:e,gx:gx,tX:tX,bend:(S.bend||0),y0:(S.y0||330),tY:tY,arc:(S.arc||28),type:S.type};
@@ -786,7 +791,7 @@ function handleEv(e){
   else if(e.e==='wrong'){statsAnswer(e.seat,false);try{missPend[e.seat]=$('q'+e.seat).textContent.trim()}catch(err){}if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
   else if(e.e==='free'){msg=L('FREE KICK!','ضربة حرة!');msgT=2;speak(e.att===me?L('Free kick for you! Two wrong answers by '+nm[1-me]+'!','ضربة حرة ليك! إجابتين غلط من '+nm[1-me]+'!'):L('Free kick for '+nm[e.att]+'!','ضربة حرة لـ'+nm[e.att]+'!'),1.7);bp(420,.3,'square');if(S){S.free=true;S.wallX=e.wallX||0}}
   else if(e.e==='shoot'){
-    if(e.att===me)speak(L('You\'re one on one with the keeper! Swipe to shoot!','إنت واحد قدام الحارس! اسحب عشان تسدد!'));
+    if(e.att===me)speak(L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'));
     else speak(L(nm[e.att]+' is one on one with the keeper!',nm[e.att]+' واحد قدام الحارس!'));
     bp(500,.25);
   }
