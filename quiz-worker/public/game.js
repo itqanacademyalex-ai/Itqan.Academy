@@ -1,6 +1,7 @@
 import { BANKS, ONLINE_TOPICS, TOPIC_LABEL, bankDeck, genTopic } from './quiz-data.js';
 import { Net } from './net.js';
 import { L, pickL, t, getLang, setLang, applyStatic } from './i18n.js';
+import { qrMatrix } from './qr.js';
 /* v2 render layer (visual only): active only with ?rv=2, absent = the renderer that ships today */
 let R2=null;try{if(new URLSearchParams(location.search).get('rv')==='2')import('./render2.js').then(m=>{R2=m;try{R2.init()}catch(e){}}).catch(()=>{R2=null})}catch(e){}
 
@@ -10,7 +11,7 @@ const dirOfText=t=>{const m=String(t).match(/[A-Za-z\u0590-\u08FF]/);return m&&/
 const FONT='Tahoma,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",Arial,sans-serif';
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
-let msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',host=false,onlineLeft=240,peerOn=true,matchStatus='',
+let msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
     lastKeeper=0,onlineStatus='';
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
@@ -346,6 +347,7 @@ function initNet(){
       if($('lroom'))$('lroom').style.display='flex';
       markPanels();
       if($('lcode'))$('lcode').textContent=roomCode;
+      renderShare();renderRoomSettings();
       lstat('');updStatusOnline();},
     onState:(s,ev)=>{try{applyState(s,ev)}catch(e){console.error('state',e)}},
     onStatus:(t)=>{onlineStatus=t;
@@ -360,6 +362,43 @@ function initNet(){
     }
   });
   return net;
+}
+
+/* ---- room link + QR: get students in without dictating a code ---- */
+function shareURL(){
+  if(!roomCode) return '';
+  const u=new URL(location.href); u.search=''; u.hash='';
+  u.searchParams.set('r',roomCode);
+  return u.toString();
+}
+function drawQR(text){
+  const cv=$('lqr'); if(!cv) return;
+  const g2=cv.getContext('2d'); g2.clearRect(0,0,cv.width,cv.height);
+  const q=qrMatrix(text);
+  if(!q){ cv.style.display='none'; return; }
+  cv.style.display='';
+  const n=q.size, quiet=4, scale=Math.max(1,Math.floor(cv.width/(n+quiet*2))), off=Math.floor((cv.width-n*scale)/2);
+  g2.fillStyle='#fff'; g2.fillRect(0,0,cv.width,cv.height);
+  g2.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++) if(q.modules[r][c]) g2.fillRect(off+c*scale,off+r*scale,scale,scale);
+}
+function renderShare(){
+  if(!roomCode) return;
+  const url=shareURL();
+  if($('llink')) $('llink').value=url;
+  drawQR(url);
+}
+/* the joining side sees the host's settings as a locked summary, never as dead controls */
+function renderRoomSettings(cfg){
+  if(cfg) lastCfg=cfg;
+  const sum=$('lsum'); if(!sum) return;
+  const guest=!!(online&&!host&&roomCode&&cfg);
+  if(guest){
+    sum.style.display='';
+    sum.innerHTML=L('Set by the host','محددة من صاحب الغرفة')+' · <b>'+TOPIC_LABEL(cfg.topic)+'</b> · '+
+      L('first to '+cfg.goalsTo+' goals','أول '+cfg.goalsTo+' أهداف')+' · '+Math.round((+cfg.timeLeft||0)/60)+' '+L('min','دقيقة');
+  } else sum.style.display='none';
+  ['tp','gl','tl'].forEach(function(id){ const el=$(id); if(el){ el.disabled=!!guest; el.classList.toggle('locked',!!guest) } });
 }
 
 function markPanels(){
@@ -385,6 +424,7 @@ async function createRoom(){
   try{
     const code=await net.create({topic,goalsTo:+$('gl').value,timeLeft:+$('tl').value});
     roomCode=code;$('lcode').textContent=code;$('lroom').style.display='flex';$('lby').style.display='none';if($('lnm'))$('lnm').style.display='none';
+    renderShare();renderRoomSettings();
     $('startb').textContent=L('Start match','ابدأ الماتش');$('startb').disabled=true;
     $('lwait').textContent=L('Send this code to your classmate — the match starts as soon as they join.','ابعت الكود ده لزميلك، والماتش هيبدأ أول ما يدخل.');
     net.open(code,name);
@@ -397,6 +437,7 @@ function joinRoom(){
   const name=($('onm').value||'').trim().slice(0,16)||L('Player 2','لاعب ٢');
   initNet();host=false;roomCode=code;
   $('lcode').textContent=code;$('lroom').style.display='flex';$('lby').style.display='none';if($('lnm'))$('lnm').style.display='none';
+  renderShare();renderRoomSettings();
   $('startb').disabled=true;$('lwait').textContent=L('Joining the room…','بندخل الغرفة…');lstat('');
   net.open(code,name);
 }
@@ -408,6 +449,7 @@ function leaveOnlineUI(){
   if($('lnm'))$('lnm').style.display='flex';
   document.body.classList.remove('onend');
   $('lwait').textContent='';
+  renderRoomSettings(null);
   document.body.classList.remove('me1');
   if($('go'))$('go').style.display='none';
   st='menu';$('menu').style.display='flex';mtMode='brand';renderMt();
@@ -440,6 +482,7 @@ function applyState(s,ev){
       (s.players[1]?L('✔ '+s.players[1].name+' is here','✔ '+s.players[1].name+' موجود'):L('Waiting for the second player','في انتظار اللاعب التاني'))+' · '+
       (TOPIC_LABEL(s.cfg.topic))+' · '+L('first to '+s.cfg.goalsTo+' goals','أول '+s.cfg.goalsTo+' أهداف');
     if($('startb')){$('startb').disabled=!(s.players[0]&&s.players[1]&&host);$('startb').textContent=L('Start match','ابدأ الماتش')}
+    renderRoomSettings(s.cfg);
     return;
   }
   if(s.status==='ended'){
@@ -643,6 +686,9 @@ function onlineEnd(s){
   speak(L('Full time! ','نهاية الماتش! ')+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb();
 }
 
+/* لينك الغرفة: نسخ بضغطة */
+(function(){ const c=$('lcopy'); if(!c) return; c.onclick=async()=>{ const f=$('llink'); if(!f||!f.value) return; try{ await navigator.clipboard.writeText(f.value) }catch(e){ try{ f.select(); document.execCommand('copy') }catch(_){} } c.textContent=L('Copied','اتنسخ'); setTimeout(()=>{ c.textContent=L('Copy','انسخ') },1400) } })();
+
 /* أزرار اللوبي */
 (function(){
   const c=$('creat'),j=$('joinb'),sb=$('startb'),lb=$('leaveb');
@@ -696,6 +742,7 @@ function refreshLangTexts(){
       const i1=$('i1');if(i1&&['Player 2','لاعب ٢'].indexOf(i1.value)>=0)i1.value=L('Player 2','لاعب ٢');
       const o=$('opdf');if(o&&bank.length)o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');
       const qi=$('qinfo');if(qi&&bank.length)qi.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت');
+    if(roomCode){renderShare();renderRoomSettings(lastCfg)}
       const l1=$('l1');if(l1)l1.style.display=solo?'none':'';
       const r=$('cdrow');if(r)r.style.display=solo?'flex':'none';
     }catch(e){}
@@ -707,6 +754,10 @@ try{
   document.documentElement.lang=getLang();
   applyStatic();
   try{ setMode($('md').value) }catch(e){}
+  try{
+    const r=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
+    if(/^[A-HJ-NP-Z2-9]{5}$/.test(r)){ $('md').value='online'; setMode('online'); $('jcode').value=r; $('lstat').textContent=L('Room code filled in — type your name and join.','كود الغرفة اتكتب — اكتب اسمك وادخل.'); }
+  }catch(e){}
   if(mtMode==='desc')renderMt();
   addEventListener('qf-lang',refreshLangTexts);
 }catch(e){}
