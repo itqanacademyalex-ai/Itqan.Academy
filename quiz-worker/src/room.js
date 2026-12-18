@@ -304,7 +304,7 @@ export function tick(room, now, ev) {
     } else if (room.round) {
       const r = room.round;
       if (!r.closed) {
-        if (now >= r.deadline) { closeRound(room, now, ev); acted = true; }
+        if (now >= r.deadline) { closeRound(room, now, ev, 'timeout'); acted = true; }
       } else if (now >= room.nextAt) { room.round = null; openRound(room, now, ev); acted = true; }
     } else { openRound(room, now, ev); acted = true; }
     if (!acted) break;
@@ -329,7 +329,7 @@ export function answer(room, seat, idx, now, ev, n) {
     r.winner = seat;
     r.foulFor = null;
     ev.push({ e: 'win', seat });
-    closeRound(room, now, ev);
+    closeRound(room, now, ev, 'win');
     return null;
   } else {
     r.lockedUntil[seat] = now + LOCK_MS;
@@ -339,20 +339,28 @@ export function answer(room, seat, idx, now, ev, n) {
     /* الفاول بيتحسب مرة واحدة في السؤال، ويتنفذ بعد ما الاتنين يخلصوا */
     if (room.streak[seat] >= 2 && r.foulFor == null && r.picks[seat].length < 2) { room.streak[seat] = 0; r.foulFor = 1 - seat; }
   }
-  if (r.done[0] && r.done[1]) closeRound(room, now, ev);
+  if (r.done[0] && r.done[1]) closeRound(room, now, ev, 'miss');
   return null;
 }
 
 /* السؤال بيتقفل لما الاتنين يخلصوا بس، وبعدها بيتنفذ اللي اتحسم */
-function closeRound(room, now, ev) {
+function closeRound(room, now, ev, why) {
   const r = room.round;
   if (!r || r.closed) return;
   r.closed = true;
+  /* الوقت خلص: السؤال بيتقفل ويمشي، من غير ما تظهر الإجابة */
+  if (why === 'timeout') {
+    room.nextAt = now + NEXT_ROUND_MS;
+    ev.push({ e: 'closed', why: 'time' });
+    return;
+  }
   if (r.foulFor != null) { startFree(room, r.foulFor, now, ev); room.round = null; return; }
   if (r.winner != null) {
     applyWin(room, r.winner, now, ev);
     if (room.shot) { room.round = null; return; }
   }
+  /* الإجابة بتظهر بس لما اللاعب يخسر محاولاته الاتنين */
+  r.reveal = true;
   room.nextAt = now + NEXT_ROUND_MS;
   ev.push({ e: 'reveal', correct: r.correctIdx });
 }
@@ -395,7 +403,7 @@ export function snapshot(room, seat, now) {
       closed: !!r.closed,
       winner: r.winner,
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
-      correct: r.closed ? r.correctIdx : null
+      correct: r.reveal ? r.correctIdx : null
     } : null,
     shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
