@@ -326,15 +326,18 @@ export function answer(room, seat, idx, now, ev, n) {
   if (idx === r.correctIdx) {
     room.streak[seat] = 0;
     r.done[seat] = true;
-    if (r.winner == null) { r.winner = seat; ev.push({ e: 'win', seat }); }
-    else ev.push({ e: 'also', seat });
+    r.winner = seat;
+    r.foulFor = null;
+    ev.push({ e: 'win', seat });
+    closeRound(room, now, ev);
+    return null;
   } else {
     r.lockedUntil[seat] = now + LOCK_MS;
     room.streak[seat] = (room.streak[seat] || 0) + 1;
     ev.push({ e: 'wrong', seat, streak: room.streak[seat], left: 2 - r.picks[seat].length });
     if (r.picks[seat].length >= 2) r.done[seat] = true;
     /* الفاول بيتحسب مرة واحدة في السؤال، ويتنفذ بعد ما الاتنين يخلصوا */
-    if (room.streak[seat] >= 2 && r.foulFor == null) { room.streak[seat] = 0; r.foulFor = 1 - seat; }
+    if (room.streak[seat] >= 2 && r.foulFor == null && r.picks[seat].length < 2) { room.streak[seat] = 0; r.foulFor = 1 - seat; }
   }
   if (r.done[0] && r.done[1]) closeRound(room, now, ev);
   return null;
@@ -414,4 +417,4 @@ export function idle(room, now) {
   const anyOn = connected(room, 0) || connected(room, 1);
   if (anyOn) return false;
   return now - room.updated > IDLE_MS;
-                                                                                                               }
+}
