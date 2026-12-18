@@ -266,6 +266,29 @@ function botAnswer(){
  statsAnswer(1,false);attempts[1]++;tk[1]=1.8;$('h1').classList.add('lock');bp(150,.22,'sawtooth');
  if(attempts[1]>=2){ldone[1]=true;$('h1').classList.add('closed');closeIfDone();return}
  updStatus()}
+/* ===== ألوان الفريقين: بيختارها المدرّس، ولازم يكونوا متباعدين ===== */
+let TC=['#2f6df0','#e03a3a'];
+function hexLab(h){h=String(h||'').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+ const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;
+ const f=v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);
+ const R=f(r),G=f(g),B=f(b);
+ let x=(R*0.4124+G*0.3576+B*0.1805)/0.95047,y=(R*0.2126+G*0.7152+B*0.0722),z=(R*0.0193+G*0.1192+B*0.9505)/1.08883;
+ const k=v=>v>0.008856?Math.cbrt(v):(7.787*v+16/116);
+ x=k(x);y=k(y);z=k(z);
+ return [116*y-16,500*(x-y),200*(y-z)]}
+function colDist(a,b){const A=hexLab(a),B=hexLab(b);return Math.sqrt(Math.pow(A[0]-B[0],2)+Math.pow(A[1]-B[1],2)+Math.pow(A[2]-B[2],2))}
+function applyColours(){try{document.documentElement.style.setProperty('--c0',TC[0]);document.documentElement.style.setProperty('--c1',TC[1]);
+ const n0=$('n0'),n1=$('n1');if(n0)n0.style.background=TC[0];if(n1)n1.style.background=TC[1];
+ const c0=$('c0'),c1=$('c1');if(c0)c0.value=TC[0];if(c1)c1.value=TC[1]}catch(e){}}
+function pickColour(seat,val){const other=TC[1-seat];const d=colDist(val,other);
+ if(d<30){const m=$('cmsg');if(m)m.textContent=L('These two colours look too similar - pick a clearly different one.','اللونين قريبين من بعض - اختار لون مختلف بوضوح.');
+  const inp=seat?$('c1'):$('c0');if(inp)inp.value=TC[seat];return}
+ const m=$('cmsg');if(m)m.textContent='';
+ TC[seat]=val;applyColours()}
+try{const c0=$('c0'),c1=$('c1');
+ if(c0)c0.addEventListener('input',function(){pickColour(0,c0.value)});
+ if(c1)c1.addEventListener('input',function(){pickColour(1,c1.value)});
+ applyColours()}catch(e){}
 function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'none'}catch(e){}
  const on=(m==='online');
  mode=on?2:(+m||2);
@@ -409,7 +432,7 @@ function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c
  g.fillStyle=tc;g.font='bold 11px Tahoma';g.textAlign='center';g.fillText(num,0,-26);
  g.fillStyle='#e0ac84';g.beginPath();g.arc(0,-46,6.5,0,7);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.arc(0,-47,6.5,Math.PI,0);g.fill();
  if(hd){g.fillStyle='#ffd84a';g.beginPath();g.moveTo(0,-58);g.lineTo(-5,-67);g.lineTo(5,-67);g.fill()}g.restore()}
-function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v);fig(q[0],q[1],s,i==0?'#f2c230':t?'#e03a3a':'#2f6df0',i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
+function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v);fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
  if(poss==t&&i>0&&!(H&&H.t==t&&H.i==i)){g.fillStyle=t?'#ff5a5a':'#5a96ff';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]-52*s);g.lineTo(q[0]-5*s,q[1]-61*s);g.lineTo(q[0]+5*s,q[1]-61*s);g.closePath();g.fill();g.stroke()}}
 
 function ballAt(x,y,r){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=2;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(x,y,r*.38,0,7);g.fill()}
