@@ -52,6 +52,7 @@ export function newRoom(code, now, cfg) {
     bx: .5,
     round: null,
     shot: null,
+    streak: [0, 0],
     used: [],
     timeLeft: 0,
     last: now,
@@ -122,7 +123,7 @@ export function startMatch(room, now, ev) {
   if (!occupied(room, 0) || !occupied(room, 1)) return 'waiting';
   if (!connected(room, 0) || !connected(room, 1)) return 'waiting';
   room.status = 'playing';
-  room.score = [0, 0]; room.poss = -1; room.bx = .5; room.round = null; room.shot = null;
+  room.score = [0, 0]; room.poss = -1; room.bx = .5; room.round = null; room.shot = null; room.streak = [0, 0];
   room.used = []; room.timeLeft = room.cfg.timeLeft * 1000; room.last = now; room.n = 0;
   room.pausedSince = bothConnected(room) ? 0 : now;
   room.reason = '';
@@ -171,11 +172,21 @@ function startShot(room, w, now, ev) {
   ev.push({ e: 'shoot', att: w });
 }
 
+/* فاول: إجابتين غلط متتاليين من نفس اللاعب = ضربة حرة للمنافس قدّام حائط */
+export function startFree(room, w, now, ev) {
+  startShot(room, w, now, ev);
+  room.shot.free = true;
+  room.shot.wallX = Math.round((Math.random() * 2 - 1) * .22 * 100) / 100;
+  room.round = null;
+  ev.push({ e: 'free', att: w, wallX: room.shot.wallX });
+}
+
 function judge(room, tx, ty, pw) {
   const sh = room.shot, kx = sh.kx, kd = sh.kdir, power = Math.max(0, Math.min(1, +pw || 0));
   if ((Math.abs(Math.abs(tx) - .5) < .03 && ty < 1.02) || (Math.abs(ty - 1) < .04 && Math.abs(tx) < .5)) return 'post';
   if (Math.abs(tx) > .5) return 'wide';
   if (ty > 1) return 'over';
+  if (sh.free && Math.abs(tx - sh.wallX) < .115 && ty < .62) return 'wall';
   return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .17 : .12) * (ty > .75 ? .65 : 1) * (1 - .35 * power) ? 'save' : 'goal';
 }
 
@@ -197,7 +208,7 @@ export function launchShot(room, tx, ty, dur, pw, now, ev) {
     ev.push({ e: 'miss', res: sh.res, keeper: k });
   }
   room.nextAt = now + Math.round(sh.dur * 1000) + SHOT_HOLD_MS;
-  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: sh.res, kx: sh.sx });
+  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: sh.res, kx: sh.sx, free: !!sh.free, wallX: sh.wallX || 0 });
 }
 
 function afterShot(room, now, ev) {
@@ -232,7 +243,7 @@ export function tick(room, now, ev) {
     if (room.shot) {
       const sh = room.shot;
       if (!sh.launched) {
-        if (now >= sh.at + SHOT_WAIT_MS) { launchShot(room, (Math.floor(Math.random() * 9) - 4) / 10, (.2 + Math.random() * .6), .9, now, ev); acted = true; }
+        if (now >= sh.at + SHOT_WAIT_MS) { launchShot(room, (Math.floor(Math.random() * 9) - 4) / 10, (.2 + Math.random() * .6), .9, .45, now, ev); acted = true; }
       } else if (sh.res && now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
     } else if (room.round) {
       if (room.round.winner == null) {
@@ -254,13 +265,19 @@ export function answer(room, seat, idx, now, ev, n) {
   if (!(idx >= 0 && idx <= 3)) return 'bad';
   r.answers[seat] = idx;
   if (idx === r.correctIdx) {
+    room.streak[seat] = 0;
     r.winner = seat;
     r.lockedUntil = [0, 0];
     ev.push({ e: 'win', seat });
     applyWin(room, seat, now, ev);
   } else {
     r.lockedUntil[seat] = now + LOCK_MS;
-    ev.push({ e: 'wrong', seat });
+    room.streak[seat] = (room.streak[seat] || 0) + 1;
+    ev.push({ e: 'wrong', seat, streak: room.streak[seat] });
+    if (room.streak[seat] >= 2) {
+      room.streak[seat] = 0;
+      startFree(room, 1 - seat, now, ev);
+    }
   }
   return null;
 }
@@ -300,7 +317,7 @@ export function snapshot(room, seat, now) {
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
       correct: r.winner != null ? r.correctIdx : null
     } : null,
-    shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
+    shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
 }
