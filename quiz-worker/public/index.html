@@ -16,6 +16,7 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 #smpov{position:fixed;inset:0;background:rgba(4,8,18,.8);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
 #smpbox{background:#0f1a2e;border:1px solid #2a3d5c;border-radius:16px;padding:16px 20px;max-width:640px;max-height:82dvh;overflow:auto;color:#e8eef8;text-align:left}
 #smpbox h3{margin:0 0 10px;color:#ffd84a;text-align:center}
+#smpbox h4{margin:12px 0 6px;font-size:14px;color:#9fc4ff;font-weight:700}
 #smpbox pre{background:#0a1322;border:1px solid #24354f;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:#cfe3ff;margin:0 0 10px}
 #smpbox p{margin:0 0 12px;font-size:14px;line-height:1.5;opacity:.9}
 #smpbox .prow{display:flex;justify-content:center}
@@ -108,7 +109,11 @@ body.online.onend #menu .row{display:none!important}
 <button id="go">Start match</button></div>
 </div>
 <div id="conn"></div>
-<div id="smpov"><div id="smpbox"><h3>Questions file format</h3><pre id="smptext"></pre><p>One block per question: the question line, then the options, then "Answer: B". A .txt or .csv with the same layout works too.</p><div class="prow"><button id="smpclose">Close</button></div></div></div>
+<div id="smpov"><div id="smpbox"><h3>Questions file format</h3>
+<h4>Multiple choice &mdash; one option per line, then the answer letter</h4><pre id="smptext"></pre>
+<h4>Open answer &mdash; the game builds the four choices itself</h4><pre id="smptext2"></pre>
+<p>Every question starts with its number and a dot. Options are always A) B) C) D), one per line, never on the same line as the question. A .txt or .csv with this layout works too.</p>
+<div class="prow"><button id="smpclose">Close</button></div></div></div>
 <div id="pauseov"><div id="pausebox"><h2>Paused</h2><div class="prow"><button id="presb">Resume</button><button id="prest">Restart</button><button id="pexit">Exit</button></div></div></div>
 <script>
 /* Keep the browser's pull-to-refresh gesture from reloading the match on a downward swipe.
