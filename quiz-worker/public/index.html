@@ -5,7 +5,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b1220;color:#fff;font-family:Tahoma,Arial,sans-serif;color-scheme:dark;overflow:hidden;overscroll-behavior:contain}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b1220;color:#fff;font-family:Tahoma,Arial,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif;color-scheme:dark;overflow:hidden;overscroll-behavior:contain}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #hud{display:flex;justify-content:center;align-items:stretch;font-weight:700;padding:6px}#hud>*{padding:5px 14px;font-style:normal}
 .tm{font-size:clamp(14px,2.4vw,22px)}#sc{background:#111;font-size:clamp(20px,3vw,30px);min-width:80px;text-align:center}#tm{background:#ffd84a;color:#111;min-width:64px;text-align:center}
@@ -35,11 +35,12 @@ html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
 .h{border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0;text-align:center}
 #h0{background:#14264f;border-top:6px solid #2f6df0}#h1{background:#4a1a1f;border-top:6px solid #e03a3a}
 .h.closed{opacity:.45}.h.closed button{filter:grayscale(1)}
-.nm{font-weight:700;opacity:.85;font-size:clamp(13px,2vw,20px)}.st{font-size:clamp(12px,1.9vw,18px);opacity:.9;min-height:1.3em}
+.nm{font-weight:700;opacity:.85;font-size:clamp(13px,2vw,20px);line-height:1.25}.st{font-size:clamp(12px,1.9vw,18px);opacity:.9;min-height:1.3em;line-height:1.3}
 .q{font-size:clamp(20px,4vw,44px);font-weight:700;min-height:1.3em}
 .ob,.kb{flex:1;gap:8px;min-height:0}.ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kb{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sw{display:none;flex:1;border:3px dashed #ffffff77;border-radius:14px;align-items:center;justify-content:center;font-size:clamp(16px,3vw,30px);font-weight:700;touch-action:none;user-select:none;background:#ffffff14;line-height:1.5;padding:8px}
 .h button{position:relative;font:inherit;font-weight:700;font-size:clamp(18px,3.6vw,38px);border:0;border-radius:12px;background:#ffffff22;color:#fff;cursor:pointer;touch-action:none;user-select:none}
+.h button span{line-height:1.15;display:inline-block}
 .h button:active{background:#ffffff44}.h small{position:absolute;top:3px;left:8px;font-size:12px;opacity:.6}
 .lock{opacity:.4;pointer-events:none}.h .ok{background:#2fbf64}.h .no{background:#d33f3f}
 #menu{position:absolute;inset:0;background:rgba(5,10,25,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px}
@@ -57,7 +58,7 @@ body.solo #hv{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
 body.solo #h1{justify-content:center;gap:10px}
 body.solo #h1 .q,body.solo #h1 .ob,body.solo #h1 .sw,body.solo #h1 .kb{display:none!important}
 body.solo #h1 .st{min-height:2.8em;font-size:clamp(12px,2vw,17px)}
-body.solo #h1::before{content:'🤖';font-size:clamp(30px,7vw,54px);line-height:1;opacity:.95}
+body.solo #h1::before{content:'🤖';font-size:clamp(30px,7vw,54px);line-height:1;height:clamp(30px,7vw,54px);display:block;opacity:.95}
 .bb{display:none;height:9px;border-radius:6px;background:#ffffff24;overflow:hidden}
 body.solo #bb1{display:block}
 .bb>i{display:block;height:100%;width:0;background:#ffd84a}
@@ -85,36 +86,44 @@ body.online.onend #menu .row{display:none!important}
  body.online #h1 .st,body.online.me1 #h0 .st{min-height:0}
  body.online #h1 .nm,body.online.me1 #h0 .nm{font-size:12px}
 }
+
+/* ===== language ===== */
+.st,.q,.nm,#mt,#qinfo,#lstat,#lwait,#sw0,#sw1{unicode-bidi:plaintext}
+html[lang=ar] #mt{text-align:right}
+html[lang=ar] #smpbox{text-align:right}
+html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
+/* the sample is a file layout: always left-to-right, whatever the interface language */
+#smpbox pre{direction:ltr;text-align:left;unicode-bidi:isolate}
 </style></head><body>
-<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="pauseb" title="Pause">⏸</button><button id="snd" title="Commentary on/off">🔊</button></div>
+<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="pauseb" data-i18n-title="hud_pause" title="Pause">⏸</button><button id="snd" data-i18n-title="hud_snd" title="Commentary on/off">🔊</button></div>
 <canvas id="cv"></canvas>
 <div id="hv"><section class="h" id="h0"></section><section class="h" id="h1"></section></div>
 <div id="menu"><h1>⚽ Quiz Football</h1>
 <p id="mt">One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>swipe fast</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: swipe in your half (or press your keys) &nbsp;|&nbsp; Keeper: hold ◀ ▶ (or your 1st / 3rd key)</p>
-<div class="row"><label>Mode <select id="md"><option value="2" selected>2 Players</option><option value="1">1 Player (vs computer)</option><option value="online">Online — 2 devices</option></select></label><label id="cdrow" style="display:none">Computer <select id="cd"><option value="easy">Easy</option><option value="med" selected>Medium</option><option value="hard">Hard</option></select></label><label id="l0"><span id="lb0">Blue</span> <input id="i0" value="Player 1"></label><label id="l1">Red <input id="i1" value="Player 2"></label></div>
-<div class="row"><label>Questions <select id="tp"><option value="mix">Mixed</option><option value="mul">Multiplication</option><option value="add">Add &amp; Subtract</option><option value="div">Division</option><option value="frac">Fractions</option><option value="gcf">GCF</option><option value="lcm">LCM</option><option value="pct">Percentages</option><option value="pdf" id="opdf" disabled>My questions (PDF)</option></select></label>
-<label>First to <select id="gl"><option value="2">2 goals</option><option value="3" selected>3 goals</option><option value="5">5 goals</option></select></label>
-<label>Time <select id="tl"><option value="120">2 min</option><option value="240" selected>4 min</option><option value="360">6 min</option></select></label>
-<label><input type="checkbox" id="cm" checked> Voice commentary</label></div>
-<div class="row" id="qtrow"><label>Quality <select id="qt"><option value="auto" selected>Auto</option><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label></div>
-<div class="row" id="pdfrow"><label>📄 Your questions <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
+<div class="row"><label><span data-i18n="mode">Mode</span> <select id="md"><option value="2" selected data-i18n="m2">2 Players</option><option value="1" data-i18n="m1">1 Player (vs computer)</option><option value="online" data-i18n="monline">Online — 2 devices</option></select></label><label id="cdrow" style="display:none"><span data-i18n="comp">Computer</span> <select id="cd"><option value="easy" data-i18n="easy">Easy</option><option value="med" selected data-i18n="medium">Medium</option><option value="hard" data-i18n="hard">Hard</option></select></label><label id="l0"><span id="lb0" data-i18n="blue">Blue</span> <input id="i0" value="Player 1"></label><label id="l1"><span data-i18n="red">Red</span> <input id="i1" value="Player 2"></label><label><span data-i18n="lang">Language</span> <select id="lang"><option value="en">English</option><option value="ar">العربية</option></select></label></div>
+<div class="row"><label><span data-i18n="questions">Questions</span> <select id="tp"><option value="mix" data-i18n="topic_mix">Mixed</option><option value="mul" data-i18n="topic_mul">Multiplication</option><option value="add" data-i18n="topic_add">Add &amp; Subtract</option><option value="div" data-i18n="topic_div">Division</option><option value="frac" data-i18n="topic_frac">Fractions</option><option value="gcf" data-i18n="topic_gcf">GCF</option><option value="lcm" data-i18n="topic_lcm">LCM</option><option value="pct" data-i18n="topic_pct">Percentages</option><option value="pdf" id="opdf" disabled data-i18n="topic_pdf">My questions (PDF)</option></select></label>
+<label><span data-i18n="firstto">First to</span> <select id="gl"><option value="2" data-i18n="g2">2 goals</option><option value="3" selected data-i18n="g3">3 goals</option><option value="5" data-i18n="g5">5 goals</option></select></label>
+<label><span data-i18n="time">Time</span> <select id="tl"><option value="120" data-i18n="t2">2 min</option><option value="240" selected data-i18n="t4">4 min</option><option value="360" data-i18n="t6">6 min</option></select></label>
+<label><input type="checkbox" id="cm" checked> <span data-i18n="voice">Voice commentary</span></label></div>
+<div class="row" id="qtrow"><label><span data-i18n="quality">Quality</span> <select id="qt"><option value="auto" selected data-i18n="qauto">Auto</option><option value="low" data-i18n="qlow">Low</option><option value="med" data-i18n="qmed">Medium</option><option value="high" data-i18n="qhigh">High</option></select></label></div>
+<div class="row" id="pdfrow"><label><span data-i18n="yourqs">📄 Your questions</span> <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer" data-i18n="sample">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
 <div id="lobby">
- <div class="lrow" id="lnm"><label>Your name <input id="onm" maxlength="16" placeholder="Your name" value=""></label></div>
- <div class="lrow" id="lby"><button id="creat" type="button">Create room</button><span style="opacity:.7">or</span>
-  <input id="jcode" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="joinb" type="button" class="alt">Join</button></div>
+ <div class="lrow" id="lnm"><label><span data-i18n="yourname">Your name</span> <input id="onm" maxlength="16" data-i18n-ph="yourname" placeholder="Your name" value=""></label></div>
+ <div class="lrow" id="lby"><button id="creat" type="button" data-i18n="creat">Create room</button><span style="opacity:.7" data-i18n="or">or</span>
+  <input id="jcode" maxlength="5" data-i18n-ph="code" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="joinb" type="button" class="alt" data-i18n="join">Join</button></div>
  <div id="lstat"></div>
- <div id="lroom"><div>Room code</div><div id="lcode"></div><div id="lwait"></div>
-  <div class="lrow"><button id="startb" type="button" disabled>Start match</button><button id="leaveb" type="button" class="alt">Leave room</button></div></div>
+ <div id="lroom"><div data-i18n="roomcode">Room code</div><div id="lcode"></div><div id="lwait"></div>
+  <div class="lrow"><button id="startb" type="button" disabled data-i18n="start">Start match</button><button id="leaveb" type="button" class="alt" data-i18n="leave">Leave room</button></div></div>
 </div>
-<button id="go">Start match</button></div>
+<button id="go" data-i18n="start">Start match</button></div>
 </div>
 <div id="conn"></div>
-<div id="smpov"><div id="smpbox"><h3>Questions file format</h3>
-<h4>Multiple choice &mdash; one option per line, then the answer letter</h4><pre id="smptext"></pre>
-<h4>Open answer &mdash; the game builds the four choices itself</h4><pre id="smptext2"></pre>
-<p>Every question starts with its number and a dot. Options are always A) B) C) D), one per line, never on the same line as the question. A .txt or .csv with this layout works too.</p>
-<div class="prow"><button id="smpclose">Close</button></div></div></div>
-<div id="pauseov"><div id="pausebox"><h2>Paused</h2><div class="prow"><button id="presb">Resume</button><button id="prest">Restart</button><button id="pexit">Exit</button></div></div></div>
+<div id="smpov"><div id="smpbox"><h3 data-i18n="smptitle">Questions file format</h3>
+<h4 data-i18n="smpmc">Multiple choice &mdash; one option per line, then the answer letter</h4><pre id="smptext"></pre>
+<h4 data-i18n="smpoa">Open answer &mdash; the game builds the four choices itself</h4><pre id="smptext2"></pre>
+<p data-i18n="smpp">Every question starts with its number and a dot. Options are always A) B) C) D), one per line, never on the same line as the question. A .txt or .csv with this layout works too.</p>
+<div class="prow"><button id="smpclose" data-i18n="close">Close</button></div></div></div>
+<div id="pauseov"><div id="pausebox"><h2 data-i18n="paused">Paused</h2><div class="prow"><button id="presb" data-i18n="resume">Resume</button><button id="prest" data-i18n="restart">Restart</button><button id="pexit" data-i18n="exit">Exit</button></div></div></div>
 <script>
 /* Keep the browser's pull-to-refresh gesture from reloading the match on a downward swipe.
    CSS overscroll-behavior covers Chrome/Android and iOS 16+. Older iOS needs the touch guard below.
