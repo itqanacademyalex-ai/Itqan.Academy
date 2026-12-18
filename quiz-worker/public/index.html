@@ -5,7 +5,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b1220;color:#fff;font-family:Tahoma,Arial,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif;color-scheme:dark;overflow:hidden;overscroll-behavior:contain}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b1220;color:#fff;font-family:Tahoma,Arial,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif;color-scheme:dark;overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #hud{display:flex;justify-content:center;align-items:stretch;font-weight:700;padding:6px}#hud>*{padding:5px 14px;font-style:normal}
 .tm{font-size:clamp(14px,2.4vw,22px)}#sc{background:#111;font-size:clamp(20px,3vw,30px);min-width:80px;text-align:center}#tm{background:#ffd84a;color:#111;min-width:64px;text-align:center}
@@ -65,6 +65,7 @@ html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
 @media (max-height:560px){html.rv2 #cv{height:min(40dvh,40vw)}}
 #hv{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:6px;min-height:0}
 .h{border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0;text-align:center}
+@media (max-width:430px){#menu{padding:10px 12px!important;gap:6px!important}#menu h1{font-size:22px!important;margin:2px 0!important}#menu .row{gap:6px!important;margin:0!important}#menu .row label{font-size:14px!important}#menu .sub,#menu p{font-size:12.5px!important;line-height:1.35!important}#go{padding:12px 26px!important;font-size:19px!important}}
 #c0,#c1{width:46px;height:34px;padding:0;border:0;border-radius:10px;background:none;vertical-align:middle;cursor:pointer}
 .row{flex-wrap:wrap}
 #h0{background:#14264f;border-top:6px solid var(--c0,#2f6df0)}#h1{background:#4a1a1f;border-top:6px solid var(--c1,#e03a3a)}
