@@ -226,29 +226,48 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
   });
 })();
 
-function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
+function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&ldone[p])s=(lwin===p)?L('✔ Correct — waiting for the other player','✔ صح — مستنيين اللاعب التاني'):L('✖ Closed for this question','✖ اتقفل للسؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
-let attempts=[0,0],wrongFlag=[false,false];
-function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];statsQStart();const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
+let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
+function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
  if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=15;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
  if(mode==1){const d=cur.d||2;qT=d>=3?21:d==2?17:15;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
-function answer(p,i){ if(online)return answerOnline(p,i);if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;if(mode==1&&p==1)return;if(opts[p][i]===cur.ans){fstreak[p]=0;statsAnswer(p,true);resolve(p)}else{statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);if(attempts[p]>=2)return;attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
-  if(attempts[p]===1){fstreak[p]=(fstreak[p]||0)+1;
-   if(fstreak[p]>=2){fstreak[p]=0;done=true;nextQ=0;msg=L('FREE KICK!','ضربة حرة!');msgT=1.8;speak((you(1-p)?L('Two wrong answers. Free kick for you!','إجابتين غلط. ضربة حرة ليك!'):L('Two wrong answers. Free kick for '+nm[1-p]+'!','إجابتين غلط. ضربة حرة لـ'+nm[1-p]+'!')),1.6);setTimeout(()=>{backUI();startShoot(1-p,true)},450);return}}
-  else{$('h'+p).classList.add('closed');$('st'+p).textContent=L('Closed for this question','اتقفل للسؤال ده');
-   if(mode==1&&p==0){revealAnswer();return}
-   if(attempts[0]>=2&&attempts[1]>=2){revealAnswer();return}}}}
+function answer(p,i){ if(online)return answerOnline(p,i);
+ if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;
+ if(mode==1&&p==1)return;
+ if(ldone[p])return;
+ if(opts[p][i]===cur.ans){
+  fstreak[p]=0;statsAnswer(p,true);ldone[p]=true;if(lwin==null)lwin=p;
+  $('h'+p).classList.add('lock');$('st'+p).textContent=L('\u2714 Correct \u2014 waiting for the other player','\u2714 \u0635\u062d \u2014 \u0645\u0633\u062a\u0646\u064a\u064a\u0646 \u0627\u0644\u0644\u0627\u0639\u0628 \u0627\u0644\u062a\u0627\u0646\u064a');
+  if(you(p))speak(L('Correct!','\u0635\u062d!'),1.2);
+  updStatus();closeIfDone();return;
+ }
+ statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);
+ if(attempts[p]>=2)return;
+ attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
+ if(attempts[p]>=2){ldone[p]=true;$('h'+p).classList.add('closed');$('st'+p).textContent=L('Closed for this question','\u0627\u062a\u0642\u0641\u0644 \u0644\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
+ $('st'+p).textContent=L('One attempt left','\u0641\u0627\u0636\u0644 \u0644\u0643 \u0645\u062d\u0627\u0648\u0644\u0629 \u0648\u0627\u062d\u062f\u0629');
+ updStatus();
+}
+function closeIfDone(){
+ if(!(ldone[0]&&ldone[1]))return;
+ for(let p=0;p<2;p++)for(let i=0;i<4;i++)if(opts[p][i]===cur.ans)$('b'+p+i).classList.add('ok');
+ if(lwin!=null){resolve(lwin);return}
+ revealAnswer();
+}
 function botAnswer(){
  if(st!='play'||done||mode!=1||botAns)return;botAns=true;
  const d=cur.d||2,acc=diffCfg().acc,ci=opts[1].indexOf(cur.ans);let i=ci;
  if(Math.random()>=acc){const w=[];for(let j=0;j<4;j++)if(j!=ci&&opts[1][j]!==undefined)w.push(j);if(w.length)i=w[Math.random()*w.length|0]}
- if(i===ci){resolve(1);return}
- tk[1]=1.8;$('h1').classList.add('lock');bp(150,.22,'sawtooth');updStatus()}
+ if(i===ci){statsAnswer(1,true);ldone[1]=true;if(lwin==null)lwin=1;closeIfDone();return}
+ statsAnswer(1,false);attempts[1]++;tk[1]=1.8;$('h1').classList.add('lock');bp(150,.22,'sawtooth');
+ if(attempts[1]>=2){ldone[1]=true;$('h1').classList.add('closed');closeIfDone();return}
+ updStatus()}
 function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'none'}catch(e){}
  const on=(m==='online');
  mode=on?2:(+m||2);
