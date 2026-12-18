@@ -756,7 +756,19 @@ try{
   try{ setMode($('md').value) }catch(e){}
   try{
     const r=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
-    if(/^[A-HJ-NP-Z2-9]{5}$/.test(r)){ $('md').value='online'; setMode('online'); $('jcode').value=r; $('lstat').textContent=L('Room code filled in — type your name and join.','كود الغرفة اتكتب — اكتب اسمك وادخل.'); }
+    if(/^[A-HJ-NP-Z2-9]{5}$/.test(r)){
+      $('md').value='online'; setMode('online'); $('jcode').value=r;
+      /* a student who was already in this room goes straight back into it, seat and all */
+      let tk='',nm='';
+      try{ tk=localStorage.getItem('itqan_qz_'+r)||''; nm=localStorage.getItem('itqan_qz_name_'+r)||''; }catch(e){}
+      if(tk){
+        if(nm)$('onm').value=nm;
+        $('lstat').textContent=L('Rejoining the room…','بندخل الغرفة تاني…');
+        joinRoom();
+      } else {
+        $('lstat').textContent=L('Room code filled in — type your name and join.','كود الغرفة اتكتب — اكتب اسمك وادخل.');
+      }
+    }
   }catch(e){}
   if(mtMode==='desc')renderMt();
   addEventListener('qf-lang',refreshLangTexts);

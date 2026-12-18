@@ -71,7 +71,7 @@ export class Net {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
       if (m.t === 'seat') {
         this.seat = m.seat; this.token = m.token;
-        try { localStorage.setItem('itqan_qz_' + this.code, m.token); } catch (err) {}
+        try { localStorage.setItem('itqan_qz_' + this.code, m.token); localStorage.setItem('itqan_qz_name_' + this.code, this.name || ''); } catch (err) {}
         this.onSeat(m.seat, m.token);
       } else if (m.t === 's') {
         this.onState(m.s, m.ev || []);
