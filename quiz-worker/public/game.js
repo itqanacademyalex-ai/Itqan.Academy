@@ -203,7 +203,7 @@ function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'n
  $('l1').style.display=s?'none':'';
  $('lb0').textContent=s?L('You','إنت'):L('Blue','الأزرق');
  if(s&&(!$('i0').value||$('i0').value=='Player 1'||$('i0').value=='لاعب ١'))$('i0').value=L('You','إنت');
- if(!s&&($('i0').value=='You'||$('i0').value=='إنت'))$('i0').value=L('Player 1','لاعب ١');
+ if(!s&&['You','إنت','Player 1','لاعب ١'].indexOf($('i0').value)>=0)$('i0').value=L('Player 1','لاعب ١');
  if($('i1')&&['Player 2','لاعب ٢'].indexOf($('i1').value)>=0)$('i1').value=L('Player 2','لاعب ٢');
  if(on){initNet();}
  setOnlineUI(on);
@@ -706,6 +706,7 @@ try{
   if(ls){ ls.value=getLang(); ls.onchange=()=>setLang(ls.value); }
   document.documentElement.lang=getLang();
   applyStatic();
+  try{ setMode($('md').value) }catch(e){}
   if(mtMode==='desc')renderMt();
   addEventListener('qf-lang',refreshLangTexts);
 }catch(e){}
