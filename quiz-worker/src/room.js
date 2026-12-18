@@ -5,7 +5,7 @@
 
 import { BANKS, pickQuestion } from './quiz-data.js';
 
-export const ROUND_MS = 15000;        /* وقت السؤال */
+export const ROUND_MS = 20000;   /* وقت السؤال: بيسمح بمحاولتين لكل طالب */        /* وقت السؤال */
 export const LOCK_MS = 1800;          /* قفل اللي جاوب غلط */
 export const NEXT_ROUND_MS = 1100;    /* بين السؤال واللي بعده */
 export const SHOT_WAIT_MS = 9000;     /* لو المهاجم ماسحّبش التسديدة */
@@ -196,9 +196,13 @@ function openRound(room, now, ev) {
     correctIdx: item.o.indexOf(String(item.ans)),
     order: shuffle([0, 1, 2, 3]),
     deadline: now + ROUND_MS,
-    answers: [null, null],
+    answers: [null, null],      /* آخر إجابة لكل مقعد (للتوافق) */
+    picks: [[], []],            /* كل محاولات كل مقعد، ٢ كحد أقصى */
+    done: [false, false],       /* خلص: جاوب صح أو استهلك المحاولتين */
     lockedUntil: [0, 0],
-    winner: null
+    winner: null,
+    foulFor: null,
+    closed: false
   };
   if (room.round.correctIdx < 0) room.round.correctIdx = 0;   /* حماية: إجابة مش موجودة */
   room.nextAt = room.round.deadline;
@@ -298,8 +302,9 @@ export function tick(room, now, ev) {
         if (now >= sh.at + SHOT_WAIT_MS) { launchShot(room, (Math.floor(Math.random() * 9) - 4) / 10, (.2 + Math.random() * .6), .9, .45, now, ev); acted = true; }
       } else if (sh.res && now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
     } else if (room.round) {
-      if (room.round.winner == null) {
-        if (now >= room.round.deadline) { room.round = null; openRound(room, now, ev); acted = true; }
+      const r = room.round;
+      if (!r.closed) {
+        if (now >= r.deadline) { closeRound(room, now, ev); acted = true; }
       } else if (now >= room.nextAt) { room.round = null; openRound(room, now, ev); acted = true; }
     } else { openRound(room, now, ev); acted = true; }
     if (!acted) break;
@@ -308,30 +313,45 @@ export function tick(room, now, ev) {
 
 export function answer(room, seat, idx, now, ev, n) {
   const r = room.round;
-  if (room.status !== 'playing' || !r || r.winner != null) return 'closed';
+  if (room.status !== 'playing' || !r || r.closed) return 'closed';
   if (n != null && +n !== r.n) return 'stale';
   if (now >= r.deadline) return 'late';
+  if (r.done[seat]) return 'done';
+  if (r.picks[seat].length >= 2) return 'twice';
   if (now < r.lockedUntil[seat]) return 'locked';
-  if (r.answers[seat] != null) return 'once';
   idx = Math.floor(+idx);
   if (!(idx >= 0 && idx <= 3)) return 'bad';
+  r.picks[seat].push(idx);
   r.answers[seat] = idx;
   if (idx === r.correctIdx) {
     room.streak[seat] = 0;
-    r.winner = seat;
-    r.lockedUntil = [0, 0];
-    ev.push({ e: 'win', seat });
-    applyWin(room, seat, now, ev);
+    r.done[seat] = true;
+    if (r.winner == null) { r.winner = seat; ev.push({ e: 'win', seat }); }
+    else ev.push({ e: 'also', seat });
   } else {
     r.lockedUntil[seat] = now + LOCK_MS;
     room.streak[seat] = (room.streak[seat] || 0) + 1;
-    ev.push({ e: 'wrong', seat, streak: room.streak[seat] });
-    if (room.streak[seat] >= 2) {
-      room.streak[seat] = 0;
-      startFree(room, 1 - seat, now, ev);
-    }
+    ev.push({ e: 'wrong', seat, streak: room.streak[seat], left: 2 - r.picks[seat].length });
+    if (r.picks[seat].length >= 2) r.done[seat] = true;
+    /* الفاول بيتحسب مرة واحدة في السؤال، ويتنفذ بعد ما الاتنين يخلصوا */
+    if (room.streak[seat] >= 2 && r.foulFor == null) { room.streak[seat] = 0; r.foulFor = 1 - seat; }
   }
+  if (r.done[0] && r.done[1]) closeRound(room, now, ev);
   return null;
+}
+
+/* السؤال بيتقفل لما الاتنين يخلصوا بس، وبعدها بيتنفذ اللي اتحسم */
+function closeRound(room, now, ev) {
+  const r = room.round;
+  if (!r || r.closed) return;
+  r.closed = true;
+  if (r.foulFor != null) { startFree(room, r.foulFor, now, ev); room.round = null; return; }
+  if (r.winner != null) {
+    applyWin(room, r.winner, now, ev);
+    if (room.shot) { room.round = null; return; }
+  }
+  room.nextAt = now + NEXT_ROUND_MS;
+  ev.push({ e: 'reveal', correct: r.correctIdx });
 }
 
 export function keeper(room, seat, x, dir, now) {
@@ -367,8 +387,12 @@ export function snapshot(room, seat, now) {
       order: r.order.slice(),
       left: Math.max(0, Math.round((r.deadline - now) / 100) / 10),
       answered: [r.answers[0] != null, r.answers[1] != null],
+      tries: [r.picks[0].length, r.picks[1].length],
+      done: [!!r.done[0], !!r.done[1]],
+      closed: !!r.closed,
+      winner: r.winner,
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
-      correct: r.winner != null ? r.correctIdx : null
+      correct: r.closed ? r.correctIdx : null
     } : null,
     shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
@@ -390,4 +414,4 @@ export function idle(room, now) {
   const anyOn = connected(room, 0) || connected(room, 1);
   if (anyOn) return false;
   return now - room.updated > IDLE_MS;
-}
+                                                                                                               }
