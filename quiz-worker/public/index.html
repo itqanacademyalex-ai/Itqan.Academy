@@ -83,7 +83,10 @@ html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
 
 .fr{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;line-height:1.08;margin:0 .14em;font-size:.92em;position:relative;top:-.04em;white-space:nowrap}
 .fr>.ft,.fr>.fb{padding:0 .22em}
-.fr>.fb{border-top:.09em solid currentColor}
+.fr>.fb{border-top:.09em solid currentColor;align-self:stretch;text-align:center}
+.h button span.fr,button span.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle}
+.h button span.fr>span,button span.fr>span{display:block;padding:0 .22em}
+.h button span.fr>.fb,button span.fr>.fb{border-top:.09em solid currentColor;align-self:stretch;text-align:center}
 .h button bdi,.h button span{overflow-wrap:break-word}
 /* ===== 1-player mode ===== */
 body.solo #hv{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
