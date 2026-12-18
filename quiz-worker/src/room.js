@@ -171,21 +171,22 @@ function startShot(room, w, now, ev) {
   ev.push({ e: 'shoot', att: w });
 }
 
-function judge(room, tx, ty) {
-  const sh = room.shot, kx = sh.kx, kd = sh.kdir;
+function judge(room, tx, ty, pw) {
+  const sh = room.shot, kx = sh.kx, kd = sh.kdir, power = Math.max(0, Math.min(1, +pw || 0));
   if ((Math.abs(Math.abs(tx) - .5) < .03 && ty < 1.02) || (Math.abs(ty - 1) < .04 && Math.abs(tx) < .5)) return 'post';
   if (Math.abs(tx) > .5) return 'wide';
   if (ty > 1) return 'over';
-  return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .17 : .12) * (ty > .75 ? .65 : 1) ? 'save' : 'goal';
+  return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .17 : .12) * (ty > .75 ? .65 : 1) * (1 - .35 * power) ? 'save' : 'goal';
 }
 
-export function launchShot(room, tx, ty, dur, now, ev) {
+export function launchShot(room, tx, ty, dur, pw, now, ev) {
   const sh = room.shot;
   if (!sh || sh.launched) return 'launched';
   sh.launched = true;
   sh.tx = cl(+tx || 0, -1, 1); sh.ty = cl(+ty || .4, .03, 1.6); sh.dur = cl(+dur || 1, .55, 1.25);
+  sh.pw = cl(+pw || 0, 0, 1);
   sh.sx = sh.kx;
-  sh.res = judge(room, sh.tx, sh.ty);
+  sh.res = judge(room, sh.tx, sh.ty, sh.pw);
   const k = 1 - sh.att;
   if (sh.res === 'goal') {
     room.score[sh.att]++;
@@ -196,7 +197,7 @@ export function launchShot(room, tx, ty, dur, now, ev) {
     ev.push({ e: 'miss', res: sh.res, keeper: k });
   }
   room.nextAt = now + Math.round(sh.dur * 1000) + SHOT_HOLD_MS;
-  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, res: sh.res, kx: sh.sx });
+  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: sh.res, kx: sh.sx });
 }
 
 function afterShot(room, now, ev) {
@@ -299,7 +300,7 @@ export function snapshot(room, seat, now) {
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
       correct: r.winner != null ? r.correctIdx : null
     } : null,
-    shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
+    shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
 }
