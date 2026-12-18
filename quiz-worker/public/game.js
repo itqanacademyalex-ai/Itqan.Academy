@@ -783,6 +783,7 @@ function applyState(s,ev){
   if(!s.shot){
     if(st==='shoot'){st='play';S=null;backUI()}
   }
+  if(ev&&ev.length){ev.forEach(handleEv);ev=null}
   if(s.round){
     if(!cur||cur.n!==s.round.n){
       renderRound(s.round);statsQStart();
@@ -809,7 +810,6 @@ function applyState(s,ev){
   }
   if(Math.abs(s.bx-bTo)>0.0005)move(s.bx);
   updStatusOnline();
-  if(ev)ev.forEach(handleEv);
 }
 
 function handleEv(e){
