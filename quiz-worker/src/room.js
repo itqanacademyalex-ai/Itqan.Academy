@@ -15,6 +15,8 @@ export const IDLE_MS = 45 * 60 * 1000;/* غرفة فاضية تتشال */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LEN = 5;
 export const MAX_NAME = 16;
+export const MAX_QS = 300;          /* سقف عدد الأسئلة اللي بتتحمّل من ملف */
+export const MAX_QB_BYTES = 65536;   /* سقف حجم البنك كله */
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -54,6 +56,7 @@ export function newRoom(code, now, cfg) {
     shot: null,
     streak: [0, 0],
     used: [],
+    custom: null,                          /* أسئلة صاحب الغرفة من ملف: [{q,o,ans}] */
     timeLeft: 0,
     last: now,
     nextAt: 0,
@@ -85,7 +88,7 @@ export function join(room, name, token, now) {
   }
   if (s < 0) return { err: 'full' };
   const tk = randomToken();
-  room.seats[s] = { token: tk, name: cleanName(name) || (s ? 'Player 2' : 'Player 1'), connected: true, seen: now };
+  room.seats[s] = { token: tk, name: cleanName(name) || (s ? 'Player 2' : 'Player 1'), connected: true, ready: false, seen: now };
   room.updated = now;
   return { seat: s, token: tk, resumed: false };
 }
@@ -119,9 +122,46 @@ function pause(room, now) {
   room.last = now;
 }
 
+/* زر «جاهز» لكل مقعد: الماتش مايبدأش غير لما الاتنين جاهزين */
+export function setReady(room, seat, on, now, ev) {
+  if (seat < 0 || !room.seats[seat]) return 'noseat';
+  if (room.status === 'playing') return 'playing';
+  room.seats[seat].ready = !!on;
+  room.updated = now;
+  ev.push({ e: 'ready', seat, ready: !!on });
+  return null;
+}
+
+/* بنك أسئلة من ملف: بنفحصه قبل ما نخزنه، وبنرفضه بشكل واضح بدل ما نعلّق الغرفة */
+export function setQuestions(room, list, now, ev) {
+  if (room.status === 'playing') return 'playing';
+  if (!Array.isArray(list) || !list.length) return 'empty';
+  if (list.length > MAX_QS) return 'toomany';
+  let bytes = 0;
+  try { bytes = JSON.stringify(list).length; } catch (e) { return 'badq'; }
+  if (bytes > MAX_QB_BYTES) return 'toobig';
+  const clean = [];
+  for (const it of list) {
+    if (!it || typeof it !== 'object') return 'badq';
+    const q = String(it.q == null ? '' : it.q).slice(0, 600).trim();
+    if (!q) return 'badq';
+    const o = (Array.isArray(it.o) ? it.o : []).map(z => String(z == null ? '' : z).slice(0, 200)).filter(z => z !== '');
+    if (o.length < 2 || o.length > 4) return 'badq';
+    const ans = String(it.ans == null ? '' : it.ans).slice(0, 200);
+    if (o.indexOf(ans) < 0) return 'badq';
+    if (new Set(o).size !== o.length) return 'badq';
+    clean.push({ q, o, ans });
+  }
+  room.custom = clean;
+  room.updated = now;
+  ev.push({ e: 'questions', n: clean.length });
+  return null;
+}
+
 export function startMatch(room, now, ev) {
   if (!occupied(room, 0) || !occupied(room, 1)) return 'waiting';
   if (!connected(room, 0) || !connected(room, 1)) return 'waiting';
+  if (!room.seats[0].ready || !room.seats[1].ready) return 'notready';
   room.status = 'playing';
   room.score = [0, 0]; room.poss = -1; room.bx = .5; room.round = null; room.shot = null; room.streak = [0, 0];
   room.used = []; room.timeLeft = room.cfg.timeLeft * 1000; room.last = now; room.n = 0;
@@ -131,8 +171,20 @@ export function startMatch(room, now, ev) {
   return null;
 }
 
+/* سؤال من بنك صاحب الغرفة، من غير تكرار لحد ما الأسئلة تخلص */
+function pickCustom(room) {
+  const list = room.custom || [];
+  if (!list.length) return null;
+  const free = [];
+  for (let i = 0; i < list.length; i++) if (room.used.indexOf(i) < 0) free.push(i);
+  if (!free.length) return null;
+  const i = free[Math.floor(Math.random() * free.length)];
+  const it = list[i];
+  return { idx: i, q: it.q, o: it.o.slice(), ans: it.ans };
+}
+
 function openRound(room, now, ev) {
-  const item = pickQuestion(room.cfg.topic, room.used);
+  const item = room.custom ? pickCustom(room) : pickQuestion(room.cfg.topic, room.used);
   if (!item) { endMatch(room, now, ev, 'done'); return; }
   if (item.idx != null) room.used.push(item.idx);
   room.n++;
@@ -299,7 +351,8 @@ export function snapshot(room, seat, now) {
     status: room.status,
     me: seat,
     cfg: room.cfg,
-    players: room.seats.map(s => s ? { name: s.name, connected: !!s.connected } : null),
+    players: room.seats.map(s => s ? { name: s.name, connected: !!s.connected, ready: !!s.ready } : null),
+    custom: room.custom ? room.custom.length : 0,
     score: room.score.slice(),
     poss: room.poss,
     bx: room.bx,

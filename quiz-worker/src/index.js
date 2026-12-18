@@ -3,7 +3,7 @@
    مفيش أي وصول للسبورة أو الصوت أو التسجيلات أو سجل الحصص أو الواجبات. */
 
 import {
-  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot,
+  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions,
   snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
 
@@ -173,8 +173,12 @@ export class QuizRoom {
     sock.hits = (sock.hits || []).filter(x => t - x < 1000);
     if (sock.hits.length > 40) return;   /* حد الرسايل: ٤٠ في الثانية للمقعد الواحد */
     sock.hits.push(t);
+    /* رسالة بنك الأسئلة أكبر من غيرها: سقف أعلى لها وحدها، والباقي زي ما هو */
+    const rawStr = String(raw);
+    if (rawStr.length > 82000) return;
+    const cut = (rawStr.length > 4096 && rawStr.indexOf('"setq"') >= 0) ? 82000 : 4096;
     let m = null;
-    try { m = JSON.parse(String(raw).slice(0, 4096)); } catch (e) { return; }
+    try { m = JSON.parse(rawStr.slice(0, cut)); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
     if (!this.room) return;
     const now = Date.now();
@@ -206,6 +210,11 @@ export class QuizRoom {
       if (me !== 0) err = 'host';
       else if (this.room.status === 'playing') err = 'playing';
       else { err = startMatch(this.room, now, ev); if (!err) ev.push({ e: 'start' }); }
+    } else if (m.t === 'ready') {
+      err = setReady(this.room, me, !!m.on, now, ev);
+    } else if (m.t === 'setq') {
+      if (me !== 0) err = 'host';
+      else err = setQuestions(this.room, m.list, now, ev);
     } else if (m.t === 'ans') {
       err = answer(this.room, me, m.i, now, ev, m.n);
     } else if (m.t === 'shot') {
