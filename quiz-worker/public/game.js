@@ -326,7 +326,7 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
-function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=tx;S.ty=ty;S.dur=dur;S.pw=cl(pw||0,0,1);S.fly=true;S.bend=(Math.random()<.5?-1:1)*(0.10+Math.random()*0.09)*CW;S.u=0;S.spk=false;if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
+function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=tx;S.ty=ty;S.dur=dur;S.pw=cl(pw||0,0,1);S.fly=true;S.bend=(Math.random()<.5?-1:1)*(0.20+Math.random()*0.10)*CW;S.u=0;S.spk=false;if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
 function swipe(p,nx,ny,sp){ if(online)return swipeOnline(p,nx,ny,sp);if(st!='shoot'||S.att!=p)return;shotAt(cl(nx*2.2,-1,1),cl(ny*1.4,.03,1.6),cl(1.25-sp*.5,.55,1.25),pwOf(sp))}
 function judge(){const k=1-S.att,tx=S.tx,ty=S.ty,kd=S.botK?S.kdir:hold[k];let r;
  if((Math.abs(Math.abs(tx)-.5)<.03&&ty<1.02)||(Math.abs(ty-1)<.04&&Math.abs(tx)<.5))r='post';
