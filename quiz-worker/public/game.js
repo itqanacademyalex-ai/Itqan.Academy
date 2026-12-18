@@ -832,9 +832,10 @@ function onlineEnd(s){
   if(sb)sb.onclick=()=>{
     if(!net)return;
     if(st==='end'){ net.send({t:'again'}); return }
-    /* أسئلة الملف بتتبعت للغرفة قبل البداية، عشان الخصم يشوفها على جهازه */
-    try{ if(host && $('tp') && $('tp').value==='pdf' && bank.length){ net.send({t:'setq', list: bank.map(function(z){ return {q:unesc(z.q), o:z.o.slice(), ans:z.ans} })}); } }catch(e){}
-    net.send({t:'start'});
+    /* أسئلة الملف بتروح مع رسالة البداية نفسها: لو الغرفة رفضتها الماتش مايبدأش */
+    let withQ=null;
+    try{ if(host && bank.length && $('tp') && $('tp').value==='pdf') withQ=bank.map(function(z){ return {q:unesc(z.q), o:z.o.slice(), ans:z.ans} }); }catch(e){}
+    net.send(withQ?{t:'startq', list:withQ}:{t:'start'});
   };
   if(lb)lb.onclick=leaveRoom;
   if(rb)rb.onclick=function(){ if(!net)return; myReady=!myReady; if(net.send)net.send({t:'ready',on:myReady}); paintReady() };
