@@ -128,7 +128,9 @@ initTeams();
 (function(){const s=document.getElementById("tp"),f=document.createDocumentFragment();Object.keys(BANKS).forEach(function(k,i){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;if(i===0)o.selected=true;f.appendChild(o)});s.insertBefore(f,s.firstChild)})();
 
 
-let bank=[],deck=[],deckB={},mode=2,botT=0,botD=1,botAns=false,firstQ=true;
+let bank=[],deck=[],deckB={},mode=2,botT=0,botD=1,botAns=false,firstQ=true,qNo=0;
+const DIFF={easy:{acc:.42,time:1.55,label:'Easy'},med:{acc:.62,time:1.0,label:'Medium'},hard:{acc:.84,time:.62,label:'Hard'}};
+function diffCfg(){const v=($('cd')&&$('cd').value)||'med';return DIFF[v]||DIFF.med}
 const esc=z=>z.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function pdfText(f){pdfjsLib.GlobalWorkerOptions.workerSrc=window.PDF_WORKER_URL||URL.createObjectURL(new Blob([Uint8Array.from(atob(PW),c=>c.charCodeAt(0))],{type:'text/javascript'}));
  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
@@ -157,24 +159,31 @@ $('qf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const inf=$('q
   if(r.qs.length<2){inf.textContent='⚠️ No questions found'+(txt.trim().length<20?' (no selectable text – scanned PDFs are not supported)':'')+'. Check the format with "Sample format".';return}
   bank=r.qs;deck=[];const o=$('opdf');o.disabled=false;o.textContent='My questions ('+bank.length+')';$('tp').value='pdf';inf.textContent='✅ '+bank.length+' questions loaded'+(r.skipped?' ('+r.skipped+' skipped – no answer found)':'')}
  catch(err){inf.textContent='⚠️ Could not read this file.'}};
-$('smp').onclick=()=>{const t='1. What is 6 × 7?\nA) 40\nB) 42\nC) 45\nD) 48\nAnswer: B\n\n2. Which planet is called the Red Planet?\nA) Venus  B) Mars  C) Jupiter  D) Saturn\nAnswer: B\n\n3. 15 + 27 = ?\nAnswer: 42\n\n4. What is the capital of France?\nA) Paris\nB) Rome\nC) Madrid\nAnswer: A\n';
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='questions-sample.txt';a.click()};
+$('smp').onclick=()=>{const t='1. What is 6 × 7?\nA) 40\nB) 42\nC) 45\nD) 48\nAnswer: B\n\n2. Which planet is called the Red Planet?\nA) Venus  B) Mars  C) Jupiter  D) Saturn\nAnswer: B\n\n3. 15 + 27 = ?\nAnswer: 42\n\n4. What is the capital of France?\nA) Paris\nB) Rome\nC) Madrid\nAnswer: A\n';const o=$('smpov');if(o){$('smptext').textContent=t;o.style.display='flex'}};
 function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st=='shoot')s=S.att==p?'🎯 Swipe fast toward the goal!':'🧤 Hold ◀ ▶ to move and save!';else if(poss<0)s='⚽ Ball in the middle – answer first to win it!';else if(poss==p)s=ready(p)?'🔥 One more correct answer = SHOT!':'⚽ You have the ball – answer to pass!';else s='🏃 Answer first to steal the ball!';$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?'🤖 Computer shoots in a moment…':'🧤 Computer is in goal';else if(done)s='🤖';else if(botAns)s='🤖 Missed it – your chance!';else if(botT>0)s='🤖 Thinking…';else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
-function unlock(p){$('h'+p).classList.remove('lock');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
-function newQ(){ if(online)return;cur=gen(topic);opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=15;tk=[0,0];const qh=fmt(cur.q);
+function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
+let attempts=[0,0];
+function newQ(){ if(online)return;attempts=[0,0];const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
+ for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
+ if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=15;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
- if(mode==1){const d=cur.d||2;qT=d>=3?21:d==2?17:15;const base=d<=1?4.8:d==2?6.0:7.6,span=d<=1?2.8:d==2?3.6:3.8;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
+ if(mode==1){const d=cur.d||2;qT=d>=3?21:d==2?17:15;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
-function answer(p,i){ if(online)return answerOnline(p,i);if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;if(mode==1&&p==1)return;if(opts[p][i]===cur.ans){fstreak[p]=0;resolve(p)}else{tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');fstreak[p]=(fstreak[p]||0)+1;if(fstreak[p]>=2){fstreak[p]=0;done=true;nextQ=0;msg='FREE KICK!';msgT=1.8;speak((you(1-p)?'Two wrong answers. Free kick for you!':'Two wrong answers. Free kick for '+nm[1-p]+'!'),1.6);setTimeout(()=>{backUI();startShoot(1-p,true)},450)}}}
+function answer(p,i){ if(online)return answerOnline(p,i);if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;if(mode==1&&p==1)return;if(opts[p][i]===cur.ans){fstreak[p]=0;resolve(p)}else{if(attempts[p]>=2)return;attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
+  if(attempts[p]===1){fstreak[p]=(fstreak[p]||0)+1;
+   if(fstreak[p]>=2){fstreak[p]=0;done=true;nextQ=0;msg='FREE KICK!';msgT=1.8;speak((you(1-p)?'Two wrong answers. Free kick for you!':'Two wrong answers. Free kick for '+nm[1-p]+'!'),1.6);setTimeout(()=>{backUI();startShoot(1-p,true)},450);return}}
+  else{$('h'+p).classList.add('closed');$('st'+p).textContent='Closed for this question';
+   if(mode==1&&p==0){revealAnswer();return}
+   if(attempts[0]>=2&&attempts[1]>=2){revealAnswer();return}}}}
 function botAnswer(){
  if(st!='play'||done||mode!=1||botAns)return;botAns=true;
- const d=cur.d||2,acc=d<=1?.72:d==2?.58:.44,ci=opts[1].indexOf(cur.ans);let i=ci;
+ const d=cur.d||2,acc=diffCfg().acc,ci=opts[1].indexOf(cur.ans);let i=ci;
  if(Math.random()>=acc){const w=[];for(let j=0;j<4;j++)if(j!=ci&&opts[1][j]!==undefined)w.push(j);if(w.length)i=w[Math.random()*w.length|0]}
  if(i===ci){resolve(1);return}
  tk[1]=1.8;$('h1').classList.add('lock');bp(150,.22,'sawtooth');updStatus()}
-function setMode(m){
+function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'none'}catch(e){}
  const on=(m==='online');
  mode=on?2:(+m||2);
  online=on;
@@ -224,7 +233,7 @@ function wireMatchButtons(){
  const rt=$('prest');if(rt)rt.onclick=restartMatch;
  const ex=$('pexit');if(ex)ex.onclick=exitMatch;
 }
-$('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?'You':'Player 1'),mode==1?'Computer':($('i1').value||'Player 2')];topic=$('tp').value;deckB={};goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
+$('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?'You':'Player 1'),mode==1?'Computer':($('i1').value||'Player 2')];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
  for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'🤖 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';newQ();msg='KICK OFF!';msgT=1.6;speak('Welcome to the stadium! Kick off! First to answer wins the ball.')};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});

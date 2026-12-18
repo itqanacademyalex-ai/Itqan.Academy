@@ -1517,12 +1517,12 @@ export const BANKS={
 }
 
 /* ===== توليد أسئلة المواضيع الحسابية (زي ما كانت في اللعبة الأصلية) ===== */
-export function genTopic(t){
+export function genTopic(t,lvl){lvl=lvl||2;
  if(t=='mix')t=pick(['mul','add','div','frac','gcf','lcm','pct']);
- if(t=='mul'){const a=R(2,12),b=R(2,12);return N(`${a} × ${b} = ?`,a*b,[a*(b+1),a*(b-1),(a+1)*b])}
- if(t=='add'){const a=R(61,99),b=R(11,60);return Math.random()<.5?N(`${a} + ${b} = ?`,a+b):N(`${a} − ${b} = ?`,a-b)}
- if(t=='div'){const b=R(2,12),c=R(2,12);return N(`${b*c} ÷ ${b} = ?`,c,[c+1,c-1,b])}
- if(t=='frac'){const d=R(5,12),a=R(1,d-3),b=R(1,d-a-1),s=a+b,ans=s+'/'+d;let u=[...new Set([ans,s+'/'+(2*d),(s+1)+'/'+d,(a*b)+'/'+d])],k=2;while(u.length<4)u.push((s+k++)+'/'+d);return{q:`${F(a,d)} + ${F(b,d)} = ?`,ans,o:u}}
+ if(t=='mul'){const hi=3+lvl*3,a=R(2,hi),b=R(2,hi);return N(`${a} × ${b} = ?`,a*b,[a*(b+1),a*(b-1),(a+1)*b])}
+ if(t=='add'){const a=R(20+lvl*14,40+lvl*20),b=R(6,20+lvl*14);return Math.random()<.5?N(`${a} + ${b} = ?`,a+b):N(`${a} − ${b} = ?`,a-b)}
+ if(t=='div'){const hi=4+lvl*2,b=R(2,hi),c=R(2,hi);return N(`${b*c} ÷ ${b} = ?`,c,[c+1,c-1,b])}
+ if(t=='frac'){const d=R(4+lvl,7+lvl*2),a=R(1,d-3),b=R(1,d-a-1),s=a+b,ans=s+'/'+d;let u=[...new Set([ans,s+'/'+(2*d),(s+1)+'/'+d,(a*b)+'/'+d])],k=2;while(u.length<4)u.push((s+k++)+'/'+d);return{q:`${F(a,d)} + ${F(b,d)} = ?`,ans,o:u}}
  if(t=='gcf'){const gg=R(2,9),m=R(2,6);let n=R(2,7);while(gcd(m,n)!=1)n=R(2,7);const a=gg*m,b=gg*n;return N(`GCF of ${a} and ${b} = ?`,gg,[m,n,a*b/gg,gg*2])}
  if(t=='pct'){const base=pick([40,60,80,120,200]),pc=pick([10,20,25,50]),a=base*pc/100;return N(`${pc}% of ${base} = ?`,a,[a*2,base/10,a+5])}
  let a=R(2,12),b=R(2,12);while(a==b)b=R(2,12);const l=a*b/gcd(a,b);return N(`LCM of ${a} and ${b} = ?`,l,[gcd(a,b),a*b,a+b,l+a])}

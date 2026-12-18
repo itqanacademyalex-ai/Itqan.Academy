@@ -14,6 +14,8 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 let cv = null, g = null, S = 1, K = 1, L = null, boards = [], shoot = null, Q = 'med', ready = false;
 /* camera: option A - wide during every question, gentle push only in the gap after a correct answer and in the shot */
 const cam = { x: CW / 2, y: CH / 2, z: 1 }; let lastTm = 0;
+/* quality tiers: auto measures the frame cost and steps resolution down before frames drop */
+let dyn = 1, auto = false, fSamples = [];
 const CAM_TAU = .35, CAM_ZOOM = 1.06;
 const params = new URLSearchParams(location.search);
 
@@ -377,9 +379,9 @@ function tier() {
 function fit() {
   const cssW = cv.clientWidth || CW;
   const dpr = window.devicePixelRatio || 1;
-  const cap = Q === 'low' ? 2.5 : Q === 'high' ? 3 : 2.5;
-  const maxW = Q === 'low' ? 1200 : Q === 'high' ? 2400 : 2000;
-  let s = Math.min(dpr, cap);
+  const cap = Q === 'low' ? 1.5 : Q === 'high' ? 3 : 2;
+  const maxW = Q === 'low' ? 1100 : Q === 'high' ? 2400 : 1900;
+  let s = Math.min(dpr, cap) * dyn;
   if (cssW * s > maxW) s = maxW / cssW;
   s = Math.max(1, s);
   const bw = Math.round(cssW * s), bh = Math.round(cssW * s * CH / CW);
@@ -393,9 +395,16 @@ function build() {
   boards = [boardTex(0), boardTex(1), boardTex(2), boardTex(3)];
   shoot = buildShoot();
   ready = true;
-  window.__R2INFO = { tier: Q, scale: +K.toFixed(3), backing: cv.width + 'x' + cv.height, css: cv.clientWidth + 'x' + cv.clientHeight };
+  window.__R2INFO = { tier: auto ? 'auto' : Q, q: Q, dyn: +dyn.toFixed(2), scale: +K.toFixed(3), backing: cv.width + 'x' + cv.height, css: cv.clientWidth + 'x' + cv.clientHeight };
 }
 
+function refit() { S = fit(); build(); }
+export function setTier(t) {
+  if (!cv) { Q = 'med'; return; }
+  if (t === 'auto') { auto = true; dyn = 1; Q = tier(); }
+  else { auto = false; dyn = 1; Q = (t === 'low' || t === 'high') ? t : 'med'; }
+  S = fit(); build();
+}
 export function init() {
   cv = document.getElementById('cv');
   if (!cv) return;
@@ -424,6 +433,7 @@ function ball(sn) {
 
 export function play(sn) {
   if (!ready) { init(); if (!ready) return }
+  const t0 = performance.now();
   const t = sn.tm;
   const dt = Math.min(.05, Math.max(0, t - lastTm)); lastTm = t;
   /* target: wide + centred unless the round is over and we are in the gap before the next question */
@@ -512,6 +522,15 @@ export function play(sn) {
     g.fillText('🎙 ' + sn.cap, CW / 2, CH - 9);
   }
   drawTags(dt);
+  if (auto) {
+    fSamples.push(performance.now() - t0);
+    if (fSamples.length >= 90) {
+      const avg = fSamples.reduce((a, b) => a + b, 0) / fSamples.length;
+      fSamples = [];
+      if (avg > 9 && dyn > .6) { dyn = Math.max(.6, dyn - .15); refit() }
+      else if (avg < 4.5 && dyn < 1) { dyn = Math.min(1, dyn + .15); refit() }
+    }
+  }
   // gentle light wash (cheap, no re-render)
   if (Q !== 'low') { g.globalAlpha = .03 + .012 * Math.sin(t * .7); g.fillStyle = '#bfe4ff'; g.fillRect(0, BAND_BOARD, CW, CH - BAND_BOARD); g.globalAlpha = 1 }
 }
