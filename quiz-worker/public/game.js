@@ -168,7 +168,7 @@ function parseQs(text){text=text.replace(/\r/g,'').replace(/[\u200e\u200f]/g,'')
 $('qf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const inf=$('qinfo');inf.textContent=L('Reading '+f.name+' …','بنقرا '+f.name+' …');
  try{const txt=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text(),r=parseQs(txt);
   if(r.qs.length<2){inf.textContent=L('⚠️ No questions found','⚠️ مفيش أسئلة في الملف')+(txt.trim().length<20?L(' (no selectable text – scanned PDFs are not supported)',' (مفيش نص مقروء – ملفات PDF المصوّرة مش مدعومة)'):'')+L('. Check the format with "Sample format".','. شوف الشكل من "شكل الملف".');return}
-  bank=r.qs;deck=[];pfSkipped=r.skipped||0;const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');if($('pfr'))$('pfr').style.display='';$('tp').value='pdf';inf.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
+  bank=r.qs;deck=[];pfSkipped=r.skipped||0;const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');if($('pfr'))$('pfr').style.display='';$('tp').value='pdf';inf.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت')+(bank.length>300?L(' · over the 300 limit for an online room',' · أكتر من حد ٣٠٠ في غرفة أونلاين'):'')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
  catch(err){inf.textContent=L('⚠️ Could not read this file.','⚠️ مش قادرين نقرا الملف ده.')}};
 $('smp').onclick=()=>{const mc='1. What is 6 × 7?\nA) 40\nB) 42\nC) 45\nD) 48\nAnswer: B\n\n2. Which planet is called the Red Planet?\nA) Venus\nB) Mars\nC) Jupiter\nD) Saturn\nAnswer: B\n',oa='3. 15 + 27 = ?\nAnswer: 42\n';const o=$('smpov');if(o){$('smptext').textContent=mc;$('smptext2').textContent=oa;o.style.display='flex'}};
 /* ===== مراجعة الأسئلة المرفوعة: عدد، معاينة، تحذيرات، تعديل/مسح/خلط ===== */
@@ -469,7 +469,7 @@ function initNet(){
       else if(t==='connect')connBanner('');},
     onError:(e)=>{
       const msg=({toomany:L('Too many questions for an online room (300 max). Nothing was sent; the match was not started.','الأسئلة أكتر من المسموح في غرفة أونلاين (٣٠٠ كحد أقصى). مفيش حاجة اتبعتت والماتش مابدأش.'),toobig:L('That question file is too large for an online room (64 KB max). Nothing was sent; the match was not started.','ملف الأسئلة أكبر من المسموح في غرفة أونلاين (٦٤ كيلوبايت كحد أقصى). مفيش حاجة اتبعتت والماتش مابدأش.'),badq:L('Some questions in that file are incomplete, so the room refused them. Fix them in Review and try again.','فيه أسئلة ناقصة في الملف، فالغرفة رفضتها. صلّحها من المراجعة وجرّب تاني.'),notready:L('Both players have to be ready first.','اللاعبين الاتنين لازم يكونوا جاهزين الأول.'),full:L('The room is full.','الغرفة مليانة بلاعبين.'),started:L('This match already started — create a new room.','الماتش بدأ خلاص — اعمل غرفة جديدة.'),host:L('Only the room host can start.','صاحب الغرفة بس اللي يبدأ.'),noroom:L('Wrong code, or the room closed.','الكود غلط أو الغرفة اتقفلت.'),playing:L('The match is already running.','الماتش شغال.')})[e]||L('Error: '+e,'خطأ: '+e);
-      lstat(msg);connBanner(msg);
+      lstat(msg);connBanner(msg);try{ if($('lwait'))$('lwait').textContent=msg }catch(err){}
       if(e==='full'||e==='started'||e==='noroom'){net.quit();leaveOnlineUI();}
     }
   });
