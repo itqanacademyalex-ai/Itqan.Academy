@@ -215,6 +215,13 @@ export class QuizRoom {
     } else if (m.t === 'setq') {
       if (me !== 0) err = 'host';
       else err = setQuestions(this.room, m.list, now, ev);
+    } else if (m.t === 'startq') {
+      /* بنك الأسئلة والبداية في رسالة واحدة: لو البنك مرفوض الماتش مايبدأش */
+      if (me !== 0) err = 'host';
+      else {
+        err = setQuestions(this.room, m.list, now, ev);
+        if (!err) { err = startMatch(this.room, now, ev); if (!err) ev.push({ e: 'start' }); }
+      }
     } else if (m.t === 'ans') {
       err = answer(this.room, me, m.i, now, ev, m.n);
     } else if (m.t === 'shot') {
