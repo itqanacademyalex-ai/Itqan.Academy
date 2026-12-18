@@ -597,6 +597,7 @@ function joinRoom(){
   const code=($('jcode').value||'').trim().toUpperCase();
   if(!/^[A-HJ-NP-Z2-9]{5}$/.test(code)){lstat(L('The code is 5 letters or digits.','الكود ٥ حروف/أرقام.'));return}
   const name=($('onm').value||'').trim().slice(0,16)||L('Player 2','لاعب ٢');
+  try{ localStorage.setItem('itqan_qz_lastname',name); }catch(e){}
   initNet();host=false;roomCode=code;
   $('lcode').textContent=code;$('lroom').style.display='flex';$('lby').style.display='none';if($('lnm'))$('lnm').style.display='none';
   renderShare();renderRoomSettings();
@@ -888,7 +889,9 @@ function onlineEnd(s){
   if(lb)lb.onclick=leaveRoom;
   if(rb)rb.onclick=function(){ if(!net)return; myReady=!myReady; if(net.send)net.send({t:'ready',on:myReady}); paintReady() };
   const jc=$('jcode');
-  if(jc)jc.oninput=()=>{jc.value=jc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)};
+  if(jc)jc.oninput=()=>{jc.value=jc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+    clearTimeout(window.__qjoin);
+    if(/^[A-HJ-NP-Z2-9]{5}$/.test(jc.value)) window.__qjoin=setTimeout(function(){ try{ joinRoom() }catch(e){} },700)};
 })();
 
 /* كيبورد الأونلاين: A S D F للإجابة، و A/D لتحريك الحارس */
@@ -952,6 +955,11 @@ try{
     const r=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
     if(/^[A-HJ-NP-Z2-9]{5}$/.test(r)){
       $('md').value='online'; setMode('online'); $('jcode').value=r;
+      /* الطالب بيدخل الماتش لوحده: مفيش زرار زيادة */
+      try{
+        if(!$('onm').value){ let last=''; try{ last=localStorage.getItem('itqan_qz_lastname')||''; }catch(e){}
+          $('onm').value=last||L('Student','طالب'); }
+      }catch(e){}
       /* a student who was already in this room goes straight back into it, seat and all */
       let tk='',nm='';
       try{ tk=localStorage.getItem('itqan_qz_'+r)||''; nm=localStorage.getItem('itqan_qz_name_'+r)||''; }catch(e){}
@@ -960,7 +968,9 @@ try{
         $('lstat').textContent=L('Rejoining the room…','بندخل الغرفة تاني…');
         joinRoom();
       } else {
-        $('lstat').textContent=L('Room code filled in — type your name and join.','كود الغرفة اتكتب — اكتب اسمك وادخل.');
+        /* أول مرة: بيدخل لوحده بالاسم المخزّن أو "طالب" — ويقدر يغيّر الاسم قبل ما الماتش يبدأ */
+        $('lstat').textContent=L('Joining the room…','بندخل الغرفة…');
+        setTimeout(function(){ try{ joinRoom() }catch(e){} },900);
       }
     }
   }catch(e){}
