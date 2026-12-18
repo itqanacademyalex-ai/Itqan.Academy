@@ -11,7 +11,7 @@ const dirOfText=t=>{const m=String(t).match(/[A-Za-z\u0590-\u08FF]/);return m&&/
 const FONT='Tahoma,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",Arial,sans-serif';
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
-let msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,onlineLeft=240,peerOn=true,matchStatus='',
+let msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,myReady=false,peerReady=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
     lastKeeper=0,onlineStatus='';
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
@@ -402,7 +402,7 @@ function initNet(){
       if($('lroom'))$('lroom').style.display='flex';
       markPanels();
       if($('lcode'))$('lcode').textContent=roomCode;
-      renderShare();renderRoomSettings();
+      renderShare();renderRoomSettings();myReady=false;peerReady=false;paintReady();
       lstat('');updStatusOnline();},
     onState:(s,ev)=>{try{applyState(s,ev)}catch(e){console.error('state',e)}},
     onStatus:(t)=>{onlineStatus=t;
@@ -456,6 +456,10 @@ function renderRoomSettings(cfg){
   ['tp','gl','tl'].forEach(function(id){ const el=$(id); if(el){ el.disabled=!!guest; el.classList.toggle('locked',!!guest) } });
 }
 
+function paintReady(){
+  const rb=$('readyb'); if(rb){ rb.textContent=myReady?L('Ready ✓','جاهز ✓'):L('Ready','جاهز'); rb.style.background=myReady?'#1aa35a':'#2f6df0' }
+  const sb=$('startb'); if(sb&&host){ sb.disabled=!(myReady&&peerReady) }
+}
 function markPanels(){
   for(let p=0;p<2;p++){const el=$('h'+p);if(el)el.classList.toggle('opp',p!==me)}
 }
@@ -464,7 +468,12 @@ function setOnlineUI(on){
   const lb=$('lobby');if(!lb)return;
   lb.style.display=on?'flex':'none';
   $('go').style.display=on?'none':'';
-  const pdfRow=$('pdfrow');if(pdfRow)pdfRow.style.display=on?'none':'';
+  const pdfRow=$('pdfrow');if(pdfRow)pdfRow.style.display=(on&&!host)?'none':'';
+  /* صاحب الغرفة اللي حمّل ملف أسئلة يقدر يختار أسئلته في الأونلاين كمان */
+  try{
+    const o=$('opdf');
+    if(o){ o.disabled=!(bank.length); if(bank.length){ o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(on&&host)$('tp').value='pdf'; } }
+  }catch(e){}
   if($('l0'))$('l0').style.display=on?'none':'';
   if($('l1'))$('l1').style.display=on?'none':(mode===1?'none':'');
   if(!on){$('lroom').style.display='none';lstat('');connBanner('');}
@@ -538,6 +547,8 @@ function applyState(s,ev){
       (TOPIC_LABEL(s.cfg.topic))+' · '+L('first to '+s.cfg.goalsTo+' goals','أول '+s.cfg.goalsTo+' أهداف');
     if($('startb')){$('startb').disabled=!(s.players[0]&&s.players[1]&&host);$('startb').textContent=L('Start match','ابدأ الماتش')}
     renderRoomSettings(s.cfg);
+    if(s.players){ myReady=!!(s.players[me]&&s.players[me].ready); peerReady=!!(s.players[1-me]&&s.players[1-me].ready); }
+    paintReady();
     return;
   }
   if(s.status==='ended'){
@@ -746,11 +757,18 @@ function onlineEnd(s){
 
 /* أزرار اللوبي */
 (function(){
-  const c=$('creat'),j=$('joinb'),sb=$('startb'),lb=$('leaveb');
+  const c=$('creat'),j=$('joinb'),sb=$('startb'),lb=$('leaveb'),rb=$('readyb');
   if(c)c.onclick=createRoom;
   if(j)j.onclick=joinRoom;
-  if(sb)sb.onclick=()=>{if(!net)return;if(st==='end')net.send({t:'again'});else net.send({t:'start'});};
+  if(sb)sb.onclick=()=>{
+    if(!net)return;
+    if(st==='end'){ net.send({t:'again'}); return }
+    /* أسئلة الملف بتتبعت للغرفة قبل البداية، عشان الخصم يشوفها على جهازه */
+    try{ if(host && $('tp') && $('tp').value==='pdf' && bank.length){ net.send({t:'setq', list: bank.map(function(z){ return {q:unesc(z.q), o:z.o.slice(), ans:z.ans} })}); } }catch(e){}
+    net.send({t:'start'});
+  };
   if(lb)lb.onclick=leaveRoom;
+  if(rb)rb.onclick=function(){ if(!net)return; myReady=!myReady; if(net.send)net.send({t:'ready',on:myReady}); paintReady() };
   const jc=$('jcode');
   if(jc)jc.oninput=()=>{jc.value=jc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)};
 })();
