@@ -229,15 +229,15 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
 function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
-let attempts=[0,0];
-function newQ(){ if(online)return;attempts=[0,0];const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
+let attempts=[0,0],wrongFlag=[false,false];
+function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];statsQStart();const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
  if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=15;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
  if(mode==1){const d=cur.d||2;qT=d>=3?21:d==2?17:15;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
-function answer(p,i){ if(online)return answerOnline(p,i);if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;if(mode==1&&p==1)return;if(opts[p][i]===cur.ans){fstreak[p]=0;resolve(p)}else{if(attempts[p]>=2)return;attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
+function answer(p,i){ if(online)return answerOnline(p,i);if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;if(mode==1&&p==1)return;if(opts[p][i]===cur.ans){fstreak[p]=0;statsAnswer(p,true);resolve(p)}else{statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);if(attempts[p]>=2)return;attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
   if(attempts[p]===1){fstreak[p]=(fstreak[p]||0)+1;
    if(fstreak[p]>=2){fstreak[p]=0;done=true;nextQ=0;msg=L('FREE KICK!','ضربة حرة!');msgT=1.8;speak((you(1-p)?L('Two wrong answers. Free kick for you!','إجابتين غلط. ضربة حرة ليك!'):L('Two wrong answers. Free kick for '+nm[1-p]+'!','إجابتين غلط. ضربة حرة لـ'+nm[1-p]+'!')),1.6);setTimeout(()=>{backUI();startShoot(1-p,true)},450);return}}
   else{$('h'+p).classList.add('closed');$('st'+p).textContent=L('Closed for this question','اتقفل للسؤال ده');
@@ -268,11 +268,11 @@ function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'n
 $('md').onchange=e=>setMode(e.target.value);setMode(2);
 function move(x){bF=bx;bTo=cl(x,.05,.95);bT=0}
 const you=w=>mode==1&&w==0,sN=w=>mode==1?(w==0?'you':'the computer'):nm[w],cap1=z=>z.charAt(0).toUpperCase()+z.slice(1);
-function resolve(w){done=true;nextQ=1.1;for(let p=0;p<2;p++){if(mode==1&&w==1&&p==0)continue;for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok')}bp(660,.15);const n=nm[w],d=w?-1:1;
+function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){if(mode==1&&w==1&&p==0)continue;for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok')}bp(660,.15);const n=nm[w],d=w?-1:1;
  if(poss==-1){poss=w;toNear(w,.3);speak(you(w)?L('You win the ball!','إنت خدت الكورة!'):L(n+' wins the ball!',n+' خد الكورة!'))}
  else if(poss==w){if(ready(w)){startShoot(w);return}const nb=cl(bx+d*.13,.05,.95);move(bx+d*.13);passBall(w);speak((w==0?nb>=.88:nb<=.12)?(you(w)?L('You\'re in the box!','إنت جوّا منطقة الجزاء!'):L(n+' is in the box!',n+' جوّا منطقة الجزاء!')):pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Nice touch, they move up the pitch!','لمسة حلوة وطلعوا بالكورة!'],['Neat passing!','تمرير مضبوط!']]))}
  else{poss=w;toNear(w,.3);speak(you(w)?pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]):pickL([[sN(w)+' intercepts!',sN(w)+' قطع الكورة!'],[L('What a tackle by '+sN(w)+'!','تدخل جامد من '+sN(w)+'!'),'تدخل جامد من '+sN(w)+'!']]),1.2);bp(400,.2,'square')}updStatus()}
-function startShoot(w,free,wallX){st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0};if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
+function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0};if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display=p==w?'none':'grid';$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
  updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Move your keeper!','الكمبيوتر لوحده قدام المرمى! حرّك الحارس!'):(you(w)?L('You\'re one on one with the keeper! Swipe to shoot!','إنت واحد قدام الحارس! اسحب عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Swipe to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
@@ -293,17 +293,73 @@ function revealAnswer(){ if(done)return;done=true;nextQ=1.7;for(let p=0;p<2;p++)
 function setPaused(on){ if(online)return;if(st!='play'&&st!='shoot')return;if(on===paused)return;paused=on;const o=$('pauseov');if(o)o.style.display=on?'flex':'none';if(on){try{speechSynthesis.cancel()}catch(e){}stopAmb()}else startAmb()}
 function restartMatch(){ if(online)return;setPaused(false);const b=$('go');if(b&&b.onclick)b.onclick()}
 let mtMode='desc',endHead='',endScore=[0,0];
+/* ===== إحصائيات الماتش: بتتجمع من نفس الأحداث في الأونلاين واللوكال ===== */
+let ST=null,missPend=[null,null];
+function okAnswerText(seat){ try{ const b=document.querySelector('#ob'+seat+' button.ok'); return b&&b.lastChild?String(b.lastChild.textContent).trim():'' }catch(e){ return '' } }
+function statsInit(){ ST={poss:[0,0],wins:[0,0],shots:[0,0],saves:[0,0],att:[0,0],ok:[0,0],fast:[null,null],streak:[0,0],best:[0,0],miss:[],q0:0,qkey:null} }
+function statsQStart(){ if(!ST)statsInit(); ST.q0=performance.now(); ST.cur={q:'',ans:'',got:[false,false]} }
+function statsAnswer(p,right){ if(!ST)return; ST.att[p]++; if(right){ ST.ok[p]++; ST.streak[p]++; if(ST.streak[p]>ST.best[p])ST.best[p]=ST.streak[p]; const t=(performance.now()-(ST.q0||performance.now()))/1000; if(ST.fast[p]==null||t<ST.fast[p])ST.fast[p]=t; } else { ST.streak[p]=0 } }
+function statsPossession(p){ if(!ST)return; if(p>=0)ST.wins[p]++ }
+function statsTick(dt){ if(ST&&poss>=0&&st==='play')ST.poss[poss]+=dt }
+function statsShot(p){ if(ST)ST.shots[p]++ }
+function statsSave(p){ if(ST)ST.saves[p]++ }
+function statsMiss(q,ans,who){ if(!ST)return; const key=String(q).slice(0,80)+'|'+String(ans); if(ST.qkey===key)return; ST.qkey=key; ST.miss.push({q:q,ans:ans,who:who}) }
+function statsTotals(){ const t={poss:[0,0],shots:[0,0],saves:[0,0],att:[0,0],ok:[0,0],fast:[null,null],best:[0,0]}; if(!ST)return t;
+  t.poss=ST.poss.slice();t.shots=ST.shots.slice();t.saves=ST.saves.slice();t.att=ST.att.slice();t.ok=ST.ok.slice();t.fast=ST.fast.slice();t.best=ST.best.slice(); return t }
+function fmtPct(a,b){ if(!b)return L('—','—'); return Math.round(a*100/b)+'%' }
+function endStatsHtml(){
+  const t=statsTotals(), tot=t.poss[0]+t.poss[1];
+  const row=(label,a,b)=>'<tr><td>'+label+'</td><td>'+a+'</td><td>'+b+'</td></tr>';
+  let html='<thead><tr><th></th><th>'+esc(nm[0])+'</th><th>'+esc(mode==1&&!online?L('Computer','الكمبيوتر'):nm[1])+'</th></tr></thead><tbody>';
+  html+=row(L('Score','النتيجة'),score[0],score[1]);
+  html+=row(L('Possession','الاستحواذ'),tot?Math.round(t.poss[0]*100/tot)+'%':L('—','—'),tot?Math.round(t.poss[1]*100/tot)+'%':L('—','—'));
+  html+=row(L('Shots','التسديدات'),t.shots[0],t.shots[1]);
+  html+=row(L('Saves','التصديات'),t.saves[0],t.saves[1]);
+  html+=row(L('Answer accuracy','دقة الإجابات'),fmtPct(t.ok[0],t.att[0]),fmtPct(t.ok[1],t.att[1]));
+  html+=row(L('Fastest answer','أسرع إجابة'),t.fast[0]!=null?t.fast[0].toFixed(1)+'s':L('—','—'),t.fast[1]!=null?t.fast[1].toFixed(1)+'s':L('—','—'));
+  html+=row(L('Best streak','أطول سلسلة'),t.best[0],t.best[1]);
+  html+='</tbody>';
+  return html;
+}
+function endPomText(){
+  const t=statsTotals();
+  const pts=[0,1].map(function(p){ return score[p]*3 + t.saves[p]*1.5 + t.ok[p]*0.6 + (t.fast[p]!=null?1:0) });
+  let best=pts[0]===pts[1]?-1:(pts[0]>pts[1]?0:1);
+  if(best<0)return '';
+  return L('Player of the match','لاعب الماتش')+': '+esc(best===0?nm[0]:(mode==1&&!online?L('Computer','الكمبيوتر'):nm[1]));
+}
+function endMissHtml(){
+  if(!ST||!ST.miss.length)return '<div class="endm">'+L('No missed questions.','مفيش أسئلة اتغلط فيها.')+'</div>';
+  return ST.miss.slice(-40).map(function(m){
+    const who=m.who===2?L('both','الاتنين'):esc(m.who===0?nm[0]:(mode==1&&!online?L('Computer','الكمبيوتر'):nm[1]));
+    return '<div class="endm">'+m.q+' — <b>'+esc(m.ans)+'</b> · <i>'+L('missed by','غلط فيها')+' '+who+'</i></div>';
+  }).join('');
+}
+function showEnd(){
+  const ov=$('endov'); if(!ov) return;
+  if($('endhead'))$('endhead').textContent=endHead;
+  if($('endtable'))$('endtable').innerHTML=endStatsHtml();
+  if($('endpom'))$('endpom').textContent=endPomText();
+  if($('endmiss')){ $('endmiss').innerHTML=endMissHtml(); $('endmiss').style.display='none' }
+  if($('endrev'))$('endrev').textContent=L('Review mistakes','راجع الأخطاء');
+  ov.style.display='flex';
+}
+function hideQuestionPanels(){
+  try{
+    for(let p=0;p<2;p++){ const q=$('q'+p); if(q)q.textContent=''; const ob=$('ob'+p); if(ob)ob.style.display='none'; const sw=$('sw'+p); if(sw)sw.style.display='none'; const kb=$('kb'+p); if(kb)kb.style.display='none' }
+  }catch(e){}
+}
 function endHtml(){return endHead+'<br>'+L('Final score: ','النتيجة النهائية: ')+endScore[0]+' - '+endScore[1]}
 function renderMt(){const m=$('mt');if(!m)return;if(mtMode==='desc')m.innerHTML=t('menu_desc');else if(mtMode==='end')m.innerHTML=endHtml();else m.innerHTML='⚽ Quiz Football'}
 function exitMatch(){ if(online)return;setPaused(false);st='menu';stopAmb();$('menu').style.display='flex';mtMode='brand';renderMt();$('go').textContent=L('Start match','ابدأ الماتش')}
-function finish(){ if(online)return;st='end';const r=score[0]>score[1]?(mode==1?L('🏆 You win!','🏆 إنت كسبت!'):L('🏆 '+nm[0]+' wins!','🏆 '+nm[0]+' كسب!')):score[1]>score[0]?(mode==1?L('🤖 The computer wins this one!','🤖 الكمبيوتر كسب المرة دي!'):L('🏆 '+nm[1]+' wins!','🏆 '+nm[1]+' كسب!')):L('🤝 It\'s a draw!','🤝 تعادل!');endHead=r;endScore=score.slice();mtMode='end';renderMt();$('go').textContent=L('Play again','العب تاني');$('menu').style.display='flex';speak('Full time! '+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb()}
+function finish(){ if(online)return;st='end';hideQuestionPanels();const r=score[0]>score[1]?(mode==1?L('🏆 You win!','🏆 إنت كسبت!'):L('🏆 '+nm[0]+' wins!','🏆 '+nm[0]+' كسب!')):score[1]>score[0]?(mode==1?L('🤖 The computer wins this one!','🤖 الكمبيوتر كسب المرة دي!'):L('🏆 '+nm[1]+' wins!','🏆 '+nm[1]+' كسب!')):L('🤝 It\'s a draw!','🤝 تعادل!');endHead=r;endScore=score.slice();mtMode='end';renderMt();showEnd();$('go').textContent=L('Play again','العب تاني');$('menu').style.display='flex';speak('Full time! '+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb()}
 function wireMatchButtons(){
  const pb=$('pauseb');if(pb)pb.onclick=()=>setPaused(!paused);
  const rs=$('presb');if(rs)rs.onclick=()=>setPaused(false);
  const rt=$('prest');if(rt)rt.onclick=restartMatch;
  const ex=$('pexit');if(ex)ex.onclick=exitMatch;
 }
-$('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
+$('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
  for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'🤖 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';newQ();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'))};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
@@ -311,6 +367,7 @@ addEventListener('keyup',e=>{for(let p=0;p<2;p++){const i=KEYS[p].indexOf(e.code
 function update(dt){ if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;if(paused)return;
  /* clock pause: no time runs off while a shot is in the air, being judged, celebrated or reset for kickoff */
  const clkPaused=st=='shoot'&&(S.fly||S.res!=null);
+ statsTick(dt);
  if(!clkPaused)timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;$('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
  if(st=='play'){for(let p=0;p<2;p++)if(tk[p]>0){tk[p]-=dt;if(tk[p]<=0)unlock(p)}
   if(mode==1&&!done&&botT>0){botT-=dt;const pr=botD>0?cl(1-botT/botD,0,1):1;$('bb1').firstChild.style.width=(pr*100).toFixed(0)+'%';if(botT<=0){$('bb1').firstChild.style.width='100%';botAnswer()}}
@@ -411,7 +468,7 @@ function initNet(){
       else if(t==='lost')connBanner(L('Connection lost. Close the page and reopen it with the same code.','الاتصال ضاع. اقفل الصفحة وافتحها تاني بنفس الكود.'));
       else if(t==='connect')connBanner('');},
     onError:(e)=>{
-      const msg=({full:L('The room is full.','الغرفة مليانة بلاعبين.'),started:L('This match already started — create a new room.','الماتش بدأ خلاص — اعمل غرفة جديدة.'),host:L('Only the room host can start.','صاحب الغرفة بس اللي يبدأ.'),noroom:L('Wrong code, or the room closed.','الكود غلط أو الغرفة اتقفلت.'),playing:L('The match is already running.','الماتش شغال.')})[e]||L('Error: '+e,'خطأ: '+e);
+      const msg=({toomany:L('Too many questions for an online room (300 max). Nothing was sent; the match was not started.','الأسئلة أكتر من المسموح في غرفة أونلاين (٣٠٠ كحد أقصى). مفيش حاجة اتبعتت والماتش مابدأش.'),toobig:L('That question file is too large for an online room (64 KB max). Nothing was sent; the match was not started.','ملف الأسئلة أكبر من المسموح في غرفة أونلاين (٦٤ كيلوبايت كحد أقصى). مفيش حاجة اتبعتت والماتش مابدأش.'),badq:L('Some questions in that file are incomplete, so the room refused them. Fix them in Review and try again.','فيه أسئلة ناقصة في الملف، فالغرفة رفضتها. صلّحها من المراجعة وجرّب تاني.'),notready:L('Both players have to be ready first.','اللاعبين الاتنين لازم يكونوا جاهزين الأول.'),full:L('The room is full.','الغرفة مليانة بلاعبين.'),started:L('This match already started — create a new room.','الماتش بدأ خلاص — اعمل غرفة جديدة.'),host:L('Only the room host can start.','صاحب الغرفة بس اللي يبدأ.'),noroom:L('Wrong code, or the room closed.','الكود غلط أو الغرفة اتقفلت.'),playing:L('The match is already running.','الماتش شغال.')})[e]||L('Error: '+e,'خطأ: '+e);
       lstat(msg);connBanner(msg);
       if(e==='full'||e==='started'||e==='noroom'){net.quit();leaveOnlineUI();}
     }
@@ -591,17 +648,17 @@ function applyState(s,ev){
 
 function handleEv(e){
   if(!e)return;
-  if(e.e==='start'){document.body.classList.remove('onend');$('menu').style.display='none';st='play';initTeams();backUI();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;
+  if(e.e==='start'){statsInit();document.body.classList.remove('onend');$('menu').style.display='none';st='play';initTeams();backUI();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;
     speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'));}
-  else if(e.e==='q'){msg='';}
-  else if(e.e==='win'){
+  else if(e.e==='q'){msg='';statsQStart();missPend=[null,null];}
+  else if(e.e==='win'){statsAnswer(e.seat,true);statsPossession(e.seat);const oo=1-e.seat;if(missPend[oo]){statsMiss(missPend[oo],okAnswerText(e.seat),oo);missPend[oo]=null}missPend[e.seat]=null;
     if(e.seat===me)speak(L('You win the ball!','إنت خدت الكورة!'));else speak(L(nm[e.seat]+' wins the ball!',nm[e.seat]+' خد الكورة!'));
   }
   else if(e.e==='got'||e.e==='steal'){
     if(e.seat===me)speak(pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]));else speak(L(nm[e.seat]+' has the ball!',nm[e.seat]+' معاه الكورة!'));
   }
   else if(e.e==='advance'){speak(pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Neat passing!','تمرير مضبوط!']]));bp(500,.12)}
-  else if(e.e==='wrong'){if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
+  else if(e.e==='wrong'){statsAnswer(e.seat,false);try{missPend[e.seat]=$('q'+e.seat).textContent.trim()}catch(err){}if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
   else if(e.e==='free'){msg=L('FREE KICK!','ضربة حرة!');msgT=2;speak(e.att===me?L('Free kick for you! Two wrong answers by '+nm[1-me]+'!','ضربة حرة ليك! إجابتين غلط من '+nm[1-me]+'!'):L('Free kick for '+nm[e.att]+'!','ضربة حرة لـ'+nm[e.att]+'!'),1.7);bp(420,.3,'square');if(S){S.free=true;S.wallX=e.wallX||0}}
   else if(e.e==='shoot'){
     if(e.att===me)speak(L('You\'re one on one with the keeper! Swipe to shoot!','إنت واحد قدام الحارس! اسحب عشان تسدد!'));
@@ -615,7 +672,7 @@ function handleEv(e){
     else speak(pickL([[L('What a strike by '+nm[e.seat]+'!','تسديدة جامدة من '+nm[e.seat]+'!'),'تسديدة جامدة من '+nm[e.seat]+'!'],[L('It\'s in! '+cap1(nm[e.seat])+' finds the net!','جووول! '+cap1(nm[e.seat])+' في الشبكة!'),'جووول! '+cap1(nm[e.seat])+' في الشبكة!']]),2,L('Goaaal! Goal! Goal!','جوووول! جول! جول!'));
     roar(3);swell(.5,3.4);bp(660,.5,'triangle');
   }
-  else if(e.e==='miss'){
+  else if(e.e==='miss'){if(e.res==='save')statsSave(e.keeper);
     msg=e.res==='save'?L('SAVED!','تصدي!'):e.res==='post'?L('OFF THE POST!','في القائم!'):e.res==='wide'?L('WIDE!','برّه!'):L('OVER THE BAR!','فوق العارضة!');msgT=2;
     speak(e.res==='save'?(e.keeper===me?L('What a save!','تصدي جامد!'):L('What a save by '+nm[e.keeper]+'!','تصدي جامد من '+nm[e.keeper]+'!')):e.res==='post'?L('It hits the post!','خبطت في القائم!'):e.res==='wide'?L('Oh, just wide!','برّه بشويش!'):L('Over the bar!','فوق العارضة!'));
     bp(220,.3);swell(.28,1.4);
@@ -683,7 +740,7 @@ function swipeOnline(p,nx,ny,sp,pwFixed){
   net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.03,1.6),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw});
 }
 
-function startShootOnline(att,free,wallX){
+function startShootOnline(att,free,wallX){statsShot(att);
   if(st==='shoot')return;
   st='shoot';msg='';msgT=0;
   S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0};
@@ -739,7 +796,7 @@ function updateOnline(dt){
 }
 
 function onlineEnd(s){
-  st='end';S=null;backUI();document.body.classList.add('onend');
+  st='end';S=null;backUI();document.body.classList.add('onend');hideQuestionPanels();
   const mine=s.score[me],theirs=s.score[1-me];
   const r=mine>theirs?L('🏆 You win!','🏆 إنت كسبت!'):theirs>mine?L(nm[1-me]+' wins this one!',nm[1-me]+' كسب المرة دي!'):L('🤝 It\'s a draw!','🤝 تعادل!');
   const why=s.reason==='drop'?L(' (opponent left the match)',' (الخصم ساب الماتش)'):'';
@@ -747,10 +804,22 @@ function onlineEnd(s){
   if($('lroom'))$('lroom').style.display='flex';
   if($('lcode'))$('lcode').textContent=roomCode;
   if($('lwait'))$('lwait').textContent=host?L('You can start a new match','تقدر تبدأ ماتش جديد'):L('Waiting for the host to start a new match','في انتظار صاحب الغرفة يبدأ ماتش جديد');
+  showEnd();
   if($('startb')){$('startb').textContent=L('Play again','العب تاني');$('startb').disabled=!host}
   $('menu').style.display='flex';
   speak(L('Full time! ','نهاية الماتش! ')+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb();
 }
+
+/* أزرار شاشة النهاية */
+(function(){
+  const ov=$('endov'); if(!ov) return;
+  if($('endclose'))$('endclose').onclick=function(){ ov.style.display='none' };
+  if($('endrev'))$('endrev').onclick=function(){ const m=$('endmiss'); if(!m)return; const on=(m.style.display==='none'||!m.style.display); m.style.display=on?'flex':'none'; $('endrev').textContent=on?L('Hide mistakes','اقفل الأخطاء'):L('Review mistakes','راجع الأخطاء') };
+  if($('endagain'))$('endagain').onclick=function(){
+    ov.style.display='none';
+    if(online){ if(net)net.send({t:'again'}) } else { const g=$('go'); if(g)g.click() }
+  };
+})();
 
 /* لينك الغرفة: نسخ بضغطة */
 (function(){ const c=$('lcopy'); if(!c) return; c.onclick=async()=>{ const f=$('llink'); if(!f||!f.value) return; try{ await navigator.clipboard.writeText(f.value) }catch(e){ try{ f.select(); document.execCommand('copy') }catch(_){} } c.textContent=L('Copied','اتنسخ'); setTimeout(()=>{ c.textContent=L('Copy','انسخ') },1400) } })();
@@ -793,6 +862,8 @@ addEventListener('keyup',e=>{
 /* hook تشخيصي للاختبار الآلي — ما بيكشفش إجابة قبل حسم الجولة */
 /* hook تشخيصي للاختبار الآلي: بيعرض نص في شريط التعليق، ومش بيلمس أي إجابة */
 window.__qsay = (line, pre) => { try{ speak(String(line), 1.2, pre?String(pre):'') }catch(e){} };
+/* hook تشخيصي: بينهي الماتش فوراً عشان يتصوّر شكل شاشة النهاية */
+window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); else finish() }catch(e){} };
 window.__qz = () => ({st, online, me, poss, score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
@@ -806,6 +877,7 @@ function refreshLangTexts(){
     updStatus(); if(online)updStatusOnline();
     try{ if(cur){fitAll();fitQ();} }catch(e){}
     renderMt();
+    try{ if($('endov')&&getComputedStyle($('endov')).display!=='none')showEnd() }catch(e){}
     /* labels only: switching language must never disturb the question on screen */
     try{
       const solo=$('md').value==='1', lb=$('lb0');
