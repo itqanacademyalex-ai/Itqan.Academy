@@ -132,24 +132,43 @@ function camOn(){const hw=CW/(2*CAM.z),hh=CH/(2*CAM.z);
  const fx=cl(CAM.fx,hw,CW-hw),fy=cl(CAM.fy,hh,CH-hh);
  g.save();g.translate(CW/2,CH/2);g.scale(CAM.z,CAM.z);g.translate(-fx,-fy)}
 function camOff(){g.restore()}
-const ROLE=[[0,.5],[-.3,.3],[-.14,.7],[.03,.36],[.12,.64]];
+/* عدد اللاعبين في الفريق: 11 على الشاشة الكبيرة، أقل على الموبايل، ويتظبط من ?n= */
+const TEAM_N=(function(){const q=new URLSearchParams(location.search).get('n');const v=q?parseInt(q,10):0;
+ if(v>=3&&v<=11)return v;return (innerWidth||900)<620?7:11})();
+function mkRole(n){const rows=[];
+ const d=Math.max(1,Math.round(n*0.4)),f=Math.max(1,n-d-Math.ceil((n-d)*0.55)),m=n-d-f;
+ const band=(c,depth,l0,l1)=>{for(let k=0;k<c;k++){const lane=c===1?0.5:l0+(l1-l0)*k/(c-1);rows.push([depth,lane])}};
+ band(d,-0.32,0.14,0.86);band(m,-0.06,0.16,0.84);band(f,0.14,0.32,0.68);
+ return [[0,.5]].concat(rows)}
+const ROLE=mkRole(TEAM_N-1);
+const OUT=(function(){const a=[];for(let i=1;i<TEAM_N;i++)a.push(i);return a})();
 let T=[[],[]],H=null,FL=null,bu=.5,bv=.5,BG=null;
+/* تشكيل منتشر: كل لاعب ليه عمق وlane ثابتين، مع تحرك خفيف من غير كرة، ومفيش حد بيخرج بره الملعب */
+const FORM_CLAMP_U=[0.035,0.965],FORM_CLAMP_V=[0.10,0.90];
+function formClamp(u,v){return[cl(u,FORM_CLAMP_U[0],FORM_CLAMP_U[1]),cl(v,FORM_CLAMP_V[0],FORM_CLAMP_V[1])]}
 function tgt(t,i){const d=dirOf(t);
- if(i==0)return[t?.955:.045,.5+cl((bv-.5)*.45,-.1,.1)];
- const o=ROLE[i][0],l=ROLE[i][1];
- if(H&&H.t==t&&H.i==i)return[bx,cl(T[t][i].v,.2,.8)];
- if(poss==t||poss==-1)return[bx+d*o,l];
- return[bx-d*[0,.3,.18,.1,.04][i],l*.6+bv*.4]}
-function pressers(){const r=[-1,-1];for(let t=0;t<2;t++){if(poss==t)continue;let b=1e9;for(let i=1;i<5;i++){const p=T[t][i],dd=Math.hypot(p.u-bu,(p.v-bv)*.6);if(dd<b){b=dd;r[t]=i}}}return r}
-function initTeams(){bx=bF=bTo=.5;H=null;FL=null;bu=bv=.5;T=[[],[]];for(let t=0;t<2;t++)for(let i=0;i<5;i++){const q=tgt(t,i);T[t][i]={u:q[0],v:q[1],ph:Math.random()*6,sp:0,f:dirOf(t)}}}
-function nearest(t,u,v){let b=1e9,r=1;for(let i=1;i<5;i++){const p=T[t][i],d=Math.hypot(p.u-u,(p.v-v)*.6);if(d<b){b=d;r=i}}return r}
+ if(i==0)return formClamp(t?.955:.045,.5+cl((bv-.5)*.45,-.1,.1));
+ const o=ROLE[i][0],l=ROLE[i][1];let u,v;const me=T[t]&&T[t][i];
+ if(H&&H.t==t&&H.i==i){u=bx;v=cl(me?me.v:.5,.2,.8)}
+ else if(poss==t||poss==-1){u=bx+d*o;v=l}
+ else{u=bx-d*[0,.3,.18,.1,.04][i];v=l*.6+bv*.4}
+ const pr=pressers(),tm=performance.now()/1000,ph=me?me.ph:0;
+ if(!(H&&H.t==t&&H.i==i)&&pr[t]!=i){
+  u+=0.020*Math.sin(tm*0.55+ph);
+  v+=0.040*Math.sin(tm*0.78+ph*1.7);
+  v+=0.022*Math.sin(tm*0.31+ph*0.6);
+ }
+ return formClamp(u,v)}
+function pressers(){const r=[-1,-1];for(let t=0;t<2;t++){if(poss==t)continue;let b=1e9;for(let i=1;i<TEAM_N;i++){const p=T[t]&&T[t][i];if(!p)continue;const dd=Math.hypot(p.u-bu,(p.v-bv)*.6);if(dd<b){b=dd;r[t]=i}}}return r}
+function initTeams(){bx=bF=bTo=.5;H=null;FL=null;bu=bv=.5;T=[[],[]];for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const q=tgt(t,i);T[t][i]={u:q[0],v:q[1],ph:Math.random()*6,sp:0,f:dirOf(t)}}}
+function nearest(t,u,v){let b=1e9,r=1;for(let i=1;i<TEAM_N;i++){const p=T[t][i],d=Math.hypot(p.u-u,(p.v-v)*.6);if(d<b){b=d;r=i}}return r}
 function fly(t,i,dur){FL={fu:bu,fv:bv,t:0,dur,to:{t,i}};H=null}
 function toNear(w,dur){fly(w,nearest(w,bu,bv),dur)}
 function holdNear(k){H={t:k,i:nearest(k,bx,.5)};FL=null}
 function kickoff(){H=null;FL=null;bu=bv=.5}
-function passBall(w){const h=H?H.i:1,o=ROLE[h][0];let c=[1,2,3,4].filter(i=>i!=h&&ROLE[i][0]>=o-.1);if(!c.length)c=[1,2,3,4].filter(i=>i!=h);fly(w,c[R(0,c.length-1)],.55)}
+function passBall(w){const h=H?H.i:1,o=ROLE[h][0];let c=OUT.filter(i=>i!=h&&ROLE[i][0]>=o-.1);if(!c.length)c=OUT.filter(i=>i!=h);fly(w,c[R(0,c.length-1)],.55)}
 function sim(dt){const pr=pressers();
- for(let t=0;t<2;t++)for(let i=0;i<5;i++){const p=T[t][i];let q=tgt(t,i);if(pr[t]==i)q=[bu,bv];
+ for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p=T[t][i];let q=tgt(t,i);if(pr[t]==i)q=[bu,bv];
   const dx=q[0]-p.u,dy=q[1]-p.v,dd=Math.hypot(dx,dy*.6),sp=Math.min((i==0?.16:.3)*dt,dd*4*dt);
   if(dd>(pr[t]==i&&poss!=-1?.045:.003)){p.u+=dx/dd*sp;p.v+=dy/dd*sp;p.sp=sp/dt;if(Math.abs(dx)>.004)p.f=dx>0?1:-1}else p.sp=0;p.ph+=p.sp*dt*30}
  if(FL){FL.t+=dt/FL.dur;const r=T[FL.to.t][FL.to.i],e=Math.min(1,FL.t);bu=FL.fu+(r.u-FL.fu)*e;bv=FL.fv+(r.v-FL.fv)*e;if(FL.t>=1){H=FL.to;FL=null}}
@@ -172,11 +191,14 @@ function drawBall(){const q=Pr(bu,bv),s=Sc(bv);let z=0;if(FL)z=Math.sin(Math.min
  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(q[0],q[1],6*s,2.5*s,0,0,7);g.fill();
  g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1]-(z+5)*s,6.5*s,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=1.5;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(q[0],q[1]-(z+5)*s,2.4*s,0,7);g.fill()}
 function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.now()/1000,col=t=>t?'255,90,90':'90,150,255',e=[];
- if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2;g.strokeStyle='rgba('+col(H.t)+',.35)';for(let i=1;i<5;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
+ if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2;g.strokeStyle='rgba('+col(H.t)+',.35)';for(let i=1;i<TEAM_N;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
- for(let t=0;t<2;t++)for(let i=0;i<5;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
+ for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
+ if(!window.__qformT||performance.now()-window.__qformT>200){window.__qformT=performance.now();
+  let u0=9,u1=-9,v0=9,v1=-9;for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p2=T[t][i];u0=Math.min(u0,p2.u);u1=Math.max(u1,p2.u);v0=Math.min(v0,p2.v);v1=Math.max(v1,p2.v)}
+  window.__qform={n:TEAM_N,uMin:+u0.toFixed(3),uMax:+u1.toFixed(3),vMin:+v0.toFixed(3),vMax:+v1.toFixed(3)}}
  const q=Pr(bu,bv),s=Sc(bv);window.__qplay={x:q[0],y:q[1],bu:bu,bv:bv};g.strokeStyle=poss>=0?'rgba('+col(poss)+',.95)':'rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],15*s+Math.sin(tm*8)*1.5,6*s,0,0,7);g.stroke();drawBall()}
 
 initTeams();
