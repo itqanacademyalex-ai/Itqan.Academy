@@ -204,6 +204,7 @@ function setMode(m){try{const r=$('cdrow');if(r)r.style.display=(m==1)?'flex':'n
  $('lb0').textContent=s?L('You','إنت'):L('Blue','الأزرق');
  if(s&&(!$('i0').value||$('i0').value=='Player 1'||$('i0').value=='لاعب ١'))$('i0').value=L('You','إنت');
  if(!s&&($('i0').value=='You'||$('i0').value=='إنت'))$('i0').value=L('Player 1','لاعب ١');
+ if($('i1')&&['Player 2','لاعب ٢'].indexOf($('i1').value)>=0)$('i1').value=L('Player 2','لاعب ٢');
  if(on){initNet();}
  setOnlineUI(on);
  if(!on&&net){net.quit();roomCode='';me=-1;}
@@ -692,6 +693,7 @@ function refreshLangTexts(){
       if(lb)lb.textContent=solo?L('You','إنت'):L('Blue','الأزرق');
       const i0=$('i0'),defs=['You','إنت','Player 1','لاعب ١'];
       if(i0&&defs.indexOf(i0.value)>=0)i0.value=solo?L('You','إنت'):L('Player 1','لاعب ١');
+      const i1=$('i1');if(i1&&['Player 2','لاعب ٢'].indexOf(i1.value)>=0)i1.value=L('Player 2','لاعب ٢');
       const o=$('opdf');if(o&&bank.length)o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');
       const qi=$('qinfo');if(qi&&bank.length)qi.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت');
       const l1=$('l1');if(l1)l1.style.display=solo?'none':'';
