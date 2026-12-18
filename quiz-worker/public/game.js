@@ -481,6 +481,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  if(S.fly&&S.res==null&&(S.pw||0)>=.65&&!S.spk){S.spk=true;sparkBurst(gx,330,16,1)}
  if(S.fly&&S.res==null){const e=S.u;
   const bend=(S.bend||0)*Math.sin(e*Math.PI);
+  window.__qpath={e:e,gx:gx,tX:tX,bend:(S.bend||0),y0:(S.y0||330),tY:tY,arc:(S.arc||28),type:S.type};
   X=gx+(tX-gx)*e+bend;Y=(S.y0||330)+((tY-(S.y0||330))*e)-Math.sin(e*Math.PI)*(S.arc||28);r=14-6*e;
   for(let i=5;i>=1;i--){const b=Math.max(0,e-i*.035);if(b<=0)continue;const bb=(S.bend||0)*Math.sin(b*Math.PI);
    g.fillStyle='rgba(255,255,255,'+(.30*(1-i/6))+')';g.beginPath();g.arc(gx+(tX-gx)*b+bb,(S.y0||330)+((tY-(S.y0||330))*b)-Math.sin(b*Math.PI)*(S.arc||28),r*(.55+.06*(6-i)),0,7);g.fill()}
