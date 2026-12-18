@@ -123,6 +123,15 @@ $('snd').onclick=()=>{talk=!talk;$('snd').textContent=talk?'🔊':'🔇';if(!tal
 const ready=w=>w==0?bx>=.88:bx<=.12,updScore=()=>{$('sc').textContent=score[0]+' - '+score[1]};
 // ===== Player simulation (5 v 5) =====
 const Pr=(u,v)=>[CW/2+(u-.5)*(640+190*v),78+v*262],Sc=v=>.62+.5*v,dirOf=t=>t?-1:1;
+/* كاميرا البث: تقريب وحركة خفيفة تتبع الكورة، وبتقرب أكتر وقت التسديد */
+const CAM={z:1,fx:CW/2,fy:182,tz:1,tfx:CW/2,tfy:182};
+function camAim(z,fx,fy){CAM.tz=z;CAM.tfx=fx;CAM.tfy=fy}
+function camStep(dt){const k=Math.min(1,dt*3.2);CAM.z+=(CAM.tz-CAM.z)*k;CAM.fx+=(CAM.tfx-CAM.fx)*k;CAM.fy+=(CAM.tfy-CAM.fy)*k;
+ window.__qcam={z:+CAM.z.toFixed(3),fx:Math.round(CAM.fx),fy:Math.round(CAM.fy)}}
+function camOn(){const hw=CW/(2*CAM.z),hh=CH/(2*CAM.z);
+ const fx=cl(CAM.fx,hw,CW-hw),fy=cl(CAM.fy,hh,CH-hh);
+ g.save();g.translate(CW/2,CH/2);g.scale(CAM.z,CAM.z);g.translate(-fx,-fy)}
+function camOff(){g.restore()}
 const ROLE=[[0,.5],[-.3,.3],[-.14,.7],[.03,.36],[.12,.64]];
 let T=[[],[]],H=null,FL=null,bu=.5,bv=.5,BG=null;
 function tgt(t,i){const d=dirOf(t);
@@ -168,7 +177,7 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.no
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
  for(let t=0;t<2;t++)for(let i=0;i<5;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
- const q=Pr(bu,bv),s=Sc(bv);g.strokeStyle=poss>=0?'rgba('+col(poss)+',.95)':'rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],15*s+Math.sin(tm*8)*1.5,6*s,0,0,7);g.stroke();drawBall()}
+ const q=Pr(bu,bv),s=Sc(bv);window.__qplay={x:q[0],y:q[1],bu:bu,bv:bv};g.strokeStyle=poss>=0?'rgba('+col(poss)+',.95)':'rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],15*s+Math.sin(tm*8)*1.5,6*s,0,0,7);g.stroke();drawBall()}
 
 initTeams();
 (function(){const s=document.getElementById("tp"),f=document.createDocumentFragment();Object.keys(BANKS).forEach(function(k,i){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;if(i===0)o.selected=true;f.appendChild(o)});s.insertBefore(f,s.firstChild)})();
@@ -533,7 +542,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  fig(gx+kx*gw,gy+4,2.1,'#f2c230','#222','1',Math.sin(tm*6)*(hold[k]?1:0),1,false,tm,lean,arms);
  /* المهاجم اللي بيشوط: بيتحرك ورا الكورة وبيشوط برجله */
  if(S.fly){const kp=Math.min(1,S.u/.34),swing=RM?.75:Math.sin(kp*Math.PI)*1.15,fade=1-Math.max(0,Math.min(1,(S.u-.5)/.5));
-  g.save();g.globalAlpha=Math.max(0,fade);g.translate(gx-6,352);
+  g.save();g.globalAlpha=Math.max(0,fade);g.translate(gx-6,(S.y0||330)+24);
   g.strokeStyle='#9fb0c8';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(-9,26);g.stroke();
   g.strokeStyle='#e9eef7';g.beginPath();g.moveTo(0,0);g.lineTo(Math.sin(swing)*30,Math.cos(swing)*30);g.stroke();
   g.fillStyle='#2b6cff';g.beginPath();g.arc(0,-20,11,0,7);g.fill();
@@ -541,9 +550,9 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   g.restore();g.globalAlpha=1}
  g.strokeStyle='#fff';g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(gx-gw/2,gy+2);g.lineTo(gx-gw/2,gy-gh);g.lineTo(gx+gw/2,gy-gh);g.lineTo(gx+gw/2,gy+2);g.stroke();
  if(S.free){const wx=gx+(S.wallX||0)*gw;for(let i=0;i<4;i++)fig(wx+(i-1.5)*27,306,1.35,'#e0492f','#1b1b1b','',0,1,false,tm,0,0)}
- const tX=gx+S.tx*gw,tY=gy-S.ty*gh;let X=gx,Y=330,r=14;
+ const tX=gx+S.tx*gw,tY=gy-S.ty*gh;let X=gx,Y=(S.y0||330),r=14;
  if(S.fly&&S.res==null&&(S.pw||0)>=.65&&!S.spk){S.spk=true;sparkBurst(gx,330,16,1)}
- ballScr={x:X,y:Y};
+ ballScr={x:X,y:Y};window.__qball={x:X,y:Y};
  if(st=='shoot'&&!S.fly){drawShooter();drawAim();}
  if(S.fly&&S.res==null){const e=S.u;
   const bend=(S.bend||0)*Math.sin(e*Math.PI);
@@ -561,7 +570,12 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  else{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(450,345,14,5,0,0,7);g.fill()}
  ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText('⚽ '+nm[S.att]+'    🧤 '+nm[k],12,28)}
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
-function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}g.clearRect(0,0,CW,CH);if(st=='shoot')drawShoot(tm);else drawPlay();
+function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}
+ const cdt=Math.min(.05,Math.max(0,tm-(window.__camT||tm)));window.__camT=tm;
+ if(st=='shoot'){const bs=ballScr;if(S.fly&&bs)camAim(1.18,bs.x,200);else camAim(1.14,450,196)}
+ else{const bp=Pr(bu,bv);camAim(1.08,bp[0],188)}
+ camStep(cdt);
+ g.clearRect(0,0,CW,CH);g.save();camOn();if(st=='shoot')drawShoot(tm);else drawPlay();camOff();
  if(msgT>0){const big=msg.length>11?40:54;g.textAlign='center';g.direction=dirOfText(msg);g.font='900 '+big+'px '+FONT;
   const mw=g.measureText(msg).width+44,rx=CW/2-mw/2,ry=CH/2-big/2-10,rh=big+26,rr=14;
   g.fillStyle='rgba(4,8,18,.78)';g.beginPath();g.moveTo(rx+rr,ry);g.arcTo(rx+mw,ry,rx+mw,ry+rh,rr);g.arcTo(rx+mw,ry+rh,rx,ry+rh,rr);g.arcTo(rx,ry+rh,rx,ry,rr);g.arcTo(rx,ry,rx+mw,ry,rr);g.fill();
