@@ -785,7 +785,7 @@ function applyState(s,ev){
   }
   if(s.round){
     if(!cur||cur.n!==s.round.n){
-      renderRound(s.round);
+      renderRound(s.round);statsQStart();
     } else {
       curOrder=s.round.order.slice();
       cur.tries=(s.round.tries&&s.round.tries[me])||0;
@@ -945,7 +945,7 @@ function updateOnline(dt){
   msgT-=dt;capT-=dt;
   timeLeft=onlineLeft;
   $('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
-  bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);
+  bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);statsTick(dt);
   if(st!=='shoot'||!S)return;
   if(!S.fly){
     if(me!==S.att){
