@@ -168,9 +168,64 @@ function parseQs(text){text=text.replace(/\r/g,'').replace(/[\u200e\u200f]/g,'')
 $('qf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const inf=$('qinfo');inf.textContent=L('Reading '+f.name+' …','بنقرا '+f.name+' …');
  try{const txt=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text(),r=parseQs(txt);
   if(r.qs.length<2){inf.textContent=L('⚠️ No questions found','⚠️ مفيش أسئلة في الملف')+(txt.trim().length<20?L(' (no selectable text – scanned PDFs are not supported)',' (مفيش نص مقروء – ملفات PDF المصوّرة مش مدعومة)'):'')+L('. Check the format with "Sample format".','. شوف الشكل من "شكل الملف".');return}
-  bank=r.qs;deck=[];const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');$('tp').value='pdf';inf.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
+  bank=r.qs;deck=[];pfSkipped=r.skipped||0;const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');if($('pfr'))$('pfr').style.display='';$('tp').value='pdf';inf.textContent=L('✅ '+bank.length+' questions loaded','✅ '+bank.length+' أسئلة اتحمّلت')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
  catch(err){inf.textContent=L('⚠️ Could not read this file.','⚠️ مش قادرين نقرا الملف ده.')}};
 $('smp').onclick=()=>{const mc='1. What is 6 × 7?\nA) 40\nB) 42\nC) 45\nD) 48\nAnswer: B\n\n2. Which planet is called the Red Planet?\nA) Venus\nB) Mars\nC) Jupiter\nD) Saturn\nAnswer: B\n',oa='3. 15 + 27 = ?\nAnswer: 42\n';const o=$('smpov');if(o){$('smptext').textContent=mc;$('smptext2').textContent=oa;o.style.display='flex'}};
+/* ===== مراجعة الأسئلة المرفوعة: عدد، معاينة، تحذيرات، تعديل/مسح/خلط ===== */
+let pfSkipped=0;
+const unesc=z=>String(z).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+function pfRender(){
+  const list=$('pflist'); if(!list) return;
+  const warn=$('pfwarn'); if(warn) warn.textContent = pfSkipped ? L(pfSkipped+' question(s) could not be read and were skipped.','فيه '+pfSkipped+' سؤال مش مقروء واتخطّى.') : '';
+  list.innerHTML='';
+  if(!bank.length){ list.innerHTML='<div class="pfio">'+L('No questions loaded.','مفيش أسئلة محمّلة.')+'</div>'; return }
+  bank.forEach(function(it,i){
+    const row=document.createElement('div'); row.className='pfi'; row.dataset.i=i;
+    const right=it.o.indexOf(it.ans);
+    row.innerHTML='<div class="pfiq">'+(i+1)+'. '+it.q+'</div><div class="pfio">'+
+      it.o.map(function(o,j){ return (j===right?'<b>'+esc(o)+'</b>':esc(o)) }).join(' · ')+
+      '</div><div class="pfib"><button data-act="edit">'+L('Edit','تعديل')+'</button><button data-act="del" class="del">'+L('Delete','مسح')+'</button></div>';
+    list.appendChild(row);
+  });
+}
+function pfEdit(i){
+  const row=$('pflist').querySelector('.pfi[data-i="'+i+'"]'); if(!row) return;
+  const it=bank[i];
+  row.innerHTML='<div class="pfedit"><input id="pfeq" value=""><input id="pfe0" value=""><input id="pfe1" value=""><input id="pfe2" value=""><input id="pfe3" value="">'+
+    '<select id="pfea"></select><div class="pfib"><button data-act="save">'+L('Save','حفظ')+'</button><button data-act="cancel" class="del">'+L('Cancel','إلغاء')+'</button></div></div>';
+  $('pfeq').value=unesc(it.q);
+  for(let k=0;k<4;k++){ $('pfe'+k).value=it.o[k]||'' }
+  const sel=$('pfea');
+  it.o.forEach(function(o,k){ const op=document.createElement('option'); op.value=k; op.textContent=L('correct','الصح')+': '+String.fromCharCode(65+k)+') '+o; if(o===it.ans)op.selected=true; sel.appendChild(op) });
+}
+function pfSave(i){
+  const it=bank[i];
+  const q=$('pfeq').value.trim();
+  const opts=[0,1,2,3].map(function(k){ return $('pfe'+k).value.trim() }).filter(function(v){ return v!=='' });
+  if(!q||opts.length<2) return;
+  const right=Math.min(+$('pfea').value||0,opts.length-1);
+  it.q=esc(q); it.o=opts; it.ans=opts[right];
+  deck=[]; pfRender();
+}
+function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
+(function(){
+  const r=$('pfr'),ov=$('pfov');
+  if(r) r.onclick=pfOpen;
+  if(!ov) return;
+  $('pfdone').onclick=function(){ ov.style.display='none' };
+  ov.addEventListener('click',function(e){ if(e.target===ov) ov.style.display='none' });
+  $('pfshuf').onclick=function(){ for(let i=bank.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bank[i],bank[j]]=[bank[j],bank[i]]} deck=[]; pfRender() };
+  $('pfclear').onclick=function(){ bank=[];deck=[];pfSkipped=0;pfRender(); $('pfr').style.display='none'; const o=$('opdf'); o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')$('tp').value='mix'; if($('qinfo'))$('qinfo').textContent=L('Your questions were cleared.','أسئلتك اتشالت.') };
+  $('pflist').addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-act]'); if(!btn) return;
+    const row=e.target.closest('.pfi'); const i=+row.dataset.i; const act=btn.dataset.act;
+    if(act==='edit') pfEdit(i);
+    else if(act==='save') pfSave(i);
+    else if(act==='cancel') pfRender();
+    else if(act==='del'){ bank.splice(i,1); deck=[]; pfRender(); const o=$('opdf'); o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(!bank.length){$('pfr').style.display='none'; o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')$('tp').value='mix'} }
+  });
+})();
+
 function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}

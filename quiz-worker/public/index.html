@@ -21,6 +21,22 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 #smpbox p{margin:0 0 12px;font-size:14px;line-height:1.5;opacity:.9}
 #smpbox .prow{display:flex;justify-content:center}
 #smpbox button{font:inherit;font-weight:700;font-size:16px;padding:10px 22px;border:0;border-radius:22px;background:#ffd84a;color:#111;cursor:pointer}
+/* ===== review of uploaded questions ===== */
+#pfov{position:fixed;inset:0;background:rgba(4,8,18,.85);display:none;align-items:center;justify-content:center;z-index:75;padding:16px}
+#pfbox{background:#0f1a2e;border:1px solid #2a3d5c;border-radius:16px;padding:14px 16px;width:100%;max-width:760px;max-height:86dvh;display:flex;flex-direction:column;gap:8px;color:#e8eef8}
+#pfbox h3{margin:0;color:#ffd84a;text-align:center;font-size:18px}
+#pfwarn{font-size:13px;color:#ffc36b;min-height:1em}
+#pflist{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.pfi{border:1px solid #24354f;border-radius:10px;padding:8px 10px;background:#0a1322}
+.pfiq{font-weight:700;font-size:14px;margin-bottom:4px}
+.pfio{font-size:13px;opacity:.9;line-height:1.5}
+.pfio b{color:#5ce08a}
+.pfib{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.pfib button,#pfbox .prow button{font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border:0;border-radius:16px;background:#2f6df0;color:#fff;cursor:pointer}
+.pfib button.del{background:#8c2f2f}
+.pfedit{display:flex;flex-direction:column;gap:6px}
+.pfedit input,.pfedit select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:0;background:#132238;color:#fff}
+#pfbox .prow{display:flex;gap:8px;justify-content:center;margin-top:2px}
 #pausebox{background:#101a2e;border:1px solid #2a3d5c;border-radius:16px;padding:18px 22px;text-align:center;color:#fff}
 #pausebox h2{margin:0 0 12px;color:#ffd84a}
 #pausebox .prow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -114,7 +130,7 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 <label><span data-i18n="time">Time</span> <select id="tl"><option value="120" data-i18n="t2">2 min</option><option value="240" selected data-i18n="t4">4 min</option><option value="360" data-i18n="t6">6 min</option></select></label>
 <label><input type="checkbox" id="cm" checked> <span data-i18n="voice">Voice commentary</span></label></div>
 <div class="row" id="qtrow"><label><span data-i18n="quality">Quality</span> <select id="qt"><option value="auto" selected data-i18n="qauto">Auto</option><option value="low" data-i18n="qlow">Low</option><option value="med" data-i18n="qmed">Medium</option><option value="high" data-i18n="qhigh">High</option></select></label></div>
-<div class="row" id="pdfrow"><label><span data-i18n="yourqs">📄 Your questions</span> <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer" data-i18n="sample">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
+<div class="row" id="pdfrow"><label><span data-i18n="yourqs">📄 Your questions</span> <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="pfr" type="button" style="display:none;font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#2f6df0;color:#fff;cursor:pointer" data-i18n="pf_review">Review</button><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer" data-i18n="sample">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
 <div id="lobby">
  <div id="lsum"></div>
  <div class="lrow" id="lnm"><label><span data-i18n="yourname">Your name</span> <input id="onm" maxlength="16" data-i18n-ph="yourname" placeholder="Your name" value=""></label></div>
@@ -135,6 +151,8 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 <h4 data-i18n="smpoa">Open answer &mdash; the game builds the four choices itself</h4><pre id="smptext2"></pre>
 <p data-i18n="smpp">Every question starts with its number and a dot. Options are always A) B) C) D), one per line, never on the same line as the question. A .txt or .csv with this layout works too.</p>
 <div class="prow"><button id="smpclose" data-i18n="close">Close</button></div></div></div>
+<div id="pfov"><div id="pfbox"><h3 data-i18n="pf_title">Your questions</h3><div id="pfwarn"></div><div id="pflist"></div>
+ <div class="prow"><button id="pfshuf" data-i18n="pf_shuffle">Shuffle</button><button id="pfclear" data-i18n="pf_clear">Clear all</button><button id="pfdone" data-i18n="pf_done">Done</button></div></div></div>
 <div id="pauseov"><div id="pausebox"><h2 data-i18n="paused">Paused</h2><div class="prow"><button id="presb" data-i18n="resume">Resume</button><button id="prest" data-i18n="restart">Restart</button><button id="pexit" data-i18n="exit">Exit</button></div></div></div>
 <script>
 /* Keep the browser's pull-to-refresh gesture from reloading the match on a downward swipe.
