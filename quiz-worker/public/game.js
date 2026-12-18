@@ -4,6 +4,9 @@ import { L, pickL, t, getLang, setLang, applyStatic } from './i18n.js';
 /* v2 render layer (visual only): active only with ?rv=2, absent = the renderer that ships today */
 let R2=null;try{if(new URLSearchParams(location.search).get('rv')==='2')import('./render2.js').then(m=>{R2=m;try{R2.init()}catch(e){}}).catch(()=>{R2=null})}catch(e){}
 
+/* base direction from the first strong character: the right rule for one mixed line,
+   and it does not depend on which language the interface is in */
+const dirOfText=t=>{const m=String(t).match(/[A-Za-z\u0590-\u08FF]/);return m&&/[\u0590-\u08FF]/.test(m[0])?'rtl':'ltr'};
 const FONT='Tahoma,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",Arial,sans-serif';
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
@@ -320,12 +323,12 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText('⚽ '+nm[S.att]+'    🧤 '+nm[k],12,28)}
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
 function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}g.clearRect(0,0,CW,CH);if(st=='shoot')drawShoot(tm);else drawPlay();
- if(msgT>0){const big=msg.length>11?40:54;g.textAlign='center';g.direction=getLang()==='ar'?'rtl':'ltr';g.font='900 '+big+'px '+FONT;
+ if(msgT>0){const big=msg.length>11?40:54;g.textAlign='center';g.direction=dirOfText(msg);g.font='900 '+big+'px '+FONT;
   const mw=g.measureText(msg).width+44,rx=CW/2-mw/2,ry=CH/2-big/2-10,rh=big+26,rr=14;
   g.fillStyle='rgba(4,8,18,.78)';g.beginPath();g.moveTo(rx+rr,ry);g.arcTo(rx+mw,ry,rx+mw,ry+rh,rr);g.arcTo(rx+mw,ry+rh,rx,ry+rh,rr);g.arcTo(rx,ry+rh,rx,ry,rr);g.arcTo(rx,ry,rx+mw,ry,rr);g.fill();
   g.strokeStyle=msgCol||'#ffd84a';g.lineWidth=3;g.stroke();
   g.fillStyle=msgCol||'#ffd84a';g.fillText(msg,CW/2,CH/2+big/2-2)}
- if(capT>0&&cap){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,CH-30,CW,30);g.fillStyle='#fff';g.font='italic 17px '+FONT;g.textAlign='center';g.direction=getLang()==='ar'?'rtl':'ltr';g.fillText('🎙 '+cap,CW/2,CH-9)}g.direction='ltr'}
+ if(capT>0&&cap){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,CH-30,CW,30);g.fillStyle='#fff';g.font='italic 17px '+FONT;g.textAlign='center';g.direction=dirOfText(cap);g.fillText('🎙 '+cap,CW/2,CH-9)}g.direction='ltr'}
 let last=0;(function loop(ms){const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;update(dt);draw();requestAnimationFrame(loop)})(0);
 
 /* ===================== وضع الأونلاين (جهازين) =====================
