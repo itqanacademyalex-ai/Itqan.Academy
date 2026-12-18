@@ -226,15 +226,15 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
   });
 })();
 
-function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&ldone[p])s=(lwin===p)?L('✔ Correct — waiting for the other player','✔ صح — مستنيين اللاعب التاني'):L('✖ Closed for this question','✖ اتقفل للسؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
+function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&ldone[p])s=(lwin===p)?L('✔ Correct','✔ صح'):L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Swipe fast toward the goal!','🎯 اسحب بسرعة ناحية المرمى!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
 let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
 function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
- if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=15;tk=[0,0];const qh=fmt(cur.q);
+ if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=20;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
- if(mode==1){const d=cur.d||2;qT=d>=3?21:d==2?17:15;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
+ if(mode==1){const d=cur.d||2;qT=Math.max(20,d>=3?21:d==2?17:15);const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
 function answer(p,i){ if(online)return answerOnline(p,i);
@@ -242,10 +242,8 @@ function answer(p,i){ if(online)return answerOnline(p,i);
  if(mode==1&&p==1)return;
  if(ldone[p])return;
  if(opts[p][i]===cur.ans){
-  fstreak[p]=0;statsAnswer(p,true);ldone[p]=true;if(lwin==null)lwin=p;
-  $('h'+p).classList.add('lock');$('st'+p).textContent=L('\u2714 Correct \u2014 waiting for the other player','\u2714 \u0635\u062d \u2014 \u0645\u0633\u062a\u0646\u064a\u064a\u0646 \u0627\u0644\u0644\u0627\u0639\u0628 \u0627\u0644\u062a\u0627\u0646\u064a');
-  if(you(p))speak(L('Correct!','\u0635\u062d!'),1.2);
-  updStatus();closeIfDone();return;
+  fstreak[p]=0;statsAnswer(p,true);ldone[p]=true;lwin=p;
+  resolve(p);return;
  }
  statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);
  if(attempts[p]>=2)return;
@@ -729,7 +727,7 @@ function updStatusOnline(){
     let t='';
     if(st==='shoot')t=(S&&S.att===p)?L('🎯 Shooting…','🎯 بيسدد…'):L('🧤 In goal','🧤 في المرمى');
     else if(p!==me&&!peerOn)t=L('📴 Connection lost','📴 الاتصال ضاع');
-    else if(cur&&cur.done&&p===me)t=cur.ans?L('✔ Correct — waiting for the other player','✔ صح — مستنيين اللاعب التاني'):L('✔ Done — waiting for the other player','✔ خلصت — مستنيين اللاعب التاني');
+    else if(cur&&cur.done&&p===me)t=L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');
     else if(cur&&cur.locked&&p===me)t=L('✖ Not this one — try again','✖ مش دي — جرّب تاني');
     else if(cur&&cur.tries===1&&p===me)t=L('One attempt left','فاضل لك محاولة واحدة');
     else if(curAnswered&&p===me)t=L('✔ Answered','✔ جاوبت');
