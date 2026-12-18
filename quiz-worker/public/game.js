@@ -280,10 +280,18 @@ function colDist(a,b){const A=hexLab(a),B=hexLab(b);return Math.sqrt(Math.pow(A[
 function applyColours(){try{document.documentElement.style.setProperty('--c0',TC[0]);document.documentElement.style.setProperty('--c1',TC[1]);
  const n0=$('n0'),n1=$('n1');if(n0)n0.style.background=TC[0];if(n1)n1.style.background=TC[1];
  const c0=$('c0'),c1=$('c1');if(c0)c0.value=TC[0];if(c1)c1.value=TC[1]}catch(e){}}
-function pickColour(seat,val){const other=TC[1-seat];const d=colDist(val,other);
- if(d<30){const m=$('cmsg');if(m)m.textContent=L('These two colours look too similar - pick a clearly different one.','اللونين قريبين من بعض - اختار لون مختلف بوضوح.');
-  const inp=seat?$('c1'):$('c0');if(inp)inp.value=TC[seat];return}
- const m=$('cmsg');if(m)m.textContent='';
+const PITCH=['#2a8c42','#237a37'];
+function pickColour(seat,val){
+ const m=$('cmsg'),inp=seat?$('c1'):$('c0');
+ const other=TC[1-seat];
+ if(colDist(val,other)<30){
+  if(m)m.textContent=L('That colour is too close to the other team - pick a clearly different one.','اللون ده قريب من لون الفريق التاني - اختار لون مختلف بوضوح.');
+  if(inp)inp.value=TC[seat];return}
+ const pd=Math.min(colDist(val,PITCH[0]),colDist(val,PITCH[1]));
+ if(pd<24){
+  if(m)m.textContent=L('That colour disappears into the pitch - pick a lighter or darker one.','اللون ده بيغيب في لون الملعب - اختار لون أفتح أو أغمق.');
+  if(inp)inp.value=TC[seat];return}
+ if(m)m.textContent='';
  TC[seat]=val;applyColours()}
 try{const c0=$('c0'),c1=$('c1');
  if(c0)c0.addEventListener('input',function(){pickColour(0,c0.value)});
