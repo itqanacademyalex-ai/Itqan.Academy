@@ -5,7 +5,7 @@ let R2=null;try{if(new URLSearchParams(location.search).get('rv')==='2')import('
 
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
-let lastPick=-1,online=false,me=0,net=null,roomCode='',host=false,onlineLeft=240,peerOn=true,matchStatus='',
+let msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',host=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
     lastKeeper=0,onlineStatus='';
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
@@ -192,7 +192,7 @@ function setMode(m){
 $('md').onchange=e=>setMode(e.target.value);setMode(2);
 function move(x){bF=bx;bTo=cl(x,.05,.95);bT=0}
 const you=w=>mode==1&&w==0,sN=w=>mode==1?(w==0?'you':'the computer'):nm[w],cap1=z=>z.charAt(0).toUpperCase()+z.slice(1);
-function resolve(w){done=true;nextQ=1.1;for(let p=0;p<2;p++)for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok');bp(660,.15);const n=nm[w],d=w?-1:1;
+function resolve(w){done=true;nextQ=1.1;for(let p=0;p<2;p++){if(mode==1&&w==1&&p==0)continue;for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok')}bp(660,.15);const n=nm[w],d=w?-1:1;
  if(poss==-1){poss=w;toNear(w,.3);speak(you(w)?'You win the ball!':n+' wins the ball!')}
  else if(poss==w){if(ready(w)){startShoot(w);return}const nb=cl(bx+d*.13,.05,.95);move(bx+d*.13);passBall(w);speak((w==0?nb>=.88:nb<=.12)?(you(w)?'You\'re in the box!':n+' is in the box!'):pick(['Lovely pass!','Good ball forward!','Nice touch, they move up the pitch!','Neat passing!']))}
  else{poss=w;toNear(w,.3);speak(you(w)?pick(['You intercept it!','Great tackle!']):pick([sN(w)+' intercepts!','What a tackle by '+sN(w)+'!']),1.2);bp(400,.2,'square')}updStatus()}
@@ -210,19 +210,33 @@ function judge(){const k=1-S.att,tx=S.tx,ty=S.ty,kd=S.botK?S.kdir:hold[k];let r;
  else if(S.free&&Math.abs(tx-(S.wallX||0))<.115&&ty<.62)r='wall';
  else r=Math.abs(S.kx-tx)<(kd*Math.sign(tx-S.kx)>0?.17:.12)*(ty>.75?.65:1)*(1-.35*(S.pw||0))?'save':'goal';
  S.res=r;S.rt=0;S.sx=S.kx;
- if(r=='goal'){score[S.att]++;updScore();msg='GOAL!';msgT=2.4;speak(you(S.att)?pick(['What a strike!','You score!','Unbelievable!']):pick(['What a strike by '+sN(S.att)+'!','It\'s in! '+cap1(sN(S.att))+' finds the net!','Unbelievable from '+sN(S.att)+'!']),2,'Goaaal! Goal! Goal!');roar(3);swell(.5,3.4);bp(660,.5,'triangle');poss=-1;bx=bF=bTo=.5;bT=1;kickoff()}
- else{msg=r=='save'?'SAVED!':r=='post'?'OFF THE POST!':r=='wide'?'WIDE!':r=='wall'?'BLOCKED BY THE WALL!':'OVER THE BAR!';msgT=2;speak(r=='save'?(you(k)?'What a save!':'What a save by '+sN(k)+'!'):r=='post'?'It hits the post!':r=='wide'?'Oh, just wide!':'Over the bar!',1.5,r=='save'?'Oh! Brilliant!':'Ooooh!');bp(220,.3);if(r=='save'){roar(1.4);swell(.3,1.6)}else swell(.28,1.4);poss=k;bx=bF=bTo=k?.7:.3;bT=1;holdNear(k)}}
+ if(r=='goal'){score[S.att]++;updScore();msg='GOAL!';msgCol='#5ce08a';msgT=2.8;speak(you(S.att)?pick(['What a strike!','You score!','Unbelievable!']):pick(['What a strike by '+sN(S.att)+'!','It\'s in! '+cap1(sN(S.att))+' finds the net!','Unbelievable from '+sN(S.att)+'!']),2,'Goaaal! Goal! Goal!');roar(3);swell(.5,3.4);bp(660,.5,'triangle');poss=-1;bx=bF=bTo=.5;bT=1;kickoff()}
+ else{msg=r=='save'?'SAVED!':r=='post'?'OFF THE POST!':r=='wide'?'WIDE!':r=='wall'?'BLOCKED BY THE WALL!':'OVER THE BAR!';msgCol=r=='save'?'#7fc4ff':r=='post'?'#ffd84a':r=='wall'?'#ff9a5a':'#ffb04a';msgT=2.6;speak(r=='save'?(you(k)?'What a save!':'What a save by '+sN(k)+'!'):r=='post'?'It hits the post!':r=='wide'?'Oh, just wide!':'Over the bar!',1.5,r=='save'?'Oh! Brilliant!':'Ooooh!');bp(220,.3);if(r=='save'){roar(1.4);swell(.3,1.6)}else swell(.28,1.4);poss=k;bx=bF=bTo=k?.7:.3;bT=1;holdNear(k)}}
+let paused=false;
+function revealAnswer(){ if(done)return;done=true;nextQ=1.7;for(let p=0;p<2;p++)for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok');msg='ANSWER';msgCol='#9fe6b4';msgT=1.5;speak('The answer is '+cur.ans,1.2)}
+function setPaused(on){ if(online)return;if(st!='play'&&st!='shoot')return;if(on===paused)return;paused=on;const o=$('pauseov');if(o)o.style.display=on?'flex':'none';if(on){try{speechSynthesis.cancel()}catch(e){}stopAmb()}else startAmb()}
+function restartMatch(){ if(online)return;setPaused(false);const b=$('go');if(b&&b.onclick)b.onclick()}
+function exitMatch(){ if(online)return;setPaused(false);st='menu';stopAmb();$('menu').style.display='flex';$('mt').innerHTML='⚽ Quiz Football';$('go').textContent='Start match'}
 function finish(){ if(online)return;st='end';const r=score[0]>score[1]?(mode==1?'🏆 You win!':'🏆 '+nm[0]+' wins!'):score[1]>score[0]?(mode==1?'🤖 The computer wins this one!':'🏆 '+nm[1]+' wins!'):'🤝 It\'s a draw!';$('mt').innerHTML=r+'<br>Final score: '+score[0]+' - '+score[1];$('go').textContent='Play again';$('menu').style.display='flex';speak('Full time! '+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb()}
+function wireMatchButtons(){
+ const pb=$('pauseb');if(pb)pb.onclick=()=>setPaused(!paused);
+ const rs=$('presb');if(rs)rs.onclick=()=>setPaused(false);
+ const rt=$('prest');if(rt)rt.onclick=restartMatch;
+ const ex=$('pexit');if(ex)ex.onclick=exitMatch;
+}
 $('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?'You':'Player 1'),mode==1?'Computer':($('i1').value||'Player 2')];topic=$('tp').value;deckB={};goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
  for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'🤖 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';newQ();msg='KICK OFF!';msgT=1.6;speak('Welcome to the stadium! Kick off! First to answer wins the ball.')};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
 addEventListener('keyup',e=>{for(let p=0;p<2;p++){const i=KEYS[p].indexOf(e.code);if((i==0&&hold[p]==-1)||(i==2&&hold[p]==1))hold[p]=0}});
-function update(dt){ if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;$('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
+function update(dt){ if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;if(paused)return;
+ /* clock pause: no time runs off while a shot is in the air, being judged, celebrated or reset for kickoff */
+ const clkPaused=st=='shoot'&&(S.fly||S.res!=null);
+ if(!clkPaused)timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;$('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
  if(st=='play'){for(let p=0;p<2;p++)if(tk[p]>0){tk[p]-=dt;if(tk[p]<=0)unlock(p)}
   if(mode==1&&!done&&botT>0){botT-=dt;const pr=botD>0?cl(1-botT/botD,0,1):1;$('bb1').firstChild.style.width=(pr*100).toFixed(0)+'%';if(botT<=0){$('bb1').firstChild.style.width='100%';botAnswer()}}
   bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);
-  if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<=0)newQ()}
+  if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<=0){revealAnswer();}}
   if(timeLeft<=0)finish()}
  else if(st=='shoot'){const k=1-S.att;if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
@@ -287,7 +301,11 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
  ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText('⚽ '+nm[S.att]+'    🧤 '+nm[k],12,28)}
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
 function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}g.clearRect(0,0,CW,CH);if(st=='shoot')drawShoot(tm);else drawPlay();
- if(msgT>0){g.font='900 56px Tahoma';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#000a';g.strokeText(msg,CW/2,CH/2+10);g.fillStyle='#ffd84a';g.fillText(msg,CW/2,CH/2+10)}
+ if(msgT>0){const big=msg.length>11?40:54;g.textAlign='center';g.font='900 '+big+'px Tahoma';
+  const mw=g.measureText(msg).width+44,rx=CW/2-mw/2,ry=CH/2-big/2-10,rh=big+26,rr=14;
+  g.fillStyle='rgba(4,8,18,.78)';g.beginPath();g.moveTo(rx+rr,ry);g.arcTo(rx+mw,ry,rx+mw,ry+rh,rr);g.arcTo(rx+mw,ry+rh,rx,ry+rh,rr);g.arcTo(rx,ry+rh,rx,ry,rr);g.arcTo(rx,ry,rx+mw,ry,rr);g.fill();
+  g.strokeStyle=msgCol||'#ffd84a';g.lineWidth=3;g.stroke();
+  g.fillStyle=msgCol||'#ffd84a';g.fillText(msg,CW/2,CH/2+big/2-2)}
  if(capT>0&&cap){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,CH-30,CW,30);g.fillStyle='#fff';g.font='italic 17px Tahoma';g.textAlign='center';g.fillText('🎙 '+cap,CW/2,CH-9)}}
 let last=0;(function loop(ms){const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;update(dt);draw();requestAnimationFrame(loop)})(0);
 
@@ -634,3 +652,4 @@ addEventListener('keyup',e=>{
 window.__qz = () => ({st, online, me, poss, score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
+try{wireMatchButtons()}catch(e){}

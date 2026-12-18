@@ -10,6 +10,14 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 #hud{display:flex;justify-content:center;align-items:stretch;font-weight:700;padding:6px}#hud>*{padding:5px 14px;font-style:normal}
 .tm{font-size:clamp(14px,2.4vw,22px)}#sc{background:#111;font-size:clamp(20px,3vw,30px);min-width:80px;text-align:center}#tm{background:#ffd84a;color:#111;min-width:64px;text-align:center}
 #snd{border:0;background:#222;color:#fff;font-size:18px;cursor:pointer;border-radius:0 8px 8px 0}
+#pauseb{border:0;background:#222;color:#fff;font-size:18px;cursor:pointer;padding:0 10px;margin-right:2px;border-radius:8px 0 0 8px}
+#pauseov{position:fixed;inset:0;background:rgba(4,8,18,.72);display:none;align-items:center;justify-content:center;z-index:60}
+#pausebox{background:#101a2e;border:1px solid #2a3d5c;border-radius:16px;padding:18px 22px;text-align:center;color:#fff}
+#pausebox h2{margin:0 0 12px;color:#ffd84a}
+#pausebox .prow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#pausebox button{font:inherit;font-weight:700;font-size:16px;padding:10px 18px;border:0;border-radius:22px;background:#2f6df0;color:#fff;cursor:pointer}
+#pausebox button:nth-child(2){background:#ffd84a;color:#111}
+#pausebox button:nth-child(3){background:#ffffff26}
 #cv{display:block;margin:0 auto;height:min(40dvh,40vw);aspect-ratio:5/2;max-width:100%;border-radius:10px}
 html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
 @media (max-height:800px){html.rv2 #cv{height:min(42dvh,40vw,calc(100dvh - 388px))}}
@@ -68,7 +76,7 @@ body.online.onend #menu .row{display:none!important}
  body.online #h1 .nm,body.online.me1 #h0 .nm{font-size:12px}
 }
 </style></head><body>
-<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="snd" title="Commentary on/off">🔊</button></div>
+<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="pauseb" title="Pause">⏸</button><button id="snd" title="Commentary on/off">🔊</button></div>
 <canvas id="cv"></canvas>
 <div id="hv"><section class="h" id="h0"></section><section class="h" id="h1"></section></div>
 <div id="menu"><h1>⚽ Quiz Football</h1>
@@ -90,6 +98,7 @@ body.online.onend #menu .row{display:none!important}
 <button id="go">Start match</button></div>
 </div>
 <div id="conn"></div>
+<div id="pauseov"><div id="pausebox"><h2>Paused</h2><div class="prow"><button id="presb">Resume</button><button id="prest">Restart</button><button id="pexit">Exit</button></div></div></div>
 <script>
 /* Keep the browser's pull-to-refresh gesture from reloading the match on a downward swipe.
    CSS overscroll-behavior covers Chrome/Android and iOS 16+. Older iOS needs the touch guard below.
