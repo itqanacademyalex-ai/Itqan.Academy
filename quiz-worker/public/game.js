@@ -626,9 +626,13 @@ function applyState(s,ev){
       renderRound(s.round);
     } else {
       curOrder=s.round.order.slice();
-      curAnswered=!!s.round.answered[me];
+      cur.tries=(s.round.tries&&s.round.tries[me])||0;
+      cur.done=!!(s.round.done&&s.round.done[me]);
+      curAnswered=cur.done;
       if(s.round.locked[me]>0&&!cur.locked){cur.locked=1;$('h'+me).classList.add('lock')}
+      if(!(s.round.locked[me]>0)&&cur.locked){cur.locked=0;$('h'+me).classList.remove('lock')}
       if(s.round.correct!=null&&cur.ans==null){
+        cur.done=true;
         const di=s.round.order.indexOf(s.round.correct);
         cur.ans=s.round.o[di];
         for(let i=0;i<4;i++)if(opts[me][i]===cur.ans)$('b'+me+i).classList.add('ok');
@@ -706,7 +710,9 @@ function updStatusOnline(){
     let t='';
     if(st==='shoot')t=(S&&S.att===p)?L('🎯 Shooting…','🎯 بيسدد…'):L('🧤 In goal','🧤 في المرمى');
     else if(p!==me&&!peerOn)t=L('📴 Connection lost','📴 الاتصال ضاع');
-    else if(cur&&cur.locked&&p===me)t=L('✖ Not this one — next question','✖ مش دي — السؤال اللي بعده');
+    else if(cur&&cur.done&&p===me)t=cur.ans?L('✔ Correct — waiting for the other player','✔ صح — مستنيين اللاعب التاني'):L('✔ Done — waiting for the other player','✔ خلصت — مستنيين اللاعب التاني');
+    else if(cur&&cur.locked&&p===me)t=L('✖ Not this one — try again','✖ مش دي — جرّب تاني');
+    else if(cur&&cur.tries===1&&p===me)t=L('One attempt left','فاضل لك محاولة واحدة');
     else if(curAnswered&&p===me)t=L('✔ Answered','✔ جاوبت');
     else if(poss<0)t=L('⚽ Answer first to win the ball!','⚽ جاوب الأول تاخد الكورة!');
     else if(poss===p)t=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball — answer to pass!','⚽ الكورة معاك — جاوب تعمل باص!');
@@ -725,10 +731,11 @@ function updStatusOnline(){
 }
 
 function answerOnline(p,i){
-  if(p!==me||st!=='play'||!cur||curAnswered||(cur.locked))return;
+  if(p!==me||st!=='play'||!cur||(cur.locked)||cur.done)return;
+  if((cur.tries||0)>=2)return;
   if(!curOrder)return;
   const canon=curOrder[i];if(canon===undefined)return;
-  curAnswered=true;lastPick=i;
+  cur.tries=(cur.tries||0)+1;lastPick=i;
   net.send({t:'ans',i:canon,n:cur.n});
   $('st'+me).textContent='…';
 }
