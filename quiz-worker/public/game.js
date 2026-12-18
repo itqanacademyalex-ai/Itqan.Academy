@@ -350,7 +350,7 @@ function endMissHtml(){
   if(!ST||!ST.miss.length)return '<div class="endm">'+L('No missed questions.','مفيش أسئلة اتغلط فيها.')+'</div>';
   return ST.miss.slice(-40).map(function(m){
     const who=m.who===2?L('both','الاتنين'):esc(m.who===0?nm[0]:(mode==1&&!online?L('Computer','الكمبيوتر'):nm[1]));
-    return '<div class="endm">'+m.q+' — <b>'+esc(m.ans)+'</b> · <i>'+L('missed by','غلط فيها')+' '+who+'</i></div>';
+    return '<div class="endm">'+m.q+' — <b>'+fmt(esc(m.ans))+'</b> · <i>'+L('missed by','غلط فيها')+' '+who+'</i></div>';
   }).join('');
 }
 function showEnd(){
