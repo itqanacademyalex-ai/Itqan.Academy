@@ -88,7 +88,7 @@ for(let p=0;p<2;p++){$('h'+p).innerHTML=`<div class=nm id=nm${p}></div><div clas
 (function(){
  let d0=null;
  const toCv=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height}};
- const canAim=()=>st==='shoot'&&S&&!S.fly&&S.res==null&&(!online?(mode!=1||S.att===0):S.att===me);
+ const canAim=()=>st==='shoot'&&S&&!S.fly&&S.res==null&&(!online?true:S.att===me);   /* محليًا الكورة بتستنى اللاعب دايمًا */
  cv.addEventListener('pointerdown',function(e){
   if(!canAim()||!ballScr)return;
   const c=toCv(e);
@@ -324,7 +324,7 @@ function paintPoss(){if(possShown===poss)return;possShown=poss;
   const h0=$('n0'),h1=$('n1');
   if(h0)h0.textContent=(poss===0?'':'')+nm[0];
   if(h1)h1.textContent=(poss===1?'':'')+(mode==1&&!online?'':'')+nm[1]}catch(e){}}
-function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&done&&lwin==null)s=L('Time up — no answer shown','الوقت خلص — الإجابة مش بتظهر');else if(st!='shoot'&&done&&lwin!=null)s=(lwin===p)?L('Correct — ball won','صح — الكورة معاك'):L('Question closed','السؤال اتقفل');else if(st!='shoot'&&ldone[p])s=L('Out for this question','خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?(S.rocket?L('Save the rocket! Answer fast!','امنع الصاروخ! جاوب بسرعة!'):L('Drag the ball to shoot!','اسحب الكورة عشان تسدد!')):L('Answer to save the shot!','جاوب عشان تصدّ التسديدة!');else if(poss<0)s=L('Ball in the middle – answer first to win it!','الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('One more correct answer = SHOT!','إجابة صح كمان = تسديدة!'):L('You have the ball – answer to pass!','الكورة معاك – جاوب تعمل باص!');else s=L('Answer first to steal the ball!','جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
+function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&done&&lwin==null)s=L('Time up — no answer shown','الوقت خلص — الإجابة مش بتظهر');else if(st!='shoot'&&done&&lwin!=null)s=(lwin===p)?L('Correct — ball won','صح — الكورة معاك'):L('Question closed','السؤال اتقفل');else if(st!='shoot'&&ldone[p])s=L('Out for this question','خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=(S.att==p||(mode==1&&!S.fly&&p===0))?(S.rocket?L('Save the rocket! Answer fast!','امنع الصاروخ! جاوب بسرعة!'):L('Drag the ball to shoot!','اسحب الكورة عشان تسدد!')):L('Answer to save the shot!','جاوب عشان تصدّ التسديدة!');else if(poss<0)s=L('Ball in the middle – answer first to win it!','الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('One more correct answer = SHOT!','إجابة صح كمان = تسديدة!'):L('You have the ball – answer to pass!','الكورة معاك – جاوب تعمل باص!');else s=L('Answer first to steal the ball!','جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
  paintPoss();
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('Computer shoots in a moment…','الكمبيوتر هيسدد كمان لحظة…'):L('Computer is in goal','الكمبيوتر في المرمى');else if(done)s='';else if(botAns)s=L('Missed it – your chance!','فوّتها – دي فرصتك!');else if(botT>0)s=L('Thinking…','بيفكر…');else s='';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
@@ -441,9 +441,10 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
  /* اللي بيشوط واقف على الملعب بعيد عن المرمى، مش جوّاه: المسافة دي بتخلي التسديدة تسديدة */
  const TY={close:{dur:.62,bend:.05,arc:10,y0:278},long:{dur:1.15,bend:.30,arc:34,y0:312},free:{dur:1.05,bend:.32,arc:30,y0:312}}[S.type];
  S.tdur=TY.dur;S.bendK=TY.bend;S.arc=TY.arc;S.y0=TY.y0;
- msgT=1.7;msg=S.rocket?L('ROCKET!','صاروخ!'):S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
+ msgT=1.7;msg=S.rocket?L('ROCKET!','صاروخ!'):S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');hold=[0,0];
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display='none';   /* مفيش أسهم: الحارس بيجاوب سؤاله */$('q'+p).textContent=p==w?L('Scoring chance!','فرصة تسجيل!'):L('You are the keeper!','إنت الحارس!');unlock(p)}
- updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Answer to save it!','الكمبيوتر لوحده قدام المرمى! جاوب عشان تصدّ!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
+ if(mode==1&&w==1){$('q0').textContent=L('Drag the ball to shoot!','اسحب الكورة عشان تسدد!');$('sw0').style.display='flex'}
+ updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Take the shot, then save it.','الكمبيوتر لوحده قدام المرمى! شوط الكورة وبعدها اصدّها.'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0],foulQueue=[];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
@@ -613,9 +614,7 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
    /* الكورة بتستنى الطالب. لو استنى كتير في الفري كيك بنقوله اسحب */
    if(!S.hintSaid&&S.free&&S.wait<5&&mode!==1&&(S.att===0||S.att===1)&&!(mode==1&&S.att===1)){S.hintSaid=true;
     msg=L('Drag the ball to take the free kick','اسحب الكورة عشان تشوط الفري كيك');msgT=2.4;msgCol='#ffd84a'}}
-  /* الكمبيوتر لما يبقى هو اللي بيشوط (بعد فاول أو لما ياخد الكورة): بيشوط لوحده */
-  if(mode==1&&S.att===1&&!S.fly&&S.wait<=0){if(!S.saidBot){S.saidBot=true;speak(L('The computer takes the free kick.','الكمبيوتر بيشوط الضربة الحرة.'),1.2)}const side=Math.random()<.5?-1:1;
-   shotAt(cl(side*(.30+Math.random()*.12),-.45,.45),.9,1,.85)}
+  /* مفيش تسديدة أوتوماتيك خالص: الكورة بتستنى اللاعب في كل الأوضاع */
   else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;if(S.geo)finishShot(S.geo);else if(SV&&SV.res)finishShot(SV.res)}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
 function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c,tc,num,sw,arms,tm});return}g.save();g.translate(x,y);g.scale(s,s);
