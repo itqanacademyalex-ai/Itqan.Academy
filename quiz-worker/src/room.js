@@ -246,7 +246,8 @@ function applyWin(room, w, now, ev) {
   if (room.rocket === w) {
     room.bx = w ? .88 : .12;
     startShot(room, w, now, ev);
-    launchShot(room, Math.round((Math.random() * 2 - 1) * .10 * 100) / 100, .95, 1, 1, now, ev);
+    const side = Math.random() < .5 ? -1 : 1;
+    launchShot(room, Math.round(side * (.34 + Math.random() * .10) * 100) / 100, .93, 1, 1, now, ev);
     return;
   }
   if (room.poss === -1) { room.poss = w; ev.push({ e: 'got', seat: w }); }
