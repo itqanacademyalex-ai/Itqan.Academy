@@ -3792,7 +3792,17 @@ function recUp(meta,onSt){
  let hh='';const rH=async()=>{if(hh)return hh;let p='';try{p=tpGet(meta.c)}catch(e){}return hh=(meta.c&&p)?await hwH(meta.c,p):''};
  const api=async b=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);let r;try{r=await fetch(meta.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:meta.k,...b,c:meta.c||'',h:await rH()}),signal:ac.signal})}catch(e){throw new Error(ac.signal.aborted?'timeout':'net')}finally{clearTimeout(tm)}if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.e||'error');return j};
  const b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>{const r=String(f.result),i=r.indexOf(';base64,');res(i<0?'':r.slice(i+8))};f.onerror=()=>rej(f.error);f.readAsDataURL(bl)});
+ /* 🔁 الأجزاء بتفضل على الجهاز لحد ما الملف يخلص رفع فعلًا. لو جلسة الرفع ماتت (Drive بيرجّع 404 بعد ساعات)
+    بنفتح جلسة جديدة ونرفع من أول الملف بدل ما التسجيل يتلغي ويتضيع (ده اللي كان بيضيّع فيديوهات الحصص) */
+ const recQ=(m2,cs,off)=>{const q=[];let need=off||0;for(const x of cs){const sz=x.blob?x.blob.size:0;if(need>=sz&&sz>0){need-=sz;continue}
+  q.push(need>0?{idx:x.idx,blob:x.blob.slice(need,sz,m2.mime),last:x.last}:{idx:x.idx,blob:x.blob,last:x.last});need=0}return q};
+ const recDrop=async id=>{try{const a=await rtx('chunks','readwrite',s=>s.getAll());for(const x of (a||[]))if(x.id===id)rtx('chunks','readwrite',s=>s.delete(x.key)).catch(()=>{})}catch(e){}};
  U.save=sv;
+ /* جلسة رفع جديدة من أول الملف — الأجزاء اللي على الجهاز بترجع للطابور */
+ const resetSess=async()=>{meta.sid='';meta.off=0;meta.fid='';
+  const a=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
+  const cs=(a||[]).filter(x=>x.id===meta.id).sort((x,y)=>x.idx-y.idx);
+  if(cs.length)U.q=recQ(meta,cs,0);U.fails=0;U.err='';await sv()};
  U.add=c=>{U.q.push(c);rtx('chunks','readwrite',s=>s.put({key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,blob:c.blob,last:c.last})).catch(()=>{});U.pump()};
  U.pump=async()=>{if(U.busy||U.fin)return;
   /* 🎙 الحصة شغالة والمعلم معاه طلاب: رفع التسجيل بيستنى لحد ما الحصة تخلص.
@@ -3827,19 +3837,23 @@ function recUp(meta,onSt){
      if(sd&&sd.done)j={ok:1,done:1,id:sd.id||''};else if(r===st+sz&&!c.last)j={ok:1,done:0};
      /* Drive عنده جزء من القطعة دي (الصفحة اتقفلت أو اتعملها تحديث في نص الرفع): نكمّل من عند اللي وصل بالظبط */
      else if(r>st&&r<st+sz){c.blob=c.blob.slice(r-st,sz,meta.mime);meta.off=r;await sv();try{hEv('🔧 رفع «'+meta.name+'» اتظبط على اللي وصل Drive فعلًا')}catch(x){}continue}
-     else if(r>st+sz&&!c.last){meta.off=st+sz;U.q.shift();rtx('chunks','readwrite',s=>s.delete(meta.id+':'+c.idx)).catch(()=>{});continue}
+     else if(r>st+sz&&!c.last){meta.off=st+sz;U.q.shift();continue}
      else throw e}
     meta.off=st+sz;U.q.shift();U.fails=0;U.err='';U.ok=Date.now();
     /* جزء من قطعة (part): القطعة كاملة بتفضل محفوظة على الجهاز لحد ما آخر جزء منها يوصل */
-    if(!c.part)rtx('chunks','readwrite',s=>s.delete(meta.id+':'+c.idx)).catch(()=>{});
+    /* الأجزاء بتفضل محفوظة على الجهاز لحد ما الملف كله يخلص (كانت بتتمسح هنا فضاع التسجيل لما الجلسة تموت) */
     if(c.last||j.done){meta.fid=j.id||'';U.fin=1;break}
     if(!c.part){meta.n=c.idx+1;await sv()}onSt&&onSt();
     if(live){const w=sz/(window.RCAPV||RCAP)*1000-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}}
-   if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid});RDONE.length=Math.min(RDONE.length,3);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
+   if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid});RDONE.length=Math.min(RDONE.length,3);recDrop(meta.id);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
   }catch(e){U.err=String(e.message||e).slice(0,100);U.fails++;
-   /* جلسة الرفع ضاعت من السيرفر (رفع قديم قبل التحديث): مفيش طريقة نكمّل نفس الملف — نوقف بدل ما نعيد للأبد */
-   /* رفع قديم مش هيكمل أبدًا: جلسة Drive انتهت (بتعيش أسبوع) أو الأجزاء مش متطابقة مع اللي على Drive — بيتلغى بدل ما يفضل يعيد كل حصة ويستهلك النت */
-   if((/^session/.test(U.err)&&U.fails>=3)||(/^(chunk|drive) (400|404)/.test(U.err)&&U.fails>=4)){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{rtx('meta','readwrite',s=>s.delete(meta.id))}catch(x){}try{hEv('⚠️ رفع «'+meta.name+'» وقف نهائيًا (جلسة الرفع انتهت)')}catch(x){}U.busy=0;onSt&&onSt();return}
+   /* 🔴 جلسة الرفع ماتت (Drive بيرجّع 404/410 بعد ساعات، أو السكربت فقد الجلسة): زمان كان التسجيل بيتلغي ويتضيع نهائيًا.
+      دلوقتي بنفتح جلسة جديدة ونرفع تاني من أول الملف — الأجزاء كلها محفوظة على الجهاز، فالتسجيل مايتضيعش */
+   if((/^session/.test(U.err)||/^(chunk|drive) (400|404|410)/.test(U.err))&&!U.fin){
+    U.rs=(U.rs||0)+1;
+    if(U.rs<=10){try{await resetSess();hEv('🔁 رفع «'+meta.name+'» بدأ من الأول (جلسة الرفع القديمة انتهت) — التسجيل محفوظ على الجهاز')}catch(x){}
+     U.busy=0;onSt&&onSt();setTimeout(U.pump,1500+500*U.rs);return}
+    U.busy=0;onSt&&onSt();setTimeout(U.pump,120000);return}
    if(meta.u0&&!meta.fb&&meta.u!==meta.u0&&meta.off===0&&U.fails>=3&&!UPNET(U.err)&&!/^chunk 4/.test(U.err)){meta.fb=1;meta.u=meta.u0;meta.sid='';U.fails=0;try{hEv('↪️ رفع «'+meta.name+'» رجع لسكربت التسجيل القديم ('+U.err+')')}catch(x){}}if(U.fails==3)try{hEv('⚠️ رفع التسجيل على Drive بيتعطّل ('+U.err+') — بيحاول تاني لوحده')}catch(x){}U.busy=0;onSt&&onSt();setTimeout(U.pump,Math.min(30000,2000*U.fails));return}
   U.busy=0;onSt&&onSt();if(U.q.length&&!U.fin)U.pump()};
  return U}
@@ -3864,6 +3878,7 @@ function recEngine(src,mime,sink){
  ac&&ac.resume&&ac.resume().catch(()=>{});syncA();tick();rec.start(1000);
  return{stop:()=>new Promise(r=>{if(rec.state=='inactive')return r();fin.then(r);try{rec.stop()}catch(e){r()}})}}
 function recStart(o,src,u,k,onSt){
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  const mime=recMime(),meta={id:'r'+Date.now()+Math.random().toString(36).slice(2,6),u,k,name:o.name+(mime.indexOf('mp4')>-1?'.mp4':'.webm'),mime,sid:'',off:0,n:0,f:o.f||'',c:o.c||''};
  const U=recUp(meta,onSt);let buf=[],bs=0,idx=0;
  const eng=recEngine(src,mime,{
@@ -3877,7 +3892,7 @@ async function recRecover(onSt){try{
   const cs=(all||[]).filter(c=>c.id===m.id).sort((a,b)=>a.idx-b.idx);
   if(!cs.length||!cs[cs.length-1].last)cs.push({id:m.id,idx:cs.length?cs[cs.length-1].idx+1:m.n,blob:new Blob([]),last:1});
   if(cs.length==1&&!cs[0].blob.size&&!m.off){await rtx('meta','readwrite',s=>s.delete(m.id));continue}
-  const U=recUp(m,onSt);RUPS.push(U);cs.forEach(c=>U.q.push({idx:c.idx,blob:c.blob,last:c.last}));U.pump()}
+  const U=recUp(m,onSt);RUPS.push(U);U.q=recQ(m,cs,m.off||0);U.pump()}
  onSt&&onSt()}catch(e){}}
 /* ---- جانب المعلم (الهوست) ---- */
 function hubCamEl(){if(!camT){_hcT=null;return null}
@@ -4494,7 +4509,9 @@ async function endFlowT(forced){if(endBusy)return;endBusy=1;lastDel();try{liveOf
  await upP;try{if(sum&&RC)driveUp(new Blob(['\ufeff'+sum],{type:'text/plain;charset=utf-8'}),recBase()+'_الملخص.txt','text/plain')}catch(e){}
  try{await Promise.race([Promise.resolve(mailEnd(1,sum,why)),new Promise(r=>setTimeout(r,10000))])}catch(e){}
  /* مابنستناش الرفع: الأجزاء كلها بتتحفظ على الجهاز، والرفع بيكمل في الخلفية وهو على الرئيسية (أو أول ما الموقع يتفتح تاني) */
- try{await recP;$('#gt').textContent='💾 بنحفظ الملفات على الجهاز…';await new Promise(r=>setTimeout(r,1500))}catch(e){}
+ /* ⏳ بنسيب الصفحة مفتوحة لحد ما التسجيل يخلص رفع على Drive (دقيقتين بالكتير) بدل ما نسيب الرفع يتقطع —
+    وبعدها الأجزاء محفوظة على الجهاز والرفع بيكمّل لوحده أول ما الموقع يتفتح تاني */
+ try{await recP;$('#gt').textContent='💾 بنحفظ الملفات على Drive…';const _t0=Date.now();while(RUPS.length&&Date.now()-_t0<120000){const _u=RUPS[0]||{},_left=(_u.q||[]).reduce((a,c)=>a+(c.blob?c.blob.size:0),0),_tot=(_u.meta&&_u.meta.off||0)+_left;_u.pct=_tot?Math.min(99,Math.round((_u.meta.off||0)/_tot*100)):0;try{$('#gt').textContent='💾 بنحفظ على Drive… '+_u.pct+'%'}catch(x){}await new Promise(r=>setTimeout(r,2000))}}catch(e){}
  /* مسودة الواجب بتتعمل لوحدها على السيرفر أول ما السبورة تخلص رفع (ده طلب احتياطي) — المعلم بيراجعها من «📝 الواجبات» */
  try{const pin=tpGet(room),d=String(window.RF||'').split('/')[1];if(pin&&d&&regUrl()){const h=await hwH(room,pin);fetch(regUrl(),{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'hwgen',c:room,d,h})}).catch(()=>{})}}catch(e){}
  try{stream.getTracks().forEach(t=>t.stop());peer.destroy()}catch(e){}
