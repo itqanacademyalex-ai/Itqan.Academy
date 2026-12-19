@@ -3,7 +3,7 @@
    مفيش أي وصول للسبورة أو الصوت أو التسجيلات أو سجل الحصص أو الواجبات. */
 
 import {
-  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions,
+  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused,
   snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
 
@@ -227,13 +227,15 @@ export class QuizRoom {
     } else if (m.t === 'shot') {
       if (!this.room.shot || this.room.shot.att !== me) err = 'notyours';
       else err = launchShot(this.room, m.tx, m.ty, m.dur, m.pw, now, ev);
+    } else if (m.t === 'pause') {
+      err = setPaused(this.room, me, !!m.on, now, ev);
     } else if (m.t === 'keeper') {
       err = keeper(this.room, me, m.x, m.dir, now);
     } else if (m.t === 'leave') {
       leave(this.room, me, now); ev.push({ e: 'presence', seat: me, connected: false });
     } else err = 'unknown';
 
-    if (err && !['closed', 'late', 'once', 'locked', 'no', 'stale'].includes(err)) this.send(sock.ws, { t: 'err', e: err });
+    if (err && !['closed', 'late', 'once', 'locked', 'no', 'stale', 'noplay'].includes(err)) this.send(sock.ws, { t: 'err', e: err });
     tick(this.room, now, ev);
     this.broadcast(ev);
     await this.save(); this.schedule();
