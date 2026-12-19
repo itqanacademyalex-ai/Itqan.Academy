@@ -675,9 +675,9 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   g.restore();g.globalAlpha=1}
  g.strokeStyle='#fff';g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(gx-gw/2,gy+2);g.lineTo(gx-gw/2,gy-gh);g.lineTo(gx+gw/2,gy-gh);g.lineTo(gx+gw/2,gy+2);g.stroke();
  /* الكورة هزّت الشبكة: الشبكة بتموج، وفيه وميض عند نقطة الدخول */
- if(S.res==='goal'&&S.rt<.85&&!RM){const a=Math.max(0,1-S.rt/.85),amp=13*a*Math.sin(S.rt*34),fx2=gx+S.tx*gw,fy2=gy-S.ty*gh;
+ if(S.res==='goal'&&S.rt<1.05&&!RM){const a=Math.max(0,1-S.rt/1.05),amp=19*a*Math.sin(S.rt*30),fx2=gx+S.tx*gw,fy2=gy-S.ty*gh;
   g.save();g.beginPath();g.rect(gx-gw/2,gy-gh,gw,gh+2);g.clip();
-  g.strokeStyle='rgba(255,255,255,'+(.5*a+.15)+')';g.lineWidth=1.4;
+  g.strokeStyle='rgba(255,255,255,'+(.72*a+.2)+')';g.lineWidth=2;
   for(let i=0;i<=12;i++){const x=gx-gw/2+i*gw/12,d2=Math.abs(x-fx2)/gw;const off=amp*(1-Math.min(1,d2*1.6));
    g.beginPath();g.moveTo(x,gy-gh);g.lineTo(x+off,gy+2);g.stroke()}
   for(let j=0;j<=6;j++){const y=gy-gh+j*gh/6;g.beginPath();g.moveTo(gx-gw/2,y+amp*.55);g.lineTo(gx+gw/2,y+amp*.55);g.stroke()}
@@ -706,7 +706,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   else if(q=='over'){Y=tY-130*kk;r=8-3*kk}
   else{X=tX-Math.sign(S.tx||1)*80*kk;Y=tY+70*kk*kk}}
  else{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(450,345,14,5,0,0,7);g.fill()}
- ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.4&&Math.random()<.5)sparkBurst(tX,tY,3,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText(''+nm[S.att]+'    '+nm[k],12,28)}
+ ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.5&&Math.random()<.7)sparkBurst(tX,tY,4,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText(''+nm[S.att]+'    '+nm[k],12,28)}
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
 function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}
  const cdt=Math.min(.05,Math.max(0,tm-(window.__camT||tm)));window.__camT=tm;
