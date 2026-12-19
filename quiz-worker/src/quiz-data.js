@@ -10,6 +10,9 @@ const pick=a=>a[Math.random()*a.length|0];
 const nO=(a,ex)=>{const s=new Set([a]);for(const v of shf([a+1,a-1,a+2,a-2,a+10,a-10].concat(ex||[]))){if(s.size>=4)break;if(v>=0&&v!=a)s.add(v)}let d=3;while(s.size<4)s.add(a+d++);return[...s].map(String)};
 const N=(q,a,ex)=>({q,ans:String(a),o:nO(a,ex)});
 const F=(n,d)=>`<bdi dir=ltr>${n}/${d}</bdi>`;
+/* ===== إعدادات مشتركة بين الصفحة والخادم ===== */
+/* مدة السؤال: دقيقة واحدة بالظبط، في اللعب المحلي والأونلاين. الرقم ده هو المصدر الوحيد. */
+export const ROUND_SECONDS = 60;
 
 export const BANKS={
 "prep1":{label:"Prep 1 revision",items:[
@@ -1529,10 +1532,18 @@ export function genTopic(t){
  let a=R(2,12),b=R(2,12);while(a==b)b=R(2,12);const l=a*b/gcd(a,b);return N(`LCM of ${a} and ${b} = ?`,l,[gcd(a,b),a*b,a+b,l+a])}
 
 /* توزيع البنك على مستوى صعوبة: 1 سهل / 2 خطوة / 3 خطوتين (نفس ترتيب اللعبة) */
+/* أسئلة أقصر وأسهل: المسائل الكلامية الطويلة والخطوتين مش بتلعب خلاص */
+const STEM_MAX=58;
+const isWordy=z=>{const q=String(z.q||'').replace(/<[^>]*>/g,'').trim();return q.length>STEM_MAX||(q.indexOf('. ')>0&&q.length>44)};
+export function playable(id){
+ const out=[];
+ const items=(BANKS[id]&&BANKS[id].items)||[];
+ for(let i=0;i<items.length;i++){const z=items[i];if((z.d||1)<=2&&!isWordy(z))out.push({z:z,i:i})}
+ return out}
 export function bankDeck(id){
- const by={1:[],2:[],3:[]};for(const z of BANKS[id].items)(by[z.d]||by[1]).push(z);
+ const by={1:[],2:[],3:[]};for(const r of playable(id))(by[r.z.d||1]||by[1]).push(r.z);
  for(const k in by)by[k]=shf(by[k]);
- const out=[],ramp=[1,1,1,1,1,1,2,1,1,2,2,2,2,3,2,2,2,3,3,3,2,3,3,3];
+ const out=[],ramp=[1,1,1,1,1,1,1,2,1,1,1,2,1,1,2,1,1,2,1,2];
  for(const t of ramp)if(by[t]&&by[t].length)out.push(by[t].pop());
  while(by[1].length||by[2].length||by[3].length){
   const tot=by[1].length+by[2].length+by[3].length;let t;
@@ -1550,12 +1561,12 @@ export const TOPIC_LABEL=t=>BANKS[t]?BANKS[t].label:({mix:'Mixed',mul:'Multiplic
 /* اختيار سؤال للغرفة الأونلاين: صعوبة متزايدة، ومفيش تكرار داخل نفس المباراة */
 export function pickQuestion(topic, used){
  if(!BANKS[topic])return genTopic(topic);
- const items=BANKS[topic].items, n=used.length;
- const want=n<3?1:n<6?(Math.random()<.65?2:1):(Math.random()<.5?2:3);
- const free=[];for(let i=0;i<items.length;i++)if(used.indexOf(i)<0)free.push(i);
+ const free=playable(topic).filter(r=>used.indexOf(r.i)<0);
  if(!free.length)return null;
- let pool=free.filter(i=>(items[i].d||1)===want);
+ const n=used.length;
+ const want=n<5?1:(Math.random()<.7?1:2);
+ let pool=free.filter(r=>(r.z.d||1)===want);
  if(!pool.length)pool=free;
- const idx=pool[Math.random()*pool.length|0], it=items[idx];
- return {q:it.q, ans:String(it.ans), o:it.o.slice(), d:it.d||1, idx};
+ const ch=pool[Math.random()*pool.length|0], it=ch.z;
+ return {q:it.q, ans:String(it.ans), o:it.o.slice(), d:it.d||1, idx:ch.i};
 }
