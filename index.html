@@ -401,6 +401,7 @@ body.stj #hws input[type=radio]{accent-color:var(--cl-pu);width:20px!important;h
 </style>
 </head>
 <body data-role="">
+<script>/* 🚩 مفتاح التجربة: ?fx=1 — كود الصوت الجديد بيشتغل بس لما المفتاح ده موجود، ومحدش بيوصله. */window.FX=(function(){try{return new URLSearchParams(location.search).get("fx")==="1"}catch(e){return false}})();</script>
 <div id="splash"><img src="icons/icon-512.png" alt="Itqan Academy"><b>Itqan Academy</b></div>
 <script>/* شاشة البداية: اللوجو بيظهر بالتدريج (fade in) أول ما التطبيق يتفتح من الأيقونة — مرة واحدة لكل فتحة */
 (function(){var s=document.getElementById('splash'),app=window.itqanApp||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,seen=0;
@@ -636,7 +637,9 @@ function mbarHow(n){
 function mbarUpd(){let b=document.getElementById('mbar');
  const tk=role=='t'?micT:micS,live=!!(tk&&tk.readyState=='live'&&!tk.muted);
  /* خلاط صوت المعلم متوقف (الآيفون) = الطلاب مش سامعين حتى لو المايك شغّال */
- const sus=role=='t'&&$('#join').hidden&&!final&&typeof MX!='undefined'&&MX.ac&&MX.ac.state!='running'&&MX.ac.state!='closed';
+ /* في وضع الصوت المباشر (DAMODE) مايك المعلم بيتبعت للطلاب على طول، فمحرّك الصوت الواقف مابيمنعهمش من السماع —
+     البانر «الطلاب مش سامعينك» كان بيقول حاجة غلط ويخلّي المعلم مايثقش في أي رسالة تانية. الحالة الحقيقية بقت من ADG. */
+ const sus=(!window.FX||!window.DAMODE)&&role=='t'&&$('#join').hidden&&!final&&typeof MX!='undefined'&&MX.ac&&MX.ac.state!='running'&&MX.ac.state!='closed';
  if(sus&&!window._susOn){window._susOn=1;try{if(window.DAMODE)hEv('🔇 محرّك الصوت عند المعلم وقف — الطلاب سامعين المعلم عادي، بس التسجيل وصوت الشاشة وقفوا لحد ما يلمس الشاشة');else{H.t.sus++;hEv('🔇 محرّك صوت المعلم اتوقف — الطلاب ماكانوش سامعين لحد ما لمس الشاشة')}}catch(e){}}else if(!sus)window._susOn=0;
  const inC=!final&&(role=='t'?$('#join').hidden:role=='s'&&admitted&&canTalk);
  const zero=inC&&live&&tk.enabled&&(window.MZ||0)>=5&&!(window.MICGATE&&window.MZR==='zero');
@@ -662,6 +665,10 @@ async function micHeal(){const t=role=='t'?micT:micS;if(!t||t.readyState!='live'
  const n=role=='t'?micT:micS;
  if(n&&n.muted){if(++mhN>=2){window.MERR='ended';mbarUpd()}}else if(n){mhN=0;sys('🎤 الميكروفون كان متوقف من الجهاز — اتشغّل تاني');try{role=='t'?(H.t.heal++,hEv('🎤 مايك المعلم كان مكتوم من الجهاز — اتفتح تاني')):dg('heal')}catch(e){}}}
 setInterval(micHeal,3000);
+/* 🎧 وصل/فصل سماعة أو تبديل المايك الافتراضي: التراك القديم بيفضل «شغّال» وهو مش بيلقط، فالصوت يقطع 4-12 ثانية لحد ما كاشف الصفر يشتغل.
+   بنعيد تشغيل المايك فورًا أول ما الأجهزة تتغير. */
+if(window.FX)try{navigator.mediaDevices&&navigator.mediaDevices.addEventListener('devicechange',()=>{try{window.ADG&&ADG.put('devchg','')}catch(e){}
+ setTimeout(()=>{try{micHeal()}catch(e){}setTimeout(()=>{try{audioReset()}catch(e){}},1200)},800)})}catch(e){}
 /* ===== بعد مكالمة تليفون (أو Siri / تطبيق تاني خد الصوت): الآيفون بيغيّر إعدادات الصوت أثناء المكالمة،
    ولما نرجع المايك بيفضل مكتوم أو صوته مشوّه (بيتقري بسرعة غلط). الحل: نعيد تشغيل المايك ومحرّك الصوت من الأول لوحدنا ===== */
 async function audioReset(){if(role!='t'&&role!='s')return;window.auInt=0;
@@ -1355,6 +1362,10 @@ setInterval(()=>{try{if(role=='t'&&LOG.start&&!endDone)tabAnn()}catch(e){}},3000
 async function tabOthers(){try{liveBC&&liveBC.postMessage({q:1})}catch(e){}await new Promise(r=>setTimeout(r,700));const n=Date.now();return Object.values(LIVET).filter(x=>n-x.ts<8000)}
 function join(r){
  if(!LK||LK.r!==r)return alert('افتح الرابط الذي أرسلته لك السكرتارية');
+ /* 🔊 لازم الصوت يتفتح جوه اللمسة نفسها: المعلم أول دخول بيروح لـ tabOthers().then(...) فالكود اللي تحت بيشتغل بعد await
+    والآيفون بيفضل قافل الصوت لحد ما يلمس الشاشة. بنفتح عنصر الصوت هنا فورًا، وبنملأ مشغّلات الاحتياط كمان. */
+ if(window.FX){try{A.src=SIL;A.play().catch(()=>{})}catch(e){}
+ try{auPool()}catch(e){}}
  if(r=='t'&&!join._ok){join._ok=1;tabOthers().then(O=>{if(O.length){const same=O.some(x=>x.room===LK.room);
    if(!confirm(same?'⚠️ الحصة دي مفتوحة أصلًا في تاب تاني على نفس الجهاز.\nلو فتحتها هنا كمان التابين هيتخانقوا والطلاب ممكن يقعوا.\n\nارجع للتاب التاني بدل كده — ولو عايز تفتحها هنا اقفل التاني الأول.\n\nOK = افتحها هنا برضه':'⚠️ عندك حصة تانية مفتوحة في تاب تاني على نفس الجهاز.\nالمايك بيشتغل في تاب واحد بس — لو فتحت دي، الطلاب في الحصة التانية مش هيسمعوك.\n\nالأفضل: حصة واحدة على كل جهاز.\n\nOK = افتح الحصة دي برضه')){join._ok=0;try{$('#gate').hidden=true;$('#join').hidden=false}catch(e){}return}}
    join(r);setTimeout(()=>{join._ok=0},1000)});return}
@@ -1514,7 +1525,8 @@ async function startTPeer(){
    c.on('stream',s=>{const o=conns[c.peer];if(!o||!o.adm||!o.cp){c.close();return}o.sc=c;if(!boxes['s:'+c.peer])sys('📷 '+o.name+' فتح الكاميرا');showCam('s:'+c.peer,s,o.name)});
    c.on('close',()=>hideCam('s:'+c.peer));return}
   {const o=conns[c.peer];if(o)o.mc=c}
-  c.on('stream',s=>{const o=conns[c.peer];if(!o||!o.adm||!o.can)return;/* صوت مكالمة قديمة وصل متأخر بعد ما واحدة أحدث بقت شغالة: مانسيبش الميت يغلب الحيّ */if(o.mc&&o.mc!==c&&o.mc.open!==false)return;o.mc=c;attachMic(o,s)});
+  c.on('stream',s=>{const o=conns[c.peer];if(!o||(!window.FX&&(!o.adm||!o.can)))return;/* كان بيرجع هنا لو الطالب لسه ماتقبلش أو مكتوم — والتراك كان بيتسحب من Cloudflare
+   والبايتات بتيجي والبرنامج شايف كل حاجة تمام، بس مفيش عنصر صوت متوصل، فالمعلم مش سامع حاجة. صوت الطالب بيتوصل دايمًا، والكتم بيتحكم فيه من ناحية الطالب. *//* صوت مكالمة قديمة وصل متأخر بعد ما واحدة أحدث بقت شغالة: مانسيبش الميت يغلب الحيّ */if(o.mc&&o.mc!==c&&o.mc.open!==false)return;o.mc=c;attachMic(o,s)});
   c.on('close',()=>{const o=conns[c.peer];if(o&&(o.mc===c||!o.mc))dropMic(o)});
  });
 }
@@ -1649,7 +1661,7 @@ function dg(k,v){try{if(role=='s'&&conn&&conn.open)conn.send({t:'dg',k,v})}catch
 function micResend(){/* إصلاح: الطالب بيرد على طلب المعلم حتى لو التراك اتقفل أو مات —بس بشرط إنه هو نفسه فاتح المايك، عشان ما نفتحش مايك حد قافله بنفسه */if(role!='s'||!admitted||!canTalk||!window.micUser)return;if(!micS||micS.readyState!='live'){prepMic(0).then(ok=>{if(!ok||!window.micUser||!canTalk)return;if(micS&&micS.readyState=='live'){micS.enabled=true;sendMic()}});return}micS.enabled=true;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}sendMic()}
 setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
  for(const o of Object.values(conns)){if(!o.adm||!o.can||!o.mic||!o.c||!o.c.open){o.mb=0;continue}
-  const pc=o.mc&&o.mc.peerConnection,q=pcSt(o.mc);let bad=!pc||q=='failed'||q=='closed';
+  const pc=o.mc&&o.mc.peerConnection,q=pcSt(o.mc);let bad=!pc||q=='failed'||q=='closed'||(window.FX&&o.mc&&!o.au);
   if(!bad)try{let b=-1;(await pc.getStats()).forEach(r=>{if(r.type=='inbound-rtp'&&(r.kind||r.mediaType)=='audio')b=r.bytesReceived});if(b>=0&&b===o.mbl)bad=1;o.mbl=b}catch(e){}
   o.mb=bad?(o.mb||0)+1:0;{const au=o.mb>=2?0:1;if(o.auS!==au){o.auS=au;try{render()}catch(e){}}}
   if(!bad&&o.mrN&&Date.now()-(o.mrT||0)>60000)o.mrN=0;
@@ -4994,6 +5006,145 @@ body.nos #app{grid-template-columns:1fr}body.nos #side{display:none}#sdu{color:#
  if(document.body)go();else addEventListener('DOMContentLoaded',go);
  window.icScan=scan;
 })();
+</script>
+<script>
+/* ===== 🩺 سجل تشخيص الصوت (ADG) =====
+   سجل صغير (آخر ~240 حدث) بيتحفظ على الجهاز نفسه، وبيتبعت للمهندس بضغطة أو مع تقرير نهاية الحصة.
+   بيسجّل: مسار الاتصال الفعلي (مباشر ولا عبر TURN)، بايتات الصوت الواصلة كل 5 ثواني لكل طرف،
+   كل مرة المتصفح يرفض تشغيل الصوت، وكل مرة تراك صوت يقطع أو يتكتم، وكل تغيّر في حالة الاتصال.
+   مابيسجّلش أسماء طلاب ولا روابط ولا محتوى الدرس. */
+(function () {
+  if (window.ADG) return;
+  if (!window.FX) { window.ADG = { put: function () { }, reg: function () { }, sample: function () { }, text: function () { return ''; }, flow: -1, clear: function () { }, copy: function () { return ''; } }; return; }
+  const K = 'itqan_adg_v1', MAX = 240, CAP = 48 * 1024;
+  let buf = [];
+  try { const s = localStorage.getItem(K); if (s) buf = JSON.parse(s) || []; } catch (e) { buf = []; }
+  if (!Array.isArray(buf)) buf = [];
+  const save = () => { try { let s = JSON.stringify(buf), n = 0; while (s.length > CAP && buf.length > 30 && n++ < 80) { buf.splice(0, 10); s = JSON.stringify(buf); } localStorage.setItem(K, s); } catch (e) { } };
+  const put = (t, d) => { buf.push([Date.now(), t, d === undefined ? '' : d]); if (buf.length > MAX) buf.splice(0, buf.length - MAX); save(); };
+  const pcs = new Map(), prev = new Map(), last = {};
+  function reg(pc, name) {
+    if (!pc || pcs.has(name)) return;
+    pcs.set(name, pc); put('pc', name);
+    const f = () => put('ice', name + ' ' + pc.iceConnectionState + '/' + pc.connectionState);
+    try { pc.addEventListener('iceconnectionstatechange', f); pc.addEventListener('connectionstatechange', f); } catch (e) { }
+  }
+  async function sample(name, pc) {
+    let S; try { S = await pc.getStats(); } catch (e) { return; }
+    let pair = null, ib = 0, ob = 0, lost = 0, recv = 0, rtt = 0, fl = null, jit = 0;
+    S.forEach(r => {
+      if (r.type == 'transport' && r.selectedCandidatePairId) pair = S.get(r.selectedCandidatePairId);
+      if (r.type == 'candidate-pair' && r.nominated && r.state == 'succeeded' && !pair) pair = r;
+      if (r.type == 'inbound-rtp' && (r.kind || r.mediaType) == 'audio') { ib += r.bytesReceived || 0; lost += r.packetsLost || 0; recv += r.packetsReceived || 0; jit = r.jitter || 0; }
+      if (r.type == 'outbound-rtp' && (r.kind || r.mediaType) == 'audio') ob += r.bytesSent || 0;
+      if (r.type == 'remote-inbound-rtp' && (r.kind || r.mediaType) == 'audio') { if (typeof r.fractionLost == 'number') fl = r.fractionLost; if (r.roundTripTime) rtt = r.roundTripTime; }
+    });
+    let path = '?';
+    if (pair) {
+      const lc = S.get(pair.localCandidateId), rc = S.get(pair.remoteCandidateId);
+      const relay = (lc && lc.candidateType == 'relay') || (rc && rc.candidateType == 'relay');
+      path = (relay ? 'relay:' : '') + (lc ? lc.candidateType : '?') + '>' + (rc ? rc.candidateType : '?') + (lc && lc.relayProtocol ? '/' + lc.relayProtocol : '');
+      if (pair.currentRoundTripTime) rtt = pair.currentRoundTripTime;
+    }
+    const p = prev.get(name) || {}, t = Date.now(), dt = (t - (p.t || t)) / 1000;
+    const inK = (dt > 0 && p.ib != null) ? Math.round((ib - p.ib) * 8 / dt / 1000) : null;
+    const outK = (dt > 0 && p.ob != null) ? Math.round((ob - p.ob) * 8 / dt / 1000) : null;
+    prev.set(name, { t: t, ib: ib, ob: ob });
+    put('q', [name, path, 'in=' + inK, 'out=' + outK, 'lost=' + lost, 'fl=' + (fl === null ? '' : Math.round(fl * 100)), 'rtt=' + (rtt ? Math.round(rtt * 1000) : ''), 'jit=' + Math.round(jit * 1000)].join(' '));
+    last[name] = { t: t, inK: inK, outK: outK, path: path };
+    flow();
+    return last[name];
+  }
+  function sync() {
+    try {
+      if (typeof peer !== 'undefined' && peer && peer._sfu && peer._sfu.pc) reg(peer._sfu.pc, 'sfu');
+      if (typeof conns !== 'undefined' && conns) Object.keys(conns).forEach(k => {
+        const o = conns[k]; if (!o) return;
+        if (o.call && o.call.peerConnection) reg(o.call.peerConnection, 'out:' + String(k).slice(-4));
+        if (o.mc && o.mc.peerConnection) reg(o.mc.peerConnection, 'mic:' + String(k).slice(-4));
+      });
+      if (typeof myCall !== 'undefined' && myCall && myCall.peerConnection) reg(myCall.peerConnection, 'my');
+      if (typeof tCall !== 'undefined' && tCall && tCall.peerConnection) reg(tCall.peerConnection, 't');
+    } catch (e) { }
+  }
+  function tick() {
+    sync();
+    pcs.forEach((pc, n) => {
+      if (pc.signalingState == 'closed' || pc.connectionState == 'closed') { pcs.delete(n); put('pcclose', n); return; }
+      sample(n, pc);
+    });
+    flow();
+  }
+  /* «الصوت واصل فعلًا» = بايتات صوت جديدة وصلت في آخر 15 ثانية، مش إن الاتصال «متوصل» */
+  function flow() {
+    const now = Date.now(); let ok = 0, tot = 0;
+    Object.keys(last).forEach(n => { const x = last[n]; if (!x || now - x.t > 15000) return; tot++; if (x.inK > 0) ok++; });
+    window.ADG.flow = tot ? ok : -1;
+    try {
+      const b = document.getElementById('vb');
+      if (b) {
+        b.title = tot ? ('صوت واصل من ' + ok + ' من ' + tot + ' اتصال') : 'بيانات الصوت';
+        b.style.borderColor = tot ? (ok ? '#22c55e' : '#e0674f') : '';
+        b.dataset.af = tot ? (ok ? '1' : '0') : '';
+      }
+    } catch (e) { }
+  }
+  const blocked = new Set();
+  const _play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    const el = this;
+    return _play.apply(el, arguments).then(v => { blocked.delete(el); return v; }).catch(err => {
+      put('playblocked', (el.id || el.tagName || '?') + ' ' + ((err && err.name) || ''));
+      if (err && /NotAllowed|Abort|NotSupported/i.test(err.name || '')) {
+        blocked.add(el);
+        try { const u = document.getElementById('unm'); if (u && (role == 's' || role == 't')) u.hidden = false; } catch (e) { }
+      }
+      throw err;
+    });
+  };
+  /* أي لمسة بعد المنع = إعادة محاولة لكل صوت ممنوع (المتصفح بيسمح بيها جوه اللمسة) */
+  function retry() {
+    if (!blocked.size) return;
+    let n = 0;
+    blocked.forEach(el => { _play.apply(el).then(() => { blocked.delete(el); n++; }).catch(() => { }); });
+    if (n) put('playok', n);
+  }
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev => addEventListener(ev, retry, { passive: true, capture: true }));
+  function text() {
+    const L = ['===== سجل تشخيص الصوت ====='];
+    let r0 = '?', rm = '';
+    try { r0 = role; rm = room; } catch (e) { }
+    L.push('الدور: ' + r0 + ' • الغرفة: ' + rm + ' • نسخة: ' + (typeof VER != 'undefined' ? VER : '') + ' • المسار: ' + (window.HUBMODE ? 'خادم إتقان' : 'قديم') + ' • الجهاز: ' + String(navigator.userAgent || '').slice(0, 90));
+    L.push('الصوت واصل: ' + (window.ADG.flow > 0 ? 'أيوه (' + window.ADG.flow + ')' : window.ADG.flow === 0 ? 'لأ' : 'لسه مفيش قياس'));
+    const f = ts => new Date(ts).toTimeString().slice(0, 8);
+    buf.slice(-160).forEach(e => L.push(f(e[0]) + '  ' + e[1] + '  ' + e[2]));
+    return L.join('\n');
+  }
+  window.ADG = {
+    put: put, reg: reg, sample: sample, text: text, flow: -1,
+    clear: () => { buf = []; save(); },
+    copy: () => {
+      const s = text();
+      try { navigator.clipboard.writeText(s).then(() => { try { toast('📋', 'اتنسخ سجل التشخيص — ابعته للمهندس'); } catch (e) { } }, () => { }); } catch (e) { }
+      return s;
+    }
+  };
+  setInterval(tick, 5000);
+  /* ضغطة طويلة على شارة الصوت = نسخ السجل */
+  try {
+    const b = document.getElementById('vb'); let hold = 0;
+    if (b) { b.addEventListener('pointerdown', () => { hold = Date.now(); }); b.addEventListener('pointerup', () => { if (Date.now() - hold > 1200) window.ADG.copy(); }); }
+  } catch (e) { }
+
+  /* بعد ما جلسة Cloudflare تتعاد (heal) التراكات اللي مش جوه مكالمة — صوت الشاشة ومايك الاستراحة — بتضيع في صمت.
+     بنرفعها تاني أول ما الجلسة الجديدة تجهز. */
+  (function () {
+    const h = () => { try { if (typeof peer == 'undefined' || !peer || peer.onheal) return; peer.onheal = function () { if (!window.FX) return; try { daFx && daFx(); } catch (e) { } try { if (typeof LG != 'undefined' && LG.on) lgMe(1); } catch (e) { } ADG.put('heal', 'republish'); }; } catch (e) { } };
+    setInterval(h, 3000); h();
+  })();
+  put('boot', (typeof VER != 'undefined' ? VER : ''));
+})();
+
 </script>
 </body>
 </html>
