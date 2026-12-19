@@ -205,7 +205,7 @@
            بدل ما نستنى دورة «الصوت وقف» (زمان كان الصوت بيرجع بعد ~12 ثانية) */
         for (const c of outs) { c._names = null; for (let k = 0; k < 4; k++) { try { await c._publish(true); break; } catch (e) { log('heal pub', e); await new Promise(r => setTimeout(r, 500 + 500 * k)); } } }
         for (const c of ins) { c._mids = []; for (let k = 0; k < 5; k++) { try { await c._pull(); if (c._ok) break; } catch (e) { log('heal pull', e); } if (k < 4) await new Promise(r => setTimeout(r, 500 + 500 * k)); } }
-      })().finally(() => { this.healing = 0; });
+      })().finally(() => { this.healing = 0; try { window.FX && this.hp.onheal && this.hp.onheal(); } catch (e) { } });
     }
     close() { this.reset(); }
   }
