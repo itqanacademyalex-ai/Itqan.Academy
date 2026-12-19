@@ -431,7 +431,7 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
  S.tdur=TY.dur;S.bendK=TY.bend;S.arc=TY.arc;S.y0=TY.y0;
  msgT=1.7;msg=S.rocket?L('ROCKET!','صاروخ!'):S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display='none';   /* مفيش أسهم: الحارس بيجاوب سؤاله */$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
- updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Move your keeper!','الكمبيوتر لوحده قدام المرمى! حرّك الحارس!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
+ updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Answer to save it!','الكمبيوتر لوحده قدام المرمى! جاوب عشان تصدّ!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
