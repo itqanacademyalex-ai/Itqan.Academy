@@ -302,7 +302,7 @@ function upSweep() {
   Object.keys(all).filter(k => /^upt_/.test(k)).forEach(k => {
     const s = k.slice(4), t = +all[k] || 0, loc = all['up_' + s], c = all['upc_' + s] || '';
     if (!loc) { P.deleteProperty(k); return; }
-    if (now - t < 45 * 60000) return;
+    if (now - t < 6 * 3600000) return;
     if (c && now - (+all['lv_' + c] || 0) < 180000) return;
     try {
       const st = UrlFetchApp.fetch(loc, { method: 'put', payload: '', headers: { 'Content-Range': 'bytes */*' }, muteHttpExceptions: true }), code = st.getResponseCode();
@@ -322,7 +322,7 @@ function upDone_(s, id) {
   C.remove('up_' + s); P.deleteProperty('up_' + s); P.deleteProperty('upc_' + s); C.remove('upc_' + s);
   if (id) { try { const fl = DriveApp.getFileById(id), mt = fl.getMimeType(), nm = fl.getName(); if (/^video\//.test(mt) || (/السبورة/.test(nm) && /pdf/.test(mt))) fl.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (x) {} }
   /* نفس الحصة اتفتحت تاني ورفعت سبورة جديدة (فيها كل الصفحات): النسخة القديمة بنفس الاسم تتشال، فيفضل ملف سبورة واحد */
-  if (id) { try { const fl = DriveApp.getFileById(id), nm = fl.getName(); if (/(السبورة|مصدر-الواجب)\.pdf$/.test(nm)) { const ps = fl.getParents(); if (ps.hasNext()) { const it = ps.next().getFilesByName(nm); while (it.hasNext()) { const x = it.next(); if (x.getId() !== id && !x.isTrashed()) x.setTrashed(true); } } } } catch (x) {} }
+  if (id) { try { const fl = DriveApp.getFileById(id), nm = fl.getName(); if (/(السبورة|مصدر-الواجب)\.pdf$|\.webm$/.test(nm)) { const ps = fl.getParents(); if (ps.hasNext()) { const it = ps.next().getFilesByName(nm); while (it.hasNext()) { const x = it.next(); if (x.getId() !== id && !x.isTrashed()) x.setTrashed(true); } } } } catch (x) {} }
   if (rc) C.remove('lb2_' + rc);
   if (rc && id) hwAuto_(rc, id);
 }
