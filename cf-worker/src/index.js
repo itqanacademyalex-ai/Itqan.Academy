@@ -9,6 +9,13 @@ const SFU = 'https://rtc.live.cloudflare.com/v1/apps/';
 /* سجل جوجل (نفس الرابط اللي في الموقع) — للنسخة السريعة من «حصصي» */
 const REG = 'https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
 const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
+/* نسخة «حصصي» بتتخدم من الكاش طول ما هي أقدم من كده؛ الكتابة من اللوحة بتمسحها فوراً، فالرقم ده بس شبكة أمان
+   لتعديلات الشيت اللي مش عدّية على اللوحة. كل ما يبقى أكبر، سجل جوجل بيتضرب أقل. */
+const TL_STALE = 60000;
+/* مفتاح طلب مسح النسخة (موجود في الصفحة زي أي ثابت تاني) — بيمنع أي حد يمسح الكاش من بره */
+const TLP_KEY = 'itqan-tlp-9f4c7b';
+/* توحيد كتابة اسم المعلم (نفس اللي في الصفحة والسجل): أ/ا، ى/ي، ة/ه، المسافات، «أ/» */
+const nn = s => String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^\s*(ا|م|د|الاستاذ|الاستاذه|استاذ|استاذه|مس|مستر|Mr|Ms|Mrs|Miss)(\s*[\/.]\s*|\s+)/i, '').replace(/[\/.]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let TURN_C = null, LASTE = '';
 const GRACE = 12000;
 /* 📊 عدّاد استهلاك Cloudflare (الصوت والصورة اللي الأجهزة استقبلتها) — لو قرّب من الحد المجاني (1000 جيجا في الشهر) الحصص بترجع للطريقة القديمة لوحدها */
@@ -28,7 +35,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (url.pathname === '/health' || url.pathname === '/usage') {
       let gb = 0; try { const r = await env.HUB.get(env.HUB.idFromName('hub')).fetch('https://hub/usage'); gb = (await r.json()).gb || 0; } catch (e) {}
-      return json({ ok: true, sfu: !!(env.CF_SFU_APP_ID && env.CF_SFU_TOKEN), turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_KEY_TOKEN), rb: 1, tl: 1, v: 5, month: month(), gb: Math.round(gb * 100) / 100, capGb: CAP_GB, cap: gb >= CAP_GB }, 200, origin);
+      return json({ ok: true, sfu: !!(env.CF_SFU_APP_ID && env.CF_SFU_TOKEN), turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_KEY_TOKEN), rb: 1, tl: 1, v: 6, month: month(), gb: Math.round(gb * 100) / 100, capGb: CAP_GB, cap: gb >= CAP_GB }, 200, origin);
     }
 
     if (url.pathname === '/ws') {
@@ -87,7 +94,7 @@ export default {
           if (!r.ok) { const s1 = r.status; r = await hop(await fetch(REG + '?' + new URLSearchParams(Q), { signal: ac.signal, redirect: 'manual', headers: H })); if (!r.ok) LASTE = 'post ' + s1 + ' get ' + r.status; }
           const tx = await r.text(); let j = null; try { j = JSON.parse(tx); } catch (e) { LASTE = 'http ' + r.status + ' ' + tx.slice(0, 120); return null; }
           if (!good(j)) { LASTE = 'reg ' + JSON.stringify(j).slice(0, 120); return null; }
-          const body = JSON.stringify({ k: key, v: { at: Date.now(), j } }); if (body.length < 120000) await C.fetch('https://hub/cache', { method: 'PUT', body }); return j;
+          const body = JSON.stringify({ k: key, v: { at: Date.now(), j, nn: (tr || hw) ? '' : nn(n) } }); if (body.length < 120000) await C.fetch('https://hub/cache', { method: 'PUT', body }); return j;
         } catch (e) { LASTE = 'fetch ' + (e && e.message || e); return null; } finally { clearTimeout(t); }
       };
       let hit = null; try { hit = await (await C.fetch('https://hub/cache?k=' + encodeURIComponent(key))).json(); } catch (e) {}
@@ -95,11 +102,25 @@ export default {
       if (hit && hit.j && hw && Date.now() - hit.at > 600000) { const j = await pull(); if (j) return json({ ...j, cached: 0 }, 200, origin); }
       if (hit && hit.j) {
         const age = Date.now() - hit.at;
-        if (age > 15000) ctx.waitUntil(pull());
+        if (age > TL_STALE) ctx.waitUntil(pull());
         return json({ ...hit.j, cached: 1, age: Math.round(age / 1000) }, 200, origin);
       }
       const j = await pull();
       return j ? json({ ...j, cached: 0 }, 200, origin) : json({ ok: false, e: 'reg', d: LASTE }, 200, origin);
+    }
+    /* 🧹 مسح نسخة «حصصي» لمعلمين معيّنين: اللوحة بتناديها بعد أي رفع ناجح، فاللي قاعد على شاشته بيجيب الجديد
+       من جوجل في الطلب اللي بعده بدل ما يستنى النسخة المحفوظة تعتّق */
+    if (url.pathname === '/tlp') {
+      if (req.method !== 'POST') return json({ ok: false, e: 'method' }, 405, origin);
+      if (!ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      const b = await req.json().catch(() => null);
+      if (!b || b.k !== TLP_KEY) return json({ ok: false, e: 'auth' }, 403, origin);
+      const names = [...new Set((Array.isArray(b.n) ? b.n : [b.n]).map(nn).filter(Boolean))].slice(0, 60);
+      if (!names.length) return json({ ok: false, e: 'n' }, 400, origin);
+      const C = env.HUB.get(env.HUB.idFromName('cache'));
+      let out = { ok: false };
+      try { out = await (await C.fetch('https://hub/purge', { method: 'PUT', body: JSON.stringify({ names }) })).json(); } catch (e) {}
+      return json(out, 200, origin);
     }
     return json({ ok: false, e: 'notfound' }, 404, origin);
   }
@@ -119,6 +140,16 @@ export class Hub {
     if (new URL(req.url).pathname === '/cache') {
       if (req.method === 'PUT') { const b = await req.json(); if (b && typeof b.k === 'string' && b.k.length < 120) await this.state.storage.put(b.k, b.v); return new Response('{}'); }
       return new Response(JSON.stringify((await this.state.storage.get(new URL(req.url).searchParams.get('k') || '')) || null));
+    }
+    if (new URL(req.url).pathname === '/purge') {
+      const b = await req.json().catch(() => ({}));
+      const names = Array.isArray(b && b.names) ? b.names : [];
+      let del = 0;
+      if (names.length) {
+        const list = await this.state.storage.list({ prefix: 'tl:' });
+        for (const [k, v] of list) { if (v && v.nn && names.includes(v.nn)) { await this.state.storage.delete(k); del++; } }
+      }
+      return new Response(JSON.stringify({ ok: true, del }));
     }
     if (new URL(req.url).pathname === '/usage') { const b = (await this.state.storage.get('use:' + month())) || 0; return new Response(JSON.stringify({ gb: b / 1073741824 })); }
     const url = new URL(req.url), id = url.searchParams.get('id'), token = String(url.searchParams.get('token') || '').slice(0, 64);
