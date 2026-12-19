@@ -19,8 +19,8 @@ export function pickL(list) { const p = list[Math.floor(Math.random() * list.len
 const DICT = {
   /* menu */
   menu_desc: {
-    en: 'One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>swipe fast</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: swipe in your half (or press your keys) &nbsp;|&nbsp; Keeper: hold ◀ ▶ (or your 1st / 3rd key)',
-    ar: 'لاعب ضد الكمبيوتر، أو طالبين على شاشة واحدة، أو <b>أونلاين</b>: كل طالب على جهازه بكود غرفة. أول واحد يجاوب ياخد الكورة. كمّل إجابات صح تطلع بالكورة لحد ما توصل، وبعدين <b>اسحب بسرعة</b> ناحية المرمى عشان تسدد! اللاعب التاني (أو الكمبيوتر) هو الحارس. وتقدر كمان تحمّل أسئلتك من ملف PDF.<br>الكيبورد: الأزرق A S D F · الأحمر J K L ; &nbsp;|&nbsp; التسديد: اسحب في نصك (أو دوس مفاتيحك) &nbsp;|&nbsp; الحارس: امسك ◀ ▶ (أو أول وتالت مفتاح)'
+    en: 'One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>swipe fast</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: swipe in your half (or press your keys) &nbsp;|&nbsp; Keeper: answer the keeper question',
+    ar: 'لاعب ضد الكمبيوتر، أو طالبين على شاشة واحدة، أو <b>أونلاين</b>: كل طالب على جهازه بكود غرفة. أول واحد يجاوب ياخد الكورة. كمّل إجابات صح تطلع بالكورة لحد ما توصل، وبعدين <b>اسحب بسرعة</b> ناحية المرمى عشان تسدد! اللاعب التاني (أو الكمبيوتر) هو الحارس. وتقدر كمان تحمّل أسئلتك من ملف PDF.<br>الكيبورد: الأزرق A S D F · الأحمر J K L ; &nbsp;|&nbsp; التسديد: اسحب في نصك (أو دوس مفاتيحك) &nbsp;|&nbsp; الحارس: امسك (أو أول وتالت مفتاح)'
   },
   mode: { en: 'Mode', ar: 'الوضع' },
   m2: { en: '2 Players', ar: 'لاعبين' },
@@ -56,7 +56,7 @@ const DICT = {
   topic_lcm: { en: 'LCM', ar: 'مضاعف مشترك' },
   topic_pct: { en: 'Percentages', ar: 'نسبة مئوية' },
   topic_pdf: { en: 'My questions (PDF)', ar: 'أسئلتي (PDF)' },
-  yourqs: { en: '📄 Your questions', ar: '📄 أسئلتك' },
+  yourqs: { en: 'Your questions', ar: 'أسئلتك' },
   sample: { en: 'Sample format', ar: 'شكل الملف' },
   start: { en: 'Start match', ar: 'ابدأ الماتش' },
   /* sample modal */
