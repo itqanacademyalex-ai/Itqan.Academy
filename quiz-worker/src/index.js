@@ -3,7 +3,7 @@
    مفيش أي وصول للسبورة أو الصوت أو التسجيلات أو سجل الحصص أو الواجبات. */
 
 import {
-  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused,
+  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused, saveAnswer,
   snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
 
@@ -227,6 +227,8 @@ export class QuizRoom {
     } else if (m.t === 'shot') {
       if (!this.room.shot || this.room.shot.att !== me) err = 'notyours';
       else err = launchShot(this.room, m.tx, m.ty, m.dur, m.pw, now, ev);
+    } else if (m.t === 'save') {
+      err = saveAnswer(this.room, me, m.i, now, ev, m.n);
     } else if (m.t === 'pause') {
       err = setPaused(this.room, me, !!m.on, now, ev);
     } else if (m.t === 'keeper') {
