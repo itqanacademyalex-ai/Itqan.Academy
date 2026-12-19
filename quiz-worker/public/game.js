@@ -165,11 +165,21 @@ function holdNear(k){H={t:k,i:nearest(k,bx,.5)};FL=null}
 function kickoff(){H=null;FL=null;bu=bv=.5}
 function passBall(w){const h=H?H.i:1,o=ROLE[h][0];let c=OUT.filter(i=>i!=h&&ROLE[i][0]>=o-.15);if(!c.length)c=OUT.filter(i=>i!=h);fly(w,c[R(0,c.length-1)],.55)}
 function sim(dt){const pr=pressers();
- for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p=T[t][i];let q=tgt(t,i);if(pr[t]==i)q=[bu,bv];
+ for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p=T[t][i];let q=tgt(t,i);
+  /* المدافع بيقرب من الكورة من ناحية مرماه، مش واقف عليها */
+  if(poss>=0&&pr[t]==i)q=[bu-dirOf(t)*.05,bv];
   const dx=q[0]-p.u,dy=q[1]-p.v,dd=Math.hypot(dx,dy*.6),sp=Math.min((i==0?.16:.3)*dt,dd*4*dt);
   if(dd>(pr[t]==i&&poss!=-1?.045:.003)){p.u+=dx/dd*sp;p.v+=dy/dd*sp;p.sp=sp/dt;if(Math.abs(dx)>.004)p.f=dx>0?1:-1}else p.sp=0;p.ph+=p.sp*dt*30}
  if(FL){FL.t+=dt/FL.dur;const r=T[FL.to.t][FL.to.i],e=Math.min(1,FL.t);bu=FL.fu+(r.u-FL.fu)*e;bv=FL.fv+(r.v-FL.fv)*e;if(FL.t>=1){H=FL.to;FL=null}}
- else if(H){const p=T[H.t][H.i];bu=p.u+.012*p.f;bv=p.v+.004}}
+ else if(H){const p=T[H.t][H.i];bu=p.u+.012*p.f;bv=p.v+.004}
+ /* مفيش اتنين على نفس النقطة: أي لاعبين قريبين من بعض بيتزقّوا بعيد شوية */
+ for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++)for(let j=i+1;j<TEAM_N;j++){const a=T[t][i],b=T[t][j];
+  let du=b.u-a.u,dv=(b.v-a.v)*.6,d=Math.hypot(du,dv);
+  if(d<.055){if(d<1e-4){du=.002*(j-i);dv=.002;d=Math.hypot(du,dv)}
+   const push=(.055-d)/2,ux=du/d,uy=dv/d;
+   a.u=cl(a.u-ux*push,.02,.98);a.v=cl(a.v-uy*push,.06,.94);
+   b.u=cl(b.u+ux*push,.02,.98);b.v=cl(b.v+uy*push,.06,.94)}}
+}
 function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
  x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
  for(let r=0;r<7;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.06;const px=k*7+(r%2)*3,py=6+r*7.5;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
@@ -1069,6 +1079,7 @@ addEventListener('keyup',e=>{
 window.__qsay = (line, pre) => { try{ speak(String(line), 1.2, pre?String(pre):'') }catch(e){} };
 /* hook تشخيصي: بينهي الماتش فوراً عشان يتصوّر شكل شاشة النهاية */
 window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); else finish() }catch(e){} };
+window.__qteam = () => T.map(a=>a.map(p=>[+p.u.toFixed(3),+p.v.toFixed(3)]));
 window.__qz = () => ({st, online, me, poss, paused, qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
