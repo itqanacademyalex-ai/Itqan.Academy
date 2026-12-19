@@ -265,10 +265,10 @@ export function startFree(room, w, now, ev) {
 function judge(room, tx, ty, pw) {
   const sh = room.shot, kx = sh.kx, kd = sh.kdir, power = Math.max(0, Math.min(1, +pw || 0));
   if ((Math.abs(Math.abs(tx) - .5) < .03 && ty < 1.02) || (Math.abs(ty - 1) < .04 && Math.abs(tx) < .5)) return 'post';
-  if (Math.abs(tx) > .5) return 'wide';
+  if (Math.abs(tx) > .58) return 'wide';
   if (ty > 1) return 'over';
   if (sh.free && Math.abs(tx - sh.wallX) < .115 && ty < .62) return 'wall';
-  return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .17 : .12) * (ty > .75 ? .65 : 1) * (1 - .35 * power) ? 'save' : 'goal';
+  return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .13 : .09) * (ty > .75 ? .65 : 1) * (1 - .35 * power) ? 'save' : 'goal';
 }
 
 export function launchShot(room, tx, ty, dur, pw, now, ev) {
