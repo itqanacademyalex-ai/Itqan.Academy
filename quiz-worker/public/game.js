@@ -428,8 +428,9 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
-function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=tx;S.ty=ty;S.pw=cl(pw||0,0,1);S.dur=(S.tdur||dur)*(1.15-0.30*S.pw);S.fly=true;S.bend=(Math.random()<.5?-1:1)*((S.bendK||0.22)+Math.random()*0.04)*CW;S.u=0;window.__qshot=S.type;S.spk=false;if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
-function swipe(p,nx,ny,sp){ if(online)return swipeOnline(p,nx,ny,sp);if(st!='shoot'||S.att!=p)return;shotAt(cl(nx*2.2,-1,1),cl(ny*1.4,.03,1.6),cl(1.25-sp*.5,.55,1.25),pwOf(sp))}
+function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=cl(tx,-1,1);S.ty=cl(ty,.06,1.15);S.pw=cl(pw||0,0,1);S.dur=(S.tdur||dur)*(1.15-0.30*S.pw);S.fly=true;/* انحناءة بسيطة في اتجاه التسديدة، على قد القوة: قوس واحد ناعم مش خدعة */
+ S.bend=(S.tx>=0?1:-1)*(0.022+0.030*cl(S.pw||0,0,1))*CW;S.u=0;window.__qshot=S.type;S.spk=false;if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
+function swipe(p,nx,ny,sp){ if(online)return swipeOnline(p,nx,ny,sp);if(st!='shoot'||S.att!=p)return;shotAt(cl(nx*2.2,-1,1),cl(ny*1.4,.06,1.15),cl(1.25-sp*.5,.55,1.25),pwOf(sp))}
 function judge(){const k=1-S.att,tx=S.tx,ty=S.ty,kd=S.botK?S.kdir:hold[k];let r;
  if((Math.abs(Math.abs(tx)-.5)<.03&&ty<1.02)||(Math.abs(ty-1)<.04&&Math.abs(tx)<.5))r='post';
  else if(Math.abs(tx)>.5)r='wide';else if(ty>1)r='over';
@@ -518,7 +519,7 @@ function wireMatchButtons(){
  const rt=$('prest');if(rt)rt.onclick=restartMatch;
  const ex=$('pexit');if(ex)ex.onclick=exitMatch;
 }
-$('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
+$('go').onclick=()=>{ if(online)return;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(e){}setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent=talk?'🔊':'🔇';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;st='play';initTeams();
  for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'🤖 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';newQ();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'))};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
@@ -535,7 +536,7 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
   if(timeLeft<=0)finish()}
  else if(st=='shoot'){const k=1-S.att;if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
-  if(!S.fly){S.wait-=dt;if(S.wait<=0)shotAt(R(-4,4)/10,R(2,8)/10,.9,.3+R(0,5)/10)}
+  if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك: الكورة بتستنى الطالب */
   else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;judge()}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
 function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c,tc,num,sw,arms,tm});return}g.save();g.translate(x,y);g.scale(s,s);
@@ -611,7 +612,8 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   g.restore();g.globalAlpha=1}
  g.strokeStyle='#fff';g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(gx-gw/2,gy+2);g.lineTo(gx-gw/2,gy-gh);g.lineTo(gx+gw/2,gy-gh);g.lineTo(gx+gw/2,gy+2);g.stroke();
  if(S.free){const wx=gx+(S.wallX||0)*gw;for(let i=0;i<4;i++)fig(wx+(i-1.5)*27,306,1.35,'#e0492f','#1b1b1b','',0,1,false,tm,0,0)}
- const tX=gx+S.tx*gw,tY=gy-S.ty*gh;let X=gx,Y=(S.y0||330),r=14;
+ const tX=gx+S.tx*gw,tY=gy-S.ty*gh;/* قبل التسديد الكورة عند رجل اللي بيشوط، مش في نص المرمى */
+ let X=S.fly?gx:gx+16,Y=(S.y0||330)+(S.fly?0:14),r=14;
  if(S.fly&&S.res==null&&(S.pw||0)>=.65&&!S.spk){S.spk=true;sparkBurst(gx,330,16,1)}
  ballScr={x:X,y:Y};window.__qball={x:X,y:Y};
  if(st=='shoot'&&!S.fly){drawShooter();drawAim();}
@@ -949,7 +951,7 @@ function swipeOnline(p,nx,ny,sp,pwFixed){
   if(p!==me||!S||S.att!==me||S.sent)return;
   S.sent=true;
   S.pw=pwFixed!=null?cl(pwFixed,0,1):pwOf(sp);
-  net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.03,1.6),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw});
+  net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.06,1.15),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw});
 }
 
 function startShootOnline(att,free,wallX){statsShot(att);
