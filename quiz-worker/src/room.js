@@ -3,11 +3,12 @@
    وبيشتغل في اختبار محلي على Node. الخادم هو الحكم: هو اللي بيختار السؤال، بيسجل
    مين جاوب الأول صح، بيحسب التسديدة، وبيحسب النتيجة. الأجهزة بتعرض بس. */
 
-import { BANKS, pickQuestion } from './quiz-data.js';
+import { BANKS, pickQuestion, ROUND_SECONDS } from './quiz-data.js';
 
-export const ROUND_MS = 20000;   /* وقت السؤال: بيسمح بمحاولتين لكل طالب */        /* وقت السؤال */
+export const ROUND_MS = ROUND_SECONDS * 1000;   /* وقت السؤال: دقيقة واحدة، من نفس الثابت المشترك */
 export const LOCK_MS = 1800;          /* قفل اللي جاوب غلط */
 export const NEXT_ROUND_MS = 1100;    /* بين السؤال واللي بعده */
+export const REVEAL_MS = 1700;        /* الإجابة بتظهر قد إيه قبل السؤال اللي بعده */
 export const SHOT_WAIT_MS = 9000;     /* لو المهاجم ماسحّبش التسديدة */
 export const SHOT_HOLD_MS = 2700;     /* عرض نتيجة التسديدة */
 export const ABANDON_MS = 90000;      /* لو الخصم مارجعش */
@@ -61,6 +62,8 @@ export function newRoom(code, now, cfg) {
     last: now,
     nextAt: 0,
     pausedSince: 0,
+    pausedAt: 0,          /* إيقاف يدوي من الزرار: بيوقف الساعة والسؤال عند الاتنين */
+    pendingFree: null,     /* ضربة حرة مستنية تتنفذ بعد ما الإجابة تظهر */
     reason: '',
     n: 0
   };
@@ -122,6 +125,26 @@ function pause(room, now) {
   room.last = now;
 }
 
+/* زر الإيقاف: أي لاعب بيوقف الماتش، والساعة ومهلة السؤال بيتزحزحوا بنفس المدة عند الرجوع */
+export function setPaused(room, seat, on, now, ev) {
+  if (room.status !== 'playing') return 'noplay';
+  if (on) {
+    if (room.pausedAt) return null;
+    room.pausedAt = now;
+    ev.push({ e: 'paused', by: seat });
+  } else {
+    if (!room.pausedAt) return null;
+    const d = now - room.pausedAt;
+    room.pausedAt = 0;
+    if (room.round && room.round.deadline) room.round.deadline += d;
+    if (room.nextAt) room.nextAt += d;
+    if (room.shot && room.shot.at) room.shot.at += d;
+    ev.push({ e: 'resumed', by: seat });
+  }
+  room.last = now;
+  return null;
+}
+
 /* زر «جاهز» لكل مقعد: الماتش مايبدأش غير لما الاتنين جاهزين */
 export function setReady(room, seat, on, now, ev) {
   if (seat < 0 || !room.seats[seat]) return 'noseat';
@@ -166,6 +189,8 @@ export function startMatch(room, now, ev) {
   room.score = [0, 0]; room.poss = -1; room.bx = .5; room.round = null; room.shot = null; room.streak = [0, 0];
   room.used = []; room.timeLeft = room.cfg.timeLeft * 1000; room.last = now; room.n = 0;
   room.pausedSince = bothConnected(room) ? 0 : now;
+  room.pausedAt = 0;
+  room.pendingFree = null;
   room.reason = '';
   openRound(room, now, ev);
   return null;
@@ -284,6 +309,7 @@ function endMatch(room, now, ev, reason) {
 /* تقدّم الوقت: بيتنادى على أي رسالة، وعلى مؤقت الخادم */
 export function tick(room, now, ev) {
   if (room.status !== 'playing') { room.last = now; return; }
+  if (room.pausedAt) { room.last = now; return; }
   const dt = Math.max(0, now - room.last);
   room.last = now;
   if (bothConnected(room) && !room.pausedSince && dt > 0) {
@@ -305,7 +331,12 @@ export function tick(room, now, ev) {
       const r = room.round;
       if (!r.closed) {
         if (now >= r.deadline) { closeRound(room, now, ev, 'timeout'); acted = true; }
-      } else if (now >= room.nextAt) { room.round = null; openRound(room, now, ev); acted = true; }
+      } else if (now >= room.nextAt) {
+        room.round = null;
+        const f = room.pendingFree; room.pendingFree = null;
+        if (f != null) startFree(room, f, now, ev); else openRound(room, now, ev);
+        acted = true;
+      }
     } else { openRound(room, now, ev); acted = true; }
     if (!acted) break;
   }
@@ -336,8 +367,9 @@ export function answer(room, seat, idx, now, ev, n) {
     room.streak[seat] = (room.streak[seat] || 0) + 1;
     ev.push({ e: 'wrong', seat, streak: room.streak[seat], left: 2 - r.picks[seat].length });
     if (r.picks[seat].length >= 2) r.done[seat] = true;
-    /* الفاول بيتحسب مرة واحدة في السؤال، ويتنفذ بعد ما الاتنين يخلصوا */
-    if (room.streak[seat] >= 2 && r.foulFor == null && r.picks[seat].length < 2) { room.streak[seat] = 0; r.foulFor = 1 - seat; }
+    /* الفاول: اللاعب اللي خلّص محاولاته الاتنين في نفس السؤال من غير إجابة صح.
+       مش بيتحسب عبر أسئلة مختلفة، عشان السؤال مايتقفلش قبل ما الاتنين يخلصوا. */
+    if (r.picks[seat].length >= 2 && r.foulFor == null) r.foulFor = 1 - seat;
   }
   if (r.done[0] && r.done[1]) closeRound(room, now, ev, 'miss');
   return null;
@@ -354,15 +386,21 @@ function closeRound(room, now, ev, why) {
     ev.push({ e: 'closed', why: 'time' });
     return;
   }
-  if (r.foulFor != null) { startFree(room, r.foulFor, now, ev); room.round = null; return; }
   if (r.winner != null) {
+    /* الإجابة الصح الأولى بتقفل السؤال والكورة بتروح لصاحبها، قبل أي فاول */
     applyWin(room, r.winner, now, ev);
     if (room.shot) { room.round = null; return; }
+    r.reveal = true;
+    room.nextAt = now + NEXT_ROUND_MS;
+    ev.push({ e: 'reveal', correct: r.correctIdx });
+    return;
   }
   /* الإجابة بتظهر بس لما اللاعب يخسر محاولاته الاتنين */
   r.reveal = true;
-  room.nextAt = now + NEXT_ROUND_MS;
+  room.nextAt = now + REVEAL_MS;
   ev.push({ e: 'reveal', correct: r.correctIdx });
+  /* والفاول (لو فيه) بيتنفذ بعد ما الإجابة تظهر، مش بدل ما تظهر */
+  if (r.foulFor != null) room.pendingFree = r.foulFor;
 }
 
 export function keeper(room, seat, x, dir, now) {
@@ -389,6 +427,7 @@ export function snapshot(room, seat, now) {
     bx: room.bx,
     timeLeft: Math.round(room.timeLeft / 100) / 10,
     paused: !!room.pausedSince,
+    pause: !!room.pausedAt,
     reason: room.reason,
     phase: sh ? 'shoot' : 'play',
     round: r ? {
@@ -412,6 +451,7 @@ export function snapshot(room, seat, now) {
 
 export function dueAt(room) {
   if (room.status !== 'playing') return room.status === 'ended' ? 0 : (room.updated + IDLE_MS);
+  if (room.pausedAt) return 0;
   if (room.shot) {
     const sh = room.shot;
     if (!sh.launched) return sh.at + SHOT_WAIT_MS;
