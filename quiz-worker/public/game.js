@@ -607,7 +607,10 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
   if(SV&&!SV.res){SV.t-=dt;saveBar(S.svSeat,cl(SV.t/5,0,1));if(SV.t<=0){SV.res='goal';if(S.u>=1)finishShot('goal')}}
   if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
-  if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك: الكورة بتستنى الطالب */
+  if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك للطالب: الكورة بتستنى الطالب */
+  /* الكمبيوتر لما يبقى هو اللي بيشوط (بعد فاول أو لما ياخد الكورة): بيشوط لوحده */
+  if(mode==1&&S.att===1&&!S.fly&&S.wait<=0){const side=Math.random()<.5?-1:1;
+   shotAt(cl(side*(.30+Math.random()*.12),-.45,.45),.9,1,.85)}
   else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;if(S.geo)finishShot(S.geo);else if(SV&&SV.res)finishShot(SV.res)}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
 function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c,tc,num,sw,arms,tm});return}g.save();g.translate(x,y);g.scale(s,s);
