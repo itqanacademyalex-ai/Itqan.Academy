@@ -337,6 +337,7 @@ function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
 function answer(p,i){ if(online){ if(st==='shoot'&&S&&S.att!==me)return answerSave(p,i); return answerOnline(p,i) }
+ if(st==='shoot'){if(SV&&!SV.res&&S&&p===S.svSeat)answerSaveLocal(p,i);return}
  if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;
  if(mode==1&&p==1)return;
  if(ldone[p])return;
@@ -429,7 +430,7 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
  const TY={close:{dur:.62,bend:.05,arc:10,y0:278},long:{dur:1.15,bend:.30,arc:34,y0:312},free:{dur:1.05,bend:.32,arc:30,y0:312}}[S.type];
  S.tdur=TY.dur;S.bendK=TY.bend;S.arc=TY.arc;S.y0=TY.y0;
  msgT=1.7;msg=S.rocket?L('ROCKET!','صاروخ!'):S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
- for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display=p==w?'none':'grid';$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
+ for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display='none';   /* مفيش أسهم: الحارس بيجاوب سؤاله */$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
  updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Move your keeper!','الكمبيوتر لوحده قدام المرمى! حرّك الحارس!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
 let fstreak=[0,0];
@@ -437,13 +438,36 @@ const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matc
 function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=cl(tx,-1,1);S.ty=cl(ty,.06,1.15);S.pw=cl(pw||0,0,1);
  if(S.rocket)S.pw=1;   /* الصاروخ أقوى وأسرع من أي تسديدة عادية */
  S.dur=(S.tdur||dur)*(1.15-0.30*S.pw)*(S.rocket?.62:1);S.fly=true;/* انحناءة بسيطة في اتجاه التسديدة، على قد القوة: قوس واحد ناعم مش خدعة */
- S.bend=(S.tx>=0?1:-1)*(0.022+0.030*cl(S.pw||0,0,1))*CW;S.u=0;window.__qshot=S.type;S.spk=false;if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
+ S.bend=(S.tx>=0?1:-1)*(0.022+0.030*cl(S.pw||0,0,1))*CW;S.u=0;window.__qshot=S.type;S.spk=false;S.geo=shotGeo(cl(tx,-1,1),cl(ty,.06,1.15));
+ if(!S.geo)openSaveLocal(S.att);if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.2,1.3);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
 function swipe(p,nx,ny,sp){ if(online)return swipeOnline(p,nx,ny,sp);if(st!='shoot'||S.att!=p)return;shotAt(cl(nx*2.2,-1,1),cl(ny*1.4,.06,1.15),cl(1.25-sp*.5,.55,1.25),pwOf(sp))}
-function judge(){const k=1-S.att,tx=S.tx,ty=S.ty,kd=S.botK?S.kdir:hold[k];let r;
- if((Math.abs(Math.abs(tx)-.5)<.03&&ty<1.02)||(Math.abs(ty-1)<.04&&Math.abs(tx)<.5))r='post';
- else if(Math.abs(tx)>.58)r='wide';else if(ty>1)r='over';
- else if(S.free&&Math.abs(tx-(S.wallX||0))<.115&&ty<.62)r='wall';
- else r=Math.abs(S.kx-tx)<(kd*Math.sign(tx-S.kx)>0?.13:.09)*(ty>.75?.65:1)*(1-.35*(S.pw||0))?'save':'goal';
+/* برّه/عارضة/حائط: النتيجة من الشكل الهندسي. على المرمى: الحارس بيجاوب. */
+function shotGeo(tx,ty){const sh=S;
+ if((Math.abs(Math.abs(tx)-.5)<.03&&ty<1.02)||(Math.abs(ty-1)<.04&&Math.abs(tx)<.5))return 'post';
+ if(Math.abs(tx)>.58)return 'wide';if(ty>1)return 'over';
+ if(sh.free&&Math.abs(tx-(sh.wallX||0))<.115&&ty<.62)return 'wall';
+ return null}
+/* سؤال الحارس في اللعب المحلي: نفس الميكانيكا، ٥ ثواني، والقرار واحد */
+let SV=null;
+function openSaveLocal(w){
+ let it=gen(topic,2),k=0;while(k++<5&&cur&&it.q===cur.q)it=gen(topic,2);
+ const o=shf(it.o.slice());
+ SV={seat:1-w,q:it.q,o:o,correct:o.indexOf(it.ans),t:5,res:null};
+ const who=(mode==1)?0:1-w;      /* في السولو نفس الطالب بيجاوب */
+ S.svSeat=who;
+ $('q'+who).innerHTML=fmt(it.q);
+ opts[who]=o.slice();
+ for(let i=0;i<4;i++){const b=$('b'+who+i),v=o[i];b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
+ $('ob'+who).style.display='grid';$('kb'+who).style.display='none';$('sw'+who).style.display='none';
+ updStatus();
+}
+function answerSaveLocal(p,i){
+ if(!SV||SV.res)return;
+ SV.res=(i===SV.correct)?'save':'goal';
+ for(let k=0;k<4;k++)if(k===SV.correct)$('b'+p+k).classList.add('ok');
+ if(S.u>=1)finishShot(SV.res);
+}
+function finishShot(r){const k=1-S.att;
  S.res=r;S.rt=0;S.sx=S.kx;
  if(r=='goal'){score[S.att]++;updScore();msg=L('GOAL!','جووول!');msgCol='#5ce08a';msgT=2.8;speak(you(S.att)?pickL([['What a strike!','تسديدة جامدة!'],['You score!','إنت سجلت!'],['Unbelievable!','حاجة مش معقولة!']]):pickL([[L('What a strike by '+sN(S.att)+'!','تسديدة جامدة من '+sN(S.att)+'!'),'تسديدة جامدة من '+sN(S.att)+'!'],[L('It\'s in! '+cap1(sN(S.att))+' finds the net!','جووول! '+cap1(sN(S.att))+' في الشبكة!'),'جووول! '+cap1(sN(S.att))+' في الشبكة!'],['Unbelievable from '+sN(S.att)+'!','حاجة مش معقولة من '+sN(S.att)+'!']]),2,L('Goaaal! Goal! Goal!','جوووول! جول! جول!'));roar(3);swell(.5,3.4);bp(660,.5,'triangle');poss=-1;bx=bF=bTo=.5;bT=1;kickoff()}
  else{msg=r=='save'?L('SAVED!','تصدي!'):r=='post'?L('OFF THE POST!','في القائم!'):r=='wide'?L('WIDE!','برّه!'):r=='wall'?L('BLOCKED BY THE WALL!','الحائط صدّها!'):L('OVER THE BAR!','فوق العارضة!');msgCol=r=='save'?'#7fc4ff':r=='post'?'#ffd84a':r=='wall'?'#ff9a5a':'#ffb04a';msgT=2.6;speak(r=='save'?(you(k)?L('What a save!','تصدي جامد!'):L('What a save by '+sN(k)+'!','تصدي جامد من '+sN(k)+'!')):r=='post'?L('It hits the post!','خبطت في القائم!'):r=='wide'?L('Oh, just wide!','برّه بشويش!'):L('Over the bar!','فوق العارضة!'),1.5,r=='save'?L('Oh! Brilliant!','أوه! تحفة!'):L('Ooooh!','أووووه!'));bp(220,.3);if(r=='save'){roar(1.4);swell(.3,1.6)}else swell(.28,1.4);poss=k;bx=bF=bTo=k?.7:.3;bT=1;holdNear(k)}}
@@ -543,10 +567,12 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
   bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);
   if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<=0){timeUp();}}
   if(timeLeft<=0)finish()}
- else if(st=='shoot'){const k=1-S.att;if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
+ else if(st=='shoot'){const k=1-S.att;
+  if(SV&&!SV.res){SV.t-=dt;if(SV.t<=0){SV.res='goal';if(S.u>=1)finishShot('goal')}}
+  if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
   if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك: الكورة بتستنى الطالب */
-  else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;judge()}}
+  else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;if(S.geo)finishShot(S.geo);else if(SV&&SV.res)finishShot(SV.res)}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
 function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c,tc,num,sw,arms,tm});return}g.save();g.translate(x,y);g.scale(s,s);
  if(hd){g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=3;g.beginPath();g.ellipse(0,0,17+Math.sin(tm*8)*2,6,0,0,7);g.stroke()}
@@ -1121,7 +1147,8 @@ window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); e
 window.__qteam = () => T.map(a=>a.map(p=>[+p.u.toFixed(3),+p.v.toFixed(3)]));
 window.__qz = () => ({st, online, me, poss, paused, qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
-  shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly, rocket: !!S.rocket, pw: S.pw } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
+  shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly, rocket: !!S.rocket, pw: S.pw } : null,
+  sv: SV ? { q: SV.q, o: SV.o.slice(), correct: SV.correct, res: SV.res, t: Math.round(SV.t*10)/10, seat: S.svSeat } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
 try{wireMatchButtons()}catch(e){}
 
 /* ===== language switch ===== */
