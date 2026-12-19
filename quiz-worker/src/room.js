@@ -61,6 +61,7 @@ export function newRoom(code, now, cfg) {
     timeLeft: 0,
     last: now,
     nextAt: 0,
+    rocket: null,          /* المقعد اللي جاهز له تسديدة صاروخ (إجابة سريعة في نص ملعب الخصم) */
     pausedSince: 0,
     pausedAt: 0,          /* إيقاف يدوي من الزرار: بيوقف الساعة والسؤال عند الاتنين */
     pendingFree: null,     /* ضربة حرة مستنية تتنفذ بعد ما الإجابة تظهر */
@@ -191,6 +192,7 @@ export function startMatch(room, now, ev) {
   room.pausedSince = bothConnected(room) ? 0 : now;
   room.pausedAt = 0;
   room.pendingFree = null;
+  room.rocket = null;
   room.reason = '';
   openRound(room, now, ev);
   return null;
@@ -227,7 +229,8 @@ function openRound(room, now, ev) {
     lockedUntil: [0, 0],
     winner: null,
     foulFor: null,
-    closed: false
+    closed: false,
+    startedAt: now
   };
   if (room.round.correctIdx < 0) room.round.correctIdx = 0;   /* حماية: إجابة مش موجودة */
   room.nextAt = room.round.deadline;
@@ -248,7 +251,9 @@ function applyWin(room, w, now, ev) {
 }
 
 function startShot(room, w, now, ev) {
-  room.shot = { att: w, at: now, launched: false, tx: 0, ty: 0, dur: 1, res: null, kx: 0, kdir: 0, sx: 0 };
+  const rocket = room.rocket === w;
+  room.rocket = null;
+  room.shot = { att: w, at: now, launched: false, tx: 0, ty: 0, dur: 1, res: null, kx: 0, kdir: 0, sx: 0, rocket };
   room.nextAt = now + SHOT_WAIT_MS;
   ev.push({ e: 'shoot', att: w });
 }
@@ -276,7 +281,8 @@ export function launchShot(room, tx, ty, dur, pw, now, ev) {
   if (!sh || sh.launched) return 'launched';
   sh.launched = true;
   sh.tx = cl(+tx || 0, -1, 1); sh.ty = cl(+ty || .4, .03, 1.6); sh.dur = cl(+dur || 1, .55, 1.25);
-  sh.pw = cl(+pw || 0, 0, 1);
+  sh.pw = sh.rocket ? 1 : cl(+pw || 0, 0, 1);
+  if (sh.rocket) sh.dur = Math.round(sh.dur * .62 * 100) / 100;
   sh.sx = sh.kx;
   sh.res = judge(room, sh.tx, sh.ty, sh.pw);
   const k = 1 - sh.att;
@@ -358,6 +364,8 @@ export function answer(room, seat, idx, now, ev, n) {
     r.done[seat] = true;
     r.winner = seat;
     r.foulFor = null;
+    /* سرعة: إجابة صح في أقل من ٥ ثواني والكورة في نص ملعب الخصم = التسديدة الجاية صاروخ */
+    room.rocket = (now - (r.startedAt || now) < 5000 && (seat === 0 ? room.bx >= .5 : room.bx <= .5)) ? seat : null;
     ev.push({ e: 'win', seat });
     closeRound(room, now, ev, 'win');
     return null;
@@ -443,7 +451,7 @@ export function snapshot(room, seat, now) {
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
       correct: r.reveal ? r.correctIdx : null
     } : null,
-    shot: sh ? { att: sh.att, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
+    shot: sh ? { att: sh.att, rocket: !!sh.rocket, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
 }
