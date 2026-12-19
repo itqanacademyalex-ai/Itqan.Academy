@@ -420,7 +420,8 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
 function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0};
  const pickT=(free?['free']:['close','long','free'].filter(function(t){return t!==lastShotType}));
  S.type=pickT[Math.floor(Math.random()*pickT.length)];lastShotType=S.type;
- const TY={close:{dur:.62,bend:.05,arc:10,y0:205},long:{dur:1.15,bend:.30,arc:34,y0:268},free:{dur:1.05,bend:.32,arc:30,y0:268}}[S.type];
+ /* اللي بيشوط واقف على الملعب بعيد عن المرمى، مش جوّاه: المسافة دي بتخلي التسديدة تسديدة */
+ const TY={close:{dur:.62,bend:.05,arc:10,y0:278},long:{dur:1.15,bend:.30,arc:34,y0:312},free:{dur:1.05,bend:.32,arc:30,y0:312}}[S.type];
  S.tdur=TY.dur;S.bendK=TY.bend;S.arc=TY.arc;S.y0=TY.y0;
  msgT=1.7;msg=S.type==='free'?L('FREE KICK!','ضربة حرة!'):S.type==='close'?L('CLOSE RANGE!','تسديدة من قريب!'):L('LONG SHOT!','تسديدة من بعيد!');if(mode==1&&w==1)S.wait=2+Math.random()*1.4;hold=[0,0];
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display=p==w?'none':'grid';$('q'+p).textContent=p==w?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!');unlock(p)}
