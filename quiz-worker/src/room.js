@@ -324,9 +324,8 @@ export function tick(room, now, ev) {
     let acted = false;
     if (room.shot) {
       const sh = room.shot;
-      if (!sh.launched) {
-        if (now >= sh.at + SHOT_WAIT_MS) { launchShot(room, (Math.floor(Math.random() * 9) - 4) / 10, (.2 + Math.random() * .6), .9, .45, now, ev); acted = true; }
-      } else if (sh.res && now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
+      /* مفيش تسديد أوتوماتيك: الكورة بتستنى اللاعب اللي بيشوط */
+      if (sh.launched && sh.res && now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
     } else if (room.round) {
       const r = room.round;
       if (!r.closed) {
@@ -454,7 +453,7 @@ export function dueAt(room) {
   if (room.pausedAt) return 0;
   if (room.shot) {
     const sh = room.shot;
-    if (!sh.launched) return sh.at + SHOT_WAIT_MS;
+    if (!sh.launched) return 0;   /* مستنيين اللاعب يسدد: مفيش مؤقت */
     return sh.res ? room.nextAt : room.updated + 1000;
   }
   if (room.round) return room.round.winner == null ? room.round.deadline : room.nextAt;
