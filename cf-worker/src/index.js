@@ -4,7 +4,7 @@
    2) /sfu/ — وسيط لخدمة الوسائط (Cloudflare Realtime SFU): المفتاح السري بيفضل هنا ومايوصلش للمتصفح.
    3) /health — للتأكد إن الخادم شغال. */
 
-const ORIGINS = ['https://itqanacademyalex-ai.github.io', 'http://localhost:8765'];
+const ORIGINS = ['https://itqanacademyalex-ai.github.io', 'http://localhost:8765', 'https://itqan-classroom.itqanacademy-alex.workers.dev'];
 const SFU = 'https://rtc.live.cloudflare.com/v1/apps/';
 /* سجل جوجل (نفس الرابط اللي في الموقع) — للنسخة السريعة من «حصصي» */
 const REG = 'https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
