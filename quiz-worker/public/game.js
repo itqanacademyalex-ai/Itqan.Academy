@@ -432,7 +432,9 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
 function localFoul(p){const w=1-p;if(online)return;
  if(foulQueue.length<2)foulQueue.push(w);rocketNext=false;
  msg=L('FOUL!','فاول!');msgCol='#ff9a3c';msgT=1.9;bp(180,.3,'square');
- speak(L('Foul by '+nm[p]+'! Free kick for '+nm[w]+'!','فاول من '+nm[p]+'! ضربة حرة لـ'+nm[w]+'!'),1.2)}
+ speak(L('Foul by '+nm[p]+'! Free kick for '+nm[w]+'!','فاول من '+nm[p]+'! ضربة حرة لـ'+nm[w]+'!'),1.2);
+ /* الفاول بيتنفذ على طول، مش مستني السؤال اللي بعده */
+ setTimeout(function(){try{if(foulQueue.length&&st==='play'){const w2=foulQueue.shift();startShoot(w2,true,cl((Math.random()*2-1)*.22,-.22,.22))}}catch(e){}},900)}
 function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0,rocket:!!rocketNext};rocketNext=false;
  const pickT=(free?['free']:['close','long','free'].filter(function(t){return t!==lastShotType}));
  S.type=pickT[Math.floor(Math.random()*pickT.length)];lastShotType=S.type;
@@ -609,7 +611,7 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
   if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك للطالب: الكورة بتستنى الطالب */
   /* الكمبيوتر لما يبقى هو اللي بيشوط (بعد فاول أو لما ياخد الكورة): بيشوط لوحده */
-  if(mode==1&&S.att===1&&!S.fly&&S.wait<=0){const side=Math.random()<.5?-1:1;
+  if(mode==1&&S.att===1&&!S.fly&&S.wait<=0){if(!S.saidBot){S.saidBot=true;speak(L('The computer takes the free kick.','الكمبيوتر بيشوط الضربة الحرة.'),1.2)}const side=Math.random()<.5?-1:1;
    shotAt(cl(side*(.30+Math.random()*.12),-.45,.45),.9,1,.85)}
   else if(S.res==null){S.u+=dt/S.dur;if(S.u>=1){S.u=1;if(S.geo)finishShot(S.geo);else if(SV&&SV.res)finishShot(SV.res)}}
   else{S.rt+=dt;if(S.rt>2.7){if(score[0]>=goalsTo||score[1]>=goalsTo||timeLeft<=0)finish();else{st='play';backUI();newQ()}}}}}
