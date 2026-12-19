@@ -354,10 +354,10 @@ function answer(p,i){ if(online){ if(st==='shoot'&&S&&S.att!==me)return answerSa
  statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);
  /* إجابتين غلط ورا بعض = فاول على اللي غلط، وضربة حرة للخصم */
  fstreak[p]=(fstreak[p]||0)+1;
- if(fstreak[p]>=2){fstreak[p]=0;localFoul(p)}
+ if(fstreak[p]>=2){fstreak[p]=0;localFoul(p)}   /* غلطتين متتاليتين = فاول واحد */
  if(attempts[p]>=2)return;
  attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
- if(attempts[p]>=2){ldone[p]=true;localFoul(p);$('h'+p).classList.add('closed');$('st'+p).textContent=L('Out for this question','\u062e\u0644\u0635\u062a \u0645\u062d\u0627\u0648\u0644\u0627\u062a\u0643 \u0641\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
+ if(attempts[p]>=2){ldone[p]=true;$('h'+p).classList.add('closed');$('st'+p).textContent=L('Out for this question','\u062e\u0644\u0635\u062a \u0645\u062d\u0627\u0648\u0644\u0627\u062a\u0643 \u0641\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
  $('st'+p).textContent=L('One attempt left','\u0641\u0627\u0636\u0644 \u0644\u0643 \u0645\u062d\u0627\u0648\u0644\u0629 \u0648\u0627\u062d\u062f\u0629');
  updStatus();
 }
@@ -429,7 +429,7 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
  if(poss==-1){poss=w;toNear(w,.3);speak(you(w)?L('You win the ball!','إنت خدت الكورة!'):L(n+' wins the ball!',n+' خد الكورة!'))}
  else if(poss==w){if(ready(w)){startShoot(w);return}const nb=cl(bx+d*.13,.05,.95);move(bx+d*.13);passBall(w);speak((w==0?nb>=.88:nb<=.12)?(you(w)?L('You\'re in the box!','إنت جوّا منطقة الجزاء!'):L(n+' is in the box!',n+' جوّا منطقة الجزاء!')):pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Nice touch, they move up the pitch!','لمسة حلوة وطلعوا بالكورة!'],['Neat passing!','تمرير مضبوط!']]))}
  else{poss=w;toNear(w,.3);speak(you(w)?pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]):pickL([[sN(w)+' intercepts!',sN(w)+' قطع الكورة!'],[L('What a tackle by '+sN(w)+'!','تدخل جامد من '+sN(w)+'!'),'تدخل جامد من '+sN(w)+'!']]),1.2);bp(400,.2,'square')}updStatus()}
-function localFoul(p){const w=1-p;if(online)return;
+function localFoul(p){const w=1-p;if(online||foulPending!=null)return;
  foulPending=w;rocketNext=false;
  msg=L('FOUL!','فاول!');msgCol='#ff9a3c';msgT=1.9;bp(180,.3,'square');
  speak(L('Foul by '+nm[p]+'! Free kick for '+nm[w]+'!','فاول من '+nm[p]+'! ضربة حرة لـ'+nm[w]+'!'),1.2)}
