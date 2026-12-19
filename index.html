@@ -858,6 +858,11 @@ function vGet(c){try{return localStorage.getItem('itqan_v_'+c)||''}catch(e){retu
    قبل ما المعلم يفتح غرفة ثابتة: (1) كود المعلم لازم يكون صح، (2) لازم يكون ميعاد الحصة — من قبلها بـ 10 دقايق لحد ما تخلص.
    الوقت بيتحسب على السيرفر بتوقيت القاهرة، فتغيير ساعة الجهاز مش هيفرق */
 const REG_URL='https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
+/* 🔓 مفتاح الكتابة العام للسجل: بيتولد مع الصفحة زي REG_URL، فمفيش إعداد ولا مفتاح على أي جهاز.
+   بيفتح إضافة الحصص وتحديثها بس. الحذف ومزامنة الغرف بين الأجهزة محتاجين توكن الحذف (dt) اللي بيتولد من كلمة سر السكرتارية. */
+const REG_KEY='PUT-YOUR-SECRET-KEY-HERE';
+/* توكن الحذف: بيتحسب من كلمة سر السكرتارية وقت الدخول، وبيتحفظ في نفس الجلسة — مابيوصلش لجهاز ولا بيتكتب في الصفحة */
+const dtTok=()=>{try{return sessionStorage.getItem('itqan_dt')||''}catch(e){return''}};
 /* الرابط المكتوب في البرنامج له الأولوية على أي رابط قديم محفوظ على الجهاز */
 const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.getItem('itqan_reg')||'{}').u||''}catch(e){return ''}};
 /* ===== 🗄 حسابات Drive المتعددة للتسجيلات =====
@@ -3270,17 +3275,19 @@ async function sxAuth(){const i=$('#sxpw'),b=$('#sxpb');if(!i||!i.value)return;b
 /* ===== مزامنة الغرف بين أجهزة السكرتارية: الغرف (بأكواد المعلمين) وأكواد المعلمين بتتحفظ في سجل جوجل
    متشفّرة بمفتاح طالع من كلمة سر السكرتارية — ماحدش يقدر يقراها من غيرها ===== */
 async function sykMake(pw){const k=await crypto.subtle.importKey('raw',enc(pw),'PBKDF2',false,['deriveBits']);
- const raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc('itqan-fxsync-v1'),iterations:200000},k,256);sessionStorage.setItem('itqan_syk',b64u(raw))}
+ const raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc('itqan-fxsync-v1'),iterations:200000},k,256);sessionStorage.setItem('itqan_syk',b64u(raw));
+ /* توكن الحذف: بصمة كلمة السر — بيفتح الحذف ومزامنة الغرف في السجل، ومابيتحفظش على الجهاز */
+ try{const d=await crypto.subtle.digest('SHA-256',enc('itqan-del|'+pw));sessionStorage.setItem('itqan_dt',[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(e){}}
 async function syk(){const r=sessionStorage.getItem('itqan_syk');return r?crypto.subtle.importKey('raw',ub64(r),'AES-GCM',false,['encrypt','decrypt']):null}
 const fxDelGet=()=>{try{return JSON.parse(localStorage.getItem('itqan_fxdel')||'[]')}catch(e){return[]}};
 /* مانرفعش أي حاجة قبل ما نقرا اللي على السجل وندمجه — عشان جهاز عليه غرف أقل مايمسحش غرف الأجهزة التانية */
 let fxUpT=0,fxSyncMsg='',fxPulled=0;
 function fxSyncSt(t){fxSyncMsg=t;const e=$('#fxsy');if(e)e.textContent=t}
 /* رفع: الغرف من غير المفاتيح التقيلة (بتتحسب تاني من الكود على أي جهاز) */
-function fxCloudPush(){if(!fxPulled)return;clearTimeout(fxUpT);fxUpT=setTimeout(async()=>{try{const K=await syk(),c=regCfg(),u=regUrl();if(!K||!u||!c.k||!fxPulled)return;
+function fxCloudPush(){if(!fxPulled)return;clearTimeout(fxUpT);fxUpT=setTimeout(async()=>{try{const K=await syk(),c=regCfg(),u=regUrl();if(!K||!u||!fxPulled)return;
  const rooms=fxList().map(x=>({room:x.room,pin:String(x.pin),pub:x.pub,title:x.title||'',tn:x.tn||'',sch:x.sch||[],schL:x.schL?1:0}));
- const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(JSON.stringify({v:1,rooms,tc:tcGet(),del:fxDelGet(),rk:c.k,at:Date.now()})))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);
- const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'fxput',k:c.k,d:b64u(o)})});const j=await r.json();
+ const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(JSON.stringify({v:1,rooms,tc:tcGet(),del:fxDelGet(),rk:REG_KEY,at:Date.now()})))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);
+ const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'fxput',k:REG_KEY,dt:dtTok(),d:b64u(o)})});const j=await r.json();
  fxSyncSt(j&&j.ok?'☁️ الغرف متزامنة بين الأجهزة ('+rooms.length+' غرفة)':'⚠️ تعذّرت مزامنة الغرف'+(j&&j.e=='key'?' — مفتاح السجل غلط':''))}catch(e){fxSyncSt('⚠️ تعذّرت مزامنة الغرف — هنحاول تاني')}},1500)}
 /* تنزيل ودمج: أي غرفة أو كود معلم موجود على جهاز تاني بيظهر هنا */
 async function fxCloudPull(){try{const K=await syk(),u=regUrl();if(!u)return;if(!K){fxSyncSt('🔐 اخرجي وادخلي اللوحة بكلمة السر تاني عشان الغرف تتزامن بين الأجهزة');return}
@@ -3296,12 +3303,12 @@ async function fxCloudPull(){try{const K=await syk(),u=regUrl();if(!u)return;if(
   if(add){fxRender();fxEnsureTk();toast('☁️','اتضافت '+add+' غرفة من جهاز تاني')}}
  fxPulled=1;fxCloudPush()}catch(e){fxSyncSt('⚠️ تعذّرت قراءة الغرف من السجل')}}
 /* بعد الدخول: كل الحصص المحفوظة بتشتغل مع بعض في نفس الصفحة */
-function sxHome(){setTimeout(fxCloudPull,800);/* نرفع قايمة الغرف لكل حسابات التسجيل عشان أي حساب يستقبل رفع محتاج بصمة الغرفة */if(regCfg().k)setTimeout(()=>{try{regSync(1)}catch(e){}},1500);$('#sec').classList.add('sxwide');
+function sxHome(){setTimeout(fxCloudPull,800);/* نرفع قايمة الغرف لكل حسابات التسجيل عشان أي حساب يستقبل رفع محتاج بصمة الغرفة */setTimeout(()=>{try{regSync(1)}catch(e){}},1500);$('#sec').classList.add('sxwide');
  $('#sxA').innerHTML='<h3>➕ حصة جديدة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sxn" style="flex:1;min-width:170px" placeholder="اسم الحصة / المادة (اختياري)"><input id="sxt" style="flex:1;min-width:170px" placeholder="اسم المعلم (اختياري)"><button class="sxb g" onclick="sxNew()">إنشاء الحصة وتوليد الروابط</button></div>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sxb g" onclick="tPanel()" style="flex:1;font-size:15px;padding:11px">👩‍🏫 لينكات المعلمين</button><button class="sxb g" onclick="sPanel()" style="flex:1;font-size:15px;padding:11px;background:#33475a">🎓 لينكات الطلاب</button></div><button class="sxb g" onclick="fxAdd()" style="margin-top:8px;font-size:15px;padding:11px;width:100%;background:#8a6d1d">➕ مجموعة جديدة (الاسم والمعلم والمواعيد)</button>'+
  '<details id="fxd" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:6px 0">📌 الغرف الثابتة <span id="fxn" style="color:#d8bf96"></span> <small style="color:#8f9cab;font-weight:400">— اضغطي للعرض</small></summary><small style="color:#8f9cab">كود ثابت لكل معلم أو مجموعة، بيتبعت مرة واحدة ويفضل هو هو كل حصة</small><input id="fxq" type="search" placeholder="🔎 دوّري باسم المجموعة أو المعلم أو الكود" oninput="fxRender()" style="background:#1c2631;border:1px solid #3d5468;border-radius:12px;padding:9px 12px;color:#fff;font:inherit;width:100%;margin:6px 0"><div id="sxfx"></div></details>'+
  '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sxb d" onclick="fxAdd()">➕ مجموعة جديدة</button><button class="sxb d" onclick="fxBulk()">➕ إنشاء مجموعة غرف</button><button class="sxb d" onclick="fxSelToggle()">☑️ تحديد وحذف</button><button class="sxb d" onclick="fxCopyAll()">📋 نسخ جدول الأكواد</button><button class="sxb d" onclick="fxRenewAll()">🔄 تجديد الأكواد القديمة</button><button class="sxb d" onclick="hwSx()">📝 الواجبات</button><button class="sxb d" onclick="regSetup()">🔗 سجل الحصص (جوجل)</button><button class="sxb d" onclick="regSync(1)">⬆️ رفع الجدول الآن</button><button class="sxb d" onclick="siteExport()">📤 ملف الجدول للموقع</button></div><small id="regst" style="color:#8f9cab"></small><small id="fxsy" style="color:#8f9cab"></small><div><button class="sxb d" onclick="fxExport()">⬇️ نسخة احتياطية</button><button class="sxb d" onclick="fxImport()">⬆️ استرجاع</button></div>';
- rcDraw();sxList().forEach(s=>{if(!SXS[s.room])sxResume(s.room)});sxRender();fxEnsureTk();setTimeout(()=>{const el=$('#regst');if(el)el.textContent=regCfg().k?(regMsg||'⏳ …'):'✅ مواعيد الحصص شغالة من جدول الموقع.';if(regCfg().k)regSync(1)},500)}
+ rcDraw();sxList().forEach(s=>{if(!SXS[s.room])sxResume(s.room)});sxRender();fxEnsureTk();setTimeout(()=>{const el=$('#regst');if(el)el.textContent=regMsg||'⏳ جارٍ رفع الجدول…';regSync(1)},500)}
 async function sxNew(){
  /* كود معلم 6 أرقام بيتأكد لوحده، ومفتاح الحصة جاي من الكود — فالمعلم يقدر يدخل بكود الحصة + كوده من أي جهاز (زي الغرف الثابتة) */
  const bt=document.querySelector('button[onclick="sxNew()"]');if(bt){if(bt.disabled)return;bt.disabled=true;bt.textContent='⏳ جارٍ إنشاء الحصة…'}
@@ -3380,8 +3387,8 @@ function sxAdhoc(){const P={};const f=t=>{new Intl.DateTimeFormat('en-GB',{timeZ
   return{room:x.room,pub:x.pub,pin:x.pin,title:x.title||'',tn:x.tn||'',sch}})}
 /* بصمات أكواد المعلمين اللي اترفعت قبل كده من الجهاز ده: لو كود معلم اتجدّد، القديم بيتبعت للسجل يتمسح (والباقي بيتدمج مش بيتمسح) */
 const jsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}};
-function regSync(now){clearTimeout(regT);regT=setTimeout(async()=>{const c=regCfg(),u=regUrl();if(!u||!c.k)return;const TBS=jsGet('itqan_tbsent'),TRS=jsGet('itqan_trsent'),TBD=[],TRD=[];const HH={},ALL=fxList().concat(sxAdhoc());for(const x of ALL){try{if(/^\d{4,6}$/.test(String(x.pin)))HH[x.room]=await hwH(x.room,String(x.pin))}catch(e){}}
- try{const _b=JSON.stringify({a:'put',k:c.k,del:fxDelGet(),tpins:await (async()=>{const out=[];for(const x of fxList()){if(!x.tn||!/^\d{4,6}$/.test(String(x.pin)))continue;try{const tc=tcFor(x.tn);if(tc!==String(x.pin)){const h=await trH(x.room,tc);if(TRS[x.room]&&TRS[x.room]!==h)TRD.push(TRS[x.room]);TRS[x.room]=h;out.push({h,p:String(x.pin)})}}catch(e){}}return out})(),teachers:await (async()=>{const out=[];for(const tn of [...new Set(fxList().map(x=>x.tn).filter(Boolean))]){try{const L=await tLink(tn);if(L.rooms.length){const h=await tbH(tn,L.code);if(TBS[tn]&&TBS[tn]!==h)TBD.push(TBS[tn]);TBS[tn]=h;out.push({h,b:L.b})}}catch(e){}}return out})(),tbdrop:TBD,trdrop:TRD,rooms:ALL.map(x=>({c:x.room,v:fpOf(x.pub),h:HH[x.room]||'',t:String(x.tn||'').slice(0,40),n:String(x.title||'').slice(0,60),s:(x.sch||[]).map(q=>q.date?[+q.d,q.t,+q.m||60,q.date]:[+q.d,q.t,+q.m||60])}))});const _hs=[...new Set([u].concat(typeof REC_HOSTS!=='undefined'?REC_HOSTS:[]))];let r=null;for(const _h of _hs){try{const _r=await fetch(_h,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:_b});if(!r)r=_r;else try{_r.json()}catch(e){}}catch(e){}}const j=r?await r.json():null;
+function regSync(now){clearTimeout(regT);regT=setTimeout(async()=>{const c=regCfg(),u=regUrl();if(!u)return;const TBS=jsGet('itqan_tbsent'),TRS=jsGet('itqan_trsent'),TBD=[],TRD=[];const HH={},ALL=fxList().concat(sxAdhoc());for(const x of ALL){try{if(/^\d{4,6}$/.test(String(x.pin)))HH[x.room]=await hwH(x.room,String(x.pin))}catch(e){}}
+ try{const _b=JSON.stringify({a:'put',k:REG_KEY,dt:dtTok(),del:fxDelGet(),tpins:await (async()=>{const out=[];for(const x of fxList()){if(!x.tn||!/^\d{4,6}$/.test(String(x.pin)))continue;try{const tc=tcFor(x.tn);if(tc!==String(x.pin)){const h=await trH(x.room,tc);if(TRS[x.room]&&TRS[x.room]!==h)TRD.push(TRS[x.room]);TRS[x.room]=h;out.push({h,p:String(x.pin)})}}catch(e){}}return out})(),teachers:await (async()=>{const out=[];for(const tn of [...new Set(fxList().map(x=>x.tn).filter(Boolean))]){try{const L=await tLink(tn);if(L.rooms.length){const h=await tbH(tn,L.code);if(TBS[tn]&&TBS[tn]!==h)TBD.push(TBS[tn]);TBS[tn]=h;out.push({h,b:L.b})}}catch(e){}}return out})(),tbdrop:TBD,trdrop:TRD,rooms:ALL.map(x=>({c:x.room,v:fpOf(x.pub),h:HH[x.room]||'',t:String(x.tn||'').slice(0,40),n:String(x.title||'').slice(0,60),s:(x.sch||[]).map(q=>q.date?[+q.d,q.t,+q.m||60,q.date]:[+q.d,q.t,+q.m||60])}))});const _hs=[...new Set([u].concat(typeof REC_HOSTS!=='undefined'?REC_HOSTS:[]))];let r=null;for(const _h of _hs){try{const _r=await fetch(_h,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:_b});if(!r)r=_r;else try{_r.json()}catch(e){}}catch(e){}}const j=r?await r.json():null;
   if(j&&j.ok)try{localStorage.setItem('itqan_tbsent',JSON.stringify(TBS));localStorage.setItem('itqan_trsent',JSON.stringify(TRS))}catch(e){}
   regMsg=j&&j.ok?'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
  const el=$('#regst');if(el)el.textContent=regMsg},now?0:1500)}
@@ -3501,7 +3508,7 @@ function schEdit(r){const a=fxList(),x=a.find(y=>y.room===r);if(!x)return;x.sch=
    row.querySelectorAll('select,input').forEach(e=>e.style.cssText+=';background:#2b3846;border:1px solid #33475a;border-radius:8px;color:#fff;padding:6px;font-family:inherit');L.append(row)});
   if(!x.sch.length)L.innerHTML='<div class="sxr" style="color:#8f9cab">مفيش مواعيد — اضغطي «إضافة ميعاد».</div>';
   m.querySelector('#scha').onclick=()=>{const l=x.sch[x.sch.length-1];x.sch.push({d:l?DO[(DO.indexOf(+l.d)+1)%7]:DO[0],t:l?l.t:'17:00',m:l?l.m:60});draw()};
-  m.querySelector('#schs').onclick=()=>{x.schL=1;fxPut(a);m.hidden=true;fxRender();schRender();regSync(1);toast('✅','المواعيد اتحفظت'+(regCfg().k?' واترفعت':' — وصّلي «🔗 سجل الحصص» عشان توصل للمعلمين'))};m.querySelector('#schc').onclick=()=>{m.hidden=true}};
+  m.querySelector('#schs').onclick=()=>{x.schL=1;fxPut(a);m.hidden=true;fxRender();schRender();regSync(1);toast('✅','المواعيد اتحفظت')};m.querySelector('#schc').onclick=()=>{m.hidden=true}};
  m.hidden=false;draw()}
 function schSt(sl,now){const d=now.getDay(),n=now.getHours()*60+now.getMinutes(),a=hm(sl.t),b=a+sl.m;if(sl.d!==d)return'';
  if(n<a)return a-n<=60?'⏰ بعد '+(a-n)+' دقيقة':'⏳ '+t12(sl.t);if(n<b)return'🕒 وقتها دلوقتي';return'✅ خلصت'}
@@ -3545,7 +3552,6 @@ function tMsgOf(tn){const T=TLM[tn];if(!T||!T.rooms.length)return'';const{code,r
 /* ⚡ حصة استثنائية: فورم واحد (الحصة، الساعة، المدة) ← «حفظ وابعت واتساب» بيفتح واتساب على طول
    (واتساب لازم يتفتح في نفس لحظة الضغط، وإلا المتصفح بيمنعه كـ popup) */
 function xpMake(tn){const rooms=fxList().filter(x=>x.tn===tn);if(!rooms.length)return alert('مفيش غرف للمعلم ده');
- if(!regCfg().k)return alert('وصّلي «🔗 سجل الحصص (جوجل)» الأول — الحصة الاستثنائية بتتسجّل فيه');
  let m=$('#xpm');if(m)m.remove();m=document.createElement('div');m.id='xpm';m.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(24,33,43,.9);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl';
  const ip='background:#2b3846;border:1px solid #33475a;border-radius:12px;padding:11px;color:#fff;font:inherit;width:100%',now=cNow(),hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  m.innerHTML='<div class="sxc" style="width:min(440px,100%);gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚡ حصة استثنائية — <span translate="no">'+esc(tn)+'</span></h3><button class="sxb d" id="xpx">✕</button></div>'+
