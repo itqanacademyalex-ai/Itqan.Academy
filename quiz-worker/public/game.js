@@ -857,7 +857,7 @@ function applyState(s,ev){
       }
     }
   }
-  if(s.shot&&st!=='shoot')startShootOnline(s.shot.att,s.shot.free,s.shot.wallX);
+  if(s.shot&&st!=='shoot')startShootOnline(s.shot.att,s.shot.free,s.shot.wallX,s.shot.rocket);
   if(s.shot&&s.shot.launched&&S&&!S.fly)beginShotFlight(s.shot);
   if(s.shot&&!s.shot.launched&&S&&me!==s.shot.att){S.kx=s.shot.kx}
   if(poss!==prevPoss){
@@ -882,6 +882,7 @@ function handleEv(e){
   else if(e.e==='wrong'){statsAnswer(e.seat,false);try{missPend[e.seat]=$('q'+e.seat).textContent.trim()}catch(err){}if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
   else if(e.e==='free'){msg=L('FREE KICK!','ضربة حرة!');msgT=2;speak(e.att===me?L('Free kick for you! Two wrong answers by '+nm[1-me]+'!','ضربة حرة ليك! إجابتين غلط من '+nm[1-me]+'!'):L('Free kick for '+nm[e.att]+'!','ضربة حرة لـ'+nm[e.att]+'!'),1.7);bp(420,.3,'square');if(S){S.free=true;S.wallX=e.wallX||0}}
   else if(e.e==='shoot'){
+    if(S&&S.rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}
     if(e.att===me)speak(L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'));
     else speak(L(nm[e.att]+' is one on one with the keeper!',nm[e.att]+' واحد قدام الحارس!'));
     bp(500,.25);
@@ -965,10 +966,10 @@ function swipeOnline(p,nx,ny,sp,pwFixed){
   net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.06,1.15),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw});
 }
 
-function startShootOnline(att,free,wallX){statsShot(att);
+function startShootOnline(att,free,wallX,rocket){statsShot(att);
   if(st==='shoot')return;
   st='shoot';msg='';msgT=0;
-  S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0};
+  S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0,rocket:!!rocket};
   hold=[0,0];
   for(let p=0;p<2;p++){
     const mine=(p===me);
@@ -983,7 +984,7 @@ function startShootOnline(att,free,wallX){statsShot(att);
 
 function beginShotFlight(sh){
   if(!S||S.att!==sh.att)S={att:sh.att,kx:sh.kx||0,kdir:0};
-  S.tx=sh.tx;S.ty=sh.ty;S.dur=sh.dur;S.kx=sh.kx;S.sx=sh.kx;S.pw=cl(sh.pw||0,0,1);S.spk=false;S.free=!!sh.free;S.wallX=sh.wallX||0;
+  S.tx=sh.tx;S.ty=sh.ty;S.dur=sh.dur;S.kx=sh.kx;S.sx=sh.kx;S.rocket=!!sh.rocket;S.pw=cl(sh.pw||0,0,1);S.spk=false;S.free=!!sh.free;S.wallX=sh.wallX||0;
   S.fly=true;S.u=0;S.res=null;S.rt=0;S.pendingRes=sh.res;
   for(let p=0;p<2;p++){$('sw'+p).style.display='none';$('kb'+p).style.display='none'}
   updStatusOnline();
