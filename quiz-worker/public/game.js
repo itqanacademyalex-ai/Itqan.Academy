@@ -968,6 +968,7 @@ function swipeOnline(p,nx,ny,sp,pwFixed){
 
 function startShootOnline(att,free,wallX,rocket){statsShot(att);
   if(st==='shoot')return;
+  if(rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}   /* البانر بيظهر عند الاتنين */
   st='shoot';msg='';msgT=0;
   S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0,rocket:!!rocket};
   hold=[0,0];
