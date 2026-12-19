@@ -351,6 +351,9 @@ function answer(p,i){ if(online){ if(st==='shoot'&&S&&S.att!==me)return answerSa
   return;
  }
  statsAnswer(p,false);wrongFlag[p]=true;statsMiss(fmt(cur.q),cur.ans,p);
+ /* إجابتين غلط ورا بعض = فاول على اللي غلط، وضربة حرة للخصم */
+ fstreak[p]=(fstreak[p]||0)+1;
+ if(fstreak[p]>=2){fstreak[p]=0;setTimeout(function(){try{localFoul(p)}catch(e){}},1500)}
  if(attempts[p]>=2)return;
  attempts[p]++;tk[p]=1.8;$('h'+p).classList.add('lock');$('b'+p+i).classList.add('no');bp(150,.25,'sawtooth');
  if(attempts[p]>=2){ldone[p]=true;$('h'+p).classList.add('closed');$('st'+p).textContent=L('Out for this question','\u062e\u0644\u0635\u062a \u0645\u062d\u0627\u0648\u0644\u0627\u062a\u0643 \u0641\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u062f\u0647');closeIfDone();return}
@@ -425,6 +428,10 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
  if(poss==-1){poss=w;toNear(w,.3);speak(you(w)?L('You win the ball!','إنت خدت الكورة!'):L(n+' wins the ball!',n+' خد الكورة!'))}
  else if(poss==w){if(ready(w)){startShoot(w);return}const nb=cl(bx+d*.13,.05,.95);move(bx+d*.13);passBall(w);speak((w==0?nb>=.88:nb<=.12)?(you(w)?L('You\'re in the box!','إنت جوّا منطقة الجزاء!'):L(n+' is in the box!',n+' جوّا منطقة الجزاء!')):pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Nice touch, they move up the pitch!','لمسة حلوة وطلعوا بالكورة!'],['Neat passing!','تمرير مضبوط!']]))}
  else{poss=w;toNear(w,.3);speak(you(w)?pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]):pickL([[sN(w)+' intercepts!',sN(w)+' قطع الكورة!'],[L('What a tackle by '+sN(w)+'!','تدخل جامد من '+sN(w)+'!'),'تدخل جامد من '+sN(w)+'!']]),1.2);bp(400,.2,'square')}updStatus()}
+function localFoul(p){const w=1-p;if(st!=='play'||done)return;
+ msg=L('FOUL!','فاول!');msgCol='#ff9a3c';msgT=1.8;bp(180,.3,'square');
+ speak(L('Foul by '+nm[p]+'! Free kick for '+nm[w]+'!','فاول من '+nm[p]+'! ضربة حرة لـ'+nm[w]+'!'),1.2);
+ setTimeout(function(){if(st!=='play')return;rocketNext=false;startShoot(w,true,cl((Math.random()*2-1)*.22,-.22,.22))},1100)}
 function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0,rocket:!!rocketNext};rocketNext=false;
  const pickT=(free?['free']:['close','long','free'].filter(function(t){return t!==lastShotType}));
  S.type=pickT[Math.floor(Math.random()*pickT.length)];lastShotType=S.type;
@@ -509,7 +516,7 @@ function hideRockBar(){if(rockBar&&rockBar.parentNode)rockBar.parentNode.removeC
 function fireRocketLocal(w){
  if(st!=='play'&&st!=='shoot')return;
  rocketNext=true;st='play';startShoot(w);
- shotAt(cl((Math.random()*2-1)*.10,-.5,.5),.95,1,1);}
+ const side=Math.random()<.5?-1:1;shotAt(cl(side*(.34+Math.random()*.10),-.46,.46),.93,1,1);}
 /* ===== إحصائيات الماتش: بتتجمع من نفس الأحداث في الأونلاين واللوكال ===== */
 let ST=null,missPend=[null,null];
 function okAnswerText(seat){ try{ const b=document.querySelector('#ob'+seat+' button.ok'); return b&&b.lastChild?String(b.lastChild.textContent).trim():'' }catch(e){ return '' } }
@@ -661,10 +668,12 @@ function sparkBurst(x,y,n,hot){if(RM)return;for(let i=0;i<n;i++){const a=Math.ra
 function sparkStep(dt){for(let i=SPK.length-1;i>=0;i--){const p=SPK[i];p.l-=dt*1.9;if(p.l<=0){SPK.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt}}
 function sparkDraw(){for(const p of SPK){const a=Math.max(0,p.l);g.fillStyle=p.hot>0?'rgba(255,'+Math.round(150+90*a)+',60,'+a+')':'rgba(255,232,150,'+a+')';g.beginPath();g.arc(p.x,p.y,1.6+2.6*a,0,7);g.fill()}}
 function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
- const dt=Math.min(.05,Math.max(0,(tm-(lastDT||tm))));lastDT=tm;sparkStep(dt);
+ const dt=Math.min(.05,Math.max(0,(tm-(lastDT||tm))));lastDT=tm;sparkStep(dt);let kyOff=0,roll=0;
  if(S.fly){const lk=Math.max(0,(S.u-.45)/.55);if(Math.abs(S.tx-S.kx)<.45&&S.res==null){lean=cl((S.tx-S.kx)*2,-.9,.9)*lk;arms=lk>0?1:0}
-  if(S.res=='save'){kx=S.sx+(S.tx-S.sx)*Math.min(1,S.rt*6);lean=cl((S.tx-S.sx)*2,-1.1,1.1);arms=1}}
- fig(gx+kx*gw,gy+4,2.1,'#f2c230','#222','1',Math.sin(tm*6)*(hold[k]?1:0),1,false,tm,lean,arms);
+  if(S.res=='save'){const sp2=Math.min(1,S.rt*5.5);kx=S.sx+(S.tx-S.sx)*sp2;lean=cl((S.tx-S.sx)*2.2,-1.35,1.35);arms=1;
+   if(S.rocket&&S.rt<.9){/* الحارس طار على الكورة في المقص */
+    const fly=Math.sin(Math.min(1,S.rt/.55)*Math.PI);kyOff=-34*fly;roll=(S.tx-S.sx)*1.1*fly}}}
+ fig(gx+kx*gw,(gy+4)+(typeof kyOff==='number'?kyOff:0),2.1,'#f2c230','#222','1',Math.sin(tm*6)*(hold[k]?1:0),1,false,tm,lean+(typeof roll==='number'?roll:0),arms);
  /* المهاجم اللي بيشوط: بيتحرك ورا الكورة وبيشوط برجله */
  if(S.fly){const kp=Math.min(1,S.u/.34),swing=RM?.75:Math.sin(kp*Math.PI)*1.15,fade=1-Math.max(0,Math.min(1,(S.u-.5)/.5));
   g.save();g.globalAlpha=Math.max(0,fade);g.translate(gx-6,(S.y0||330)+24);
