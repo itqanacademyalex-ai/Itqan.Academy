@@ -1567,7 +1567,8 @@ async function tData(c,d){
  else if(d.t=='vote'&&poll){poll.v[c.peer]=d.v}
  else if(d.t=='pbg?'&&o.adm&&WPG){const bg=WPG[pi]&&WPG[pi].bg;if(bg){o.pgs&&o.pgs.delete(pgId(bg));pbgTo(o,bg)}}
 }
-function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
+function mxAdmit(o){try{if(window.FX&&o&&o.mt&&o.mt.readyState=='live'&&o.adm&&o.can)mxSrc(o.c.peer,o.mt)}catch(e){}}
+function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
  if(!o.dir&&!(o.sid&&SEEN.has(o.sid)))mailStu(o.name);if(o.sid)SEEN.add(o.sid);if(TR.on)try{o.c.send({t:'trapi',on:1})}catch(e){}if(st.tm)st.tm.now=Date.now();if(WPG&&WPG[pi].bg)setTimeout(()=>{pbgTo(o,WPG[pi].bg);pbgPre()},300);if(WPG&&(WPG[pi].n||[]).length)setTimeout(()=>{try{o.c.send({t:'notes',n:WPG[pi].n.map(({id,x,y,w,h,t,c})=>({id,x,y,w,h,t,c}))})}catch(e){}},400);o.c.send({t:'init',chat:chat.filter(x=>!x.sys),st,strokes,ins,can:o.can});if(!o.can)o.c.send({t:'mic',on:0});if(!o.dir)LOG.att.push({ts:Date.now(),n:o.name,ev:'دخل'});sdNote('🎓 '+o.name+' دخل الحصة');callOne(o);callCam(o);if(!o.cp)o.c.send({t:'cam',on:0});roster2()}
 function admitAll(){Object.keys(conns).forEach(admit)}
 function deny(k,kick){const o=conns[k];if(!o||o.dir)return;if(kick&&o.sid)SEEN.delete(o.sid);if(o.adm)LOG.att.push({ts:Date.now(),n:o.name,ev:kick?'طُرد':'خرج'});try{o.c.send({t:kick?'kicked':'denied'})}catch(e){}dropMic(o);ssDrop(k);mxBusDel(k);delete conns[k];hands.delete(k);hideCam('s:'+k);setTimeout(()=>{try{o.c.close()}catch(e){}},300);roster2()}
@@ -1693,9 +1694,9 @@ A.addEventListener('pause',()=>{if(role=='s'&&A.srcObject)setTimeout(()=>{if(A.p
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role=='s'&&A.srcObject&&A.paused)A.play().then(()=>$('#unm').hidden=true).catch(()=>$('#unm').hidden=false)});
 function callOne(o){const old=o.call;o.call=peer.call(o.c.peer,new MediaStream([window.DAMODE?(micT&&micT.readyState=='live'?micT:null):mxBus(o.c.peer),...stream.getVideoTracks()].filter(Boolean)));/* خادم إتقان: القديمة بتتقفل بعد ما الجديدة تاخد نفس التراك المرفوع (من غير رفع جديد) */setTimeout(()=>{try{old&&old.close()}catch(e){}},old&&old._out?5000:0);setTimeout(()=>tune(o),900);setTimeout(()=>tune(o),3500)}
 function refreshSoon(){clearTimeout(rfT);rfT=setTimeout(refresh,500)}
-function attachMic(o,s){const t=s.getAudioTracks()[0];if(!t)return;if(o.au)o.au.srcObject=null;const a=auNew();a.srcObject=s;a.play().catch(()=>{if(role=='t')$('#unm').hidden=false});o.au=a;o.mt=t;mxSrc(o.c.peer,t)}
+function attachMic(o,s){const t=s.getAudioTracks()[0];if(!t)return;if(o.au)o.au.srcObject=null;const a=auNew();a.srcObject=s;a.play().catch(()=>{if(role=='t')$('#unm').hidden=false});o.au=a;o.mt=t;if(o.adm&&o.can)mxSrc(o.c.peer,t)}
 function dropMic(o){if(o.mt){mxSrcDel(o.c.peer);o.mt=null}if(o.au){o.au.srcObject=null;o.au=null}}
-function allow(k){const o=conns[k];if(!o)return;o.can=o.can?0:1;o.c.send({t:'mic',on:o.can});if(!o.can)dropMic(o);render()}
+function allow(k){const o=conns[k];if(!o)return;o.can=o.can?0:1;mxAdmit(o);o.c.send({t:'mic',on:o.can});if(!o.can)dropMic(o);render()}
 function tMuteAll(){allMuted=allMuted?0:1;Object.values(conns).filter(o=>o.adm).forEach(o=>{o.can=allMuted?0:1;o.c.send({t:'mic',on:o.can});if(!o.can)dropMic(o)});ui();render();sys(allMuted?'تم كتم صوت جميع الطلاب':'تم إلغاء كتم الطلاب')}
 function mic(){role=='t'?tMic():sMic()}
 function watchCall(c,w){setTimeout(()=>{try{const q=c.peerConnection&&c.peerConnection.iceConnectionState;if(q&&q!='connected'&&q!='completed')sys('⚠️ تعذر وصول '+w+' للمعلم (حالة الاتصال: '+q+') — جرّب شبكة أخرى، أو افتح الرابط مباشرة في Chrome/Safari')}catch(e){}},10000)}
