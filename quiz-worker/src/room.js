@@ -442,7 +442,8 @@ export function answer(room, seat, idx, now, ev, n) {
     if (r.picks[seat].length >= 2) r.done[seat] = true;
     /* الفاول: اللاعب اللي خلّص محاولاته الاتنين في نفس السؤال من غير إجابة صح.
        مش بيتحسب عبر أسئلة مختلفة، عشان السؤال مايتقفلش قبل ما الاتنين يخلصوا. */
-    if (r.picks[seat].length >= 2 && r.foulFor == null) r.foulFor = 1 - seat;
+    /* غلطتين متتاليتين من نفس اللاعب = فاول واحد عليه، بينفذ في السؤال اللي بعده */
+    if ((room.streak[seat] || 0) >= 2) { room.streak[seat] = 0; if (room.pendingFree == null) room.pendingFree = 1 - seat; }
   }
   if (r.done[0] && r.done[1]) closeRound(room, now, ev, 'miss');
   return null;
