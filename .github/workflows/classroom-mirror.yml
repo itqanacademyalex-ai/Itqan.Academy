@@ -1,0 +1,92 @@
+name: Refresh classroom mirror
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - sw.js
+      - manifest.webmanifest
+      - schedule.json
+      - quran.json
+      - 'libs/**'
+      - 'fonts/**'
+      - 'icons/**'
+      - '.github/workflows/classroom-mirror.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: itqan-classroom-production
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.24.0'
+      - name: Stage byte-identical classroom assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -d "$RUNNER_TEMP/itqan-classroom/public/Itqan.Academy"
+          git archive HEAD -- index.html sw.js manifest.webmanifest schedule.json quran.json libs fonts icons \
+            | tar -x -C "$RUNNER_TEMP/itqan-classroom/public/Itqan.Academy"
+          cd "$RUNNER_TEMP/itqan-classroom"
+          printf '%s\n' '/ /Itqan.Academy/ 302' > public/_redirects
+          printf '%s\n' "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" > public/Itqan.Academy/_mirror-revision.txt
+          cat > wrangler.toml <<'CONFIG'
+          name = "itqan-classroom"
+          compatibility_date = "2026-12-19"
+          workers_dev = true
+          preview_urls = false
+
+          [assets]
+          directory = "./public"
+          html_handling = "force-trailing-slash"
+          not_found_handling = "none"
+          CONFIG
+      - name: Check access and deploy only itqan-classroom
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Missing GitHub Actions secret CLOUDFLARE_API_TOKEN}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing GitHub Actions secret CLOUDFLARE_ACCOUNT_ID}"
+          cd "$RUNNER_TEMP/itqan-classroom"
+          npx --yes wrangler@4.176.0 deployments list --config ./wrangler.toml --name itqan-classroom > "$RUNNER_TEMP/itqan-classroom-deployments.txt"
+          revision=$(cat public/Itqan.Academy/_mirror-revision.txt)
+          npx --yes wrangler@4.176.0 deploy --config ./wrangler.toml --name itqan-classroom --message "Classroom main $revision"
+      - name: Verify the revision and key assets on the mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/itqan-classroom"
+          base=https://itqan-classroom.itqanacademy-alex.workers.dev/Itqan.Academy/
+          revision=$(cat public/Itqan.Academy/_mirror-revision.txt)
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --max-time 10 "$base"_mirror-revision.txt"?r=$revision" -o "$RUNNER_TEMP/itqan-verified-revision.txt" \
+              && cmp -s public/Itqan.Academy/_mirror-revision.txt "$RUNNER_TEMP/itqan-verified-revision.txt"; then break; fi
+            if [ "$attempt" -eq 6 ]; then exit 1; fi
+            sleep 5
+          done
+          for route in '' sw.js libs/hub.js manifest.webmanifest schedule.json; do
+            curl --fail --silent --show-error --max-time 15 "$base$route?r=$revision" -o "$RUNNER_TEMP/itqan-verified-asset"
+            cmp "public/Itqan.Academy/${route:-index.html}" "$RUNNER_TEMP/itqan-verified-asset"
+          done
+          printf 'Verified mirror revision %s\n' "$revision"
