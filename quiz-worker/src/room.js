@@ -10,6 +10,7 @@ export const LOCK_MS = 1800;          /* قفل اللي جاوب غلط */
 export const NEXT_ROUND_MS = 1100;    /* بين السؤال واللي بعده */
 export const REVEAL_MS = 1700;        /* الإجابة بتظهر قد إيه قبل السؤال اللي بعده */
 export const SHOT_WAIT_MS = 9000;     /* لو المهاجم ماسحّبش التسديدة */
+export const SAVE_MS = 5000;          /* سؤال الحارس: ٥ ثواني عشان ينقذ التسديدة */
 export const SHOT_HOLD_MS = 2700;     /* عرض نتيجة التسديدة */
 export const ABANDON_MS = 90000;      /* لو الخصم مارجعش */
 export const IDLE_MS = 45 * 60 * 1000;/* غرفة فاضية تتشال */
@@ -267,13 +268,71 @@ export function startFree(room, w, now, ev) {
   ev.push({ e: 'free', att: w, wallX: room.shot.wallX });
 }
 
-function judge(room, tx, ty, pw) {
-  const sh = room.shot, kx = sh.kx, kd = sh.kdir, power = Math.max(0, Math.min(1, +pw || 0));
+/* الشكل الهندسي للتسديدة بس: عارضة/برّه/فوق/حائط. لو الكورة على المرمى، الحارس بيجاوب. */
+function geometry(room, tx, ty) {
+  const sh = room.shot;
   if ((Math.abs(Math.abs(tx) - .5) < .03 && ty < 1.02) || (Math.abs(ty - 1) < .04 && Math.abs(tx) < .5)) return 'post';
   if (Math.abs(tx) > .58) return 'wide';
   if (ty > 1) return 'over';
   if (sh.free && Math.abs(tx - sh.wallX) < .115 && ty < .62) return 'wall';
-  return Math.abs(kx - tx) < (kd * Math.sign(tx - kx) > 0 ? .13 : .09) * (ty > .75 ? .65 : 1) * (1 - .35 * power) ? 'save' : 'goal';
+  return null;   /* على المرمى: القرار لسؤال الحارس */
+}
+
+/* سؤال الحارس: سؤال جديد من نفس البنك، ٥ ثواني، والقرار واحد للاتنين */
+function openSave(room, now, ev) {
+  const used = (room.used || []).concat(room.saveUsed || []);
+  const item = room.custom ? pickCustom(room) : pickQuestion(room.cfg.topic, used);
+  if (!item) { room.save = null; return; }
+  if (item.idx != null) { room.saveUsed = (room.saveUsed || []); room.saveUsed.push(item.idx); }
+  room.save = {
+    n: (room.shot && room.shot.at) || now,
+    seat: 1 - room.shot.att,
+    q: item.q,
+    o: item.o.slice(),
+    ans: String(item.ans),
+    correctIdx: Math.max(0, item.o.indexOf(String(item.ans))),
+    order: shuffle([0, 1, 2, 3]),
+    deadline: now + SAVE_MS,
+    res: null
+  };
+  ev.push({ e: 'save', seat: room.save.seat });
+}
+
+function finishSave(room, res, now, ev) {
+  const s = room.save;
+  if (!s || s.res) return;
+  s.res = res;
+  s.doneAt = now;
+  if (room.shot) resolveShot(room, res, now, ev);
+}
+
+export function saveAnswer(room, seat, idx, now, ev, n) {
+  const s = room.save;
+  if (!s || s.res) return 'closed';
+  if (seat !== s.seat) return 'notkeeper';
+  if (n != null && +n !== s.n) return 'stale';
+  if (now >= s.deadline) { finishSave(room, 'goal', now, ev); return 'late'; }
+  idx = Math.floor(+idx);
+  if (!(idx >= 0 && idx <= 3)) return 'bad';
+  finishSave(room, idx === s.correctIdx ? 'save' : 'goal', now, ev);
+  return null;
+}
+
+/* نتيجة التسديدة: بتتحسب مرة واحدة على الخادم وبتوصل للاتنين */
+function resolveShot(room, res, now, ev) {
+  const sh = room.shot;
+  if (!sh || sh.res) return;
+  sh.res = res;
+  const k = 1 - sh.att;
+  if (res === 'goal') {
+    room.score[sh.att]++;
+    room.poss = -1; room.bx = .5;
+    ev.push({ e: 'goal', seat: sh.att, score: room.score.slice() });
+  } else {
+    room.poss = k; room.bx = k ? .7 : .3;
+    ev.push({ e: 'miss', res, keeper: k });
+  }
+  room.nextAt = now + Math.round((sh.dur || 1) * 1000) + SHOT_HOLD_MS;
 }
 
 export function launchShot(room, tx, ty, dur, pw, now, ev) {
@@ -284,21 +343,16 @@ export function launchShot(room, tx, ty, dur, pw, now, ev) {
   sh.pw = sh.rocket ? 1 : cl(+pw || 0, 0, 1);
   if (sh.rocket) sh.dur = Math.round(sh.dur * .62 * 100) / 100;
   sh.sx = sh.kx;
-  sh.res = judge(room, sh.tx, sh.ty, sh.pw);
-  const k = 1 - sh.att;
-  if (sh.res === 'goal') {
-    room.score[sh.att]++;
-    room.poss = -1; room.bx = .5;
-    ev.push({ e: 'goal', seat: sh.att, score: room.score.slice() });
-  } else {
-    room.poss = k; room.bx = k ? .7 : .3;
-    ev.push({ e: 'miss', res: sh.res, keeper: k });
-  }
-  room.nextAt = now + Math.round(sh.dur * 1000) + SHOT_HOLD_MS;
-  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: sh.res, kx: sh.sx, free: !!sh.free, wallX: sh.wallX || 0 });
+  const geo = geometry(room, sh.tx, sh.ty);
+  sh.res = null;
+  room.nextAt = 0;
+  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: null, kx: sh.sx, free: !!sh.free, wallX: sh.wallX || 0 });
+  if (geo) resolveShot(room, geo, now, ev);   /* برّه أو في القائم: مفيش سؤال حارس */
+  else openSave(room, now, ev);               /* على المرمى: الحارس بيجاوب */
 }
 
 function afterShot(room, now, ev) {
+  room.save = null;
   if (room.score[0] >= room.cfg.goalsTo || room.score[1] >= room.cfg.goalsTo) return endMatch(room, now, ev, 'goals');
   if (room.timeLeft <= 0) return endMatch(room, now, ev, 'time');
   room.shot = null;
@@ -307,7 +361,7 @@ function afterShot(room, now, ev) {
 
 function endMatch(room, now, ev, reason) {
   room.status = 'ended';
-  room.round = null; room.shot = null; room.nextAt = 0;
+  room.round = null; room.shot = null; room.save = null; room.nextAt = 0;
   room.reason = reason || 'end';
   ev.push({ e: 'end', score: room.score.slice(), reason: room.reason });
 }
@@ -331,7 +385,11 @@ export function tick(room, now, ev) {
     if (room.shot) {
       const sh = room.shot;
       /* مفيش تسديد أوتوماتيك: الكورة بتستنى اللاعب اللي بيشوط */
-      if (sh.launched && sh.res && now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
+      if (!sh.launched) { /* مستنيين اللاعب يسدد */ }
+      else if (!sh.res) {
+        /* الكورة في الهوا أو واقفة على خط المرمى لحد ما الحارس يجاوب أو الخمس ثواني تخلص */
+        if (room.save && !room.save.res && now >= room.save.deadline) { finishSave(room, 'goal', now, ev); acted = true; }
+      } else if (now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
     } else if (room.round) {
       const r = room.round;
       if (!r.closed) {
@@ -451,6 +509,7 @@ export function snapshot(room, seat, now) {
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
       correct: r.reveal ? r.correctIdx : null
     } : null,
+    save: room.save ? { n: room.save.n, seat: room.save.seat, q: room.save.q, o: room.save.order.map(i => room.save.o[i]), order: room.save.order.slice(), left: Math.max(0, Math.round((room.save.deadline - now) / 100) / 10), done: !!room.save.res, correct: room.save.res ? room.save.correctIdx : null } : null,
     shot: sh ? { att: sh.att, rocket: !!sh.rocket, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
@@ -459,6 +518,7 @@ export function snapshot(room, seat, now) {
 export function dueAt(room) {
   if (room.status !== 'playing') return room.status === 'ended' ? 0 : (room.updated + IDLE_MS);
   if (room.pausedAt) return 0;
+  if (room.save && !room.save.res) return room.save.deadline;
   if (room.shot) {
     const sh = room.shot;
     if (!sh.launched) return 0;   /* مستنيين اللاعب يسدد: مفيش مؤقت */
