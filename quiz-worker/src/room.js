@@ -446,7 +446,13 @@ export function answer(room, seat, idx, now, ev, n) {
     /* الفاول: اللاعب اللي خلّص محاولاته الاتنين في نفس السؤال من غير إجابة صح.
        مش بيتحسب عبر أسئلة مختلفة، عشان السؤال مايتقفلش قبل ما الاتنين يخلصوا. */
     /* غلطتين متتاليتين من نفس اللاعب = فاول واحد عليه، بينفذ في السؤال اللي بعده */
-    if ((room.streak[seat] || 0) >= 2) { room.streak[seat] = 0; room.freeQueue = room.freeQueue || []; if (room.freeQueue.length < 2) room.freeQueue.push(1 - seat); }
+    if ((room.streak[seat] || 0) >= 2) {
+      room.streak[seat] = 0;
+      room.freeQueue = room.freeQueue || [];
+      if (room.freeQueue.length < 2) room.freeQueue.push(1 - seat);
+      /* الفاول بيتنفذ على طول بعد الغلطتين، مش مستني السؤال اللي بعده */
+      if (r && !r.closed) { r.foulFor = null; closeRound(room, now, ev, 'foul'); }
+    }
   }
   if (r.done[0] && r.done[1]) closeRound(room, now, ev, 'miss');
   return null;
