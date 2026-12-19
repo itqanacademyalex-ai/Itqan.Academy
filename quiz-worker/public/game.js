@@ -497,6 +497,14 @@ function saveBar(who,frac){const h=$('h'+who);if(!h)return;
  if(svBar.parentNode!==h)h.insertBefore(svBar,h.firstChild);
  svBar.style.width=(cl(frac,0,1)*100).toFixed(1)+'%'}
 function hideSaveBar(){if(svBar&&svBar.parentNode)svBar.parentNode.removeChild(svBar)}
+/* شريط نافذة الصاروخ: بيبان في كل سؤال طول ما الكورة في نص ملعب الخصم */
+let rockBar=null;
+function rockWindowBar(who,frac){const h=$('h'+who);if(!h)return;
+ if(!rockBar){rockBar=document.createElement('div');rockBar.id='rockbar';
+  rockBar.style.cssText='height:7px;border-radius:4px;background:linear-gradient(90deg,#ffb347,#ff6a3c);margin:0 0 6px;opacity:.92;transition:width .12s linear'}
+ if(rockBar.parentNode!==h)h.insertBefore(rockBar,h.firstChild);
+ rockBar.style.width=(cl(frac,0,1)*100).toFixed(1)+'%'}
+function hideRockBar(){if(rockBar&&rockBar.parentNode)rockBar.parentNode.removeChild(rockBar)}
 /* الصاروخ: الكورة بتتشاط فجأة على مرمى الخصم، والخصم بيدافع بسؤال في ٥ ثواني */
 function fireRocketLocal(w){
  if(st!=='play'&&st!=='shoot')return;
@@ -579,6 +587,10 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
  statsTick(dt);
  if(!clkPaused)timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;$('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
  if(st=='play'){for(let p=0;p<2;p++)if(tk[p]>0){tk[p]-=dt;if(tk[p]<=0)unlock(p)}
+  /* نافذة الصاروخ: الكورة عدّت نص ملعب الخصم والسؤال لسه في أول ٥ ثواني */
+  {const el2=(performance.now()-(ST&&ST.q0||0))/1000;let shown=false;
+   for(let p=0;p<2;p++){if(poss===p&&!done&&el2<5&&(p===0?bx>.52:bx<.48)){rockWindowBar(p,1-el2/5);shown=true}}
+   if(!shown)hideRockBar()}
   if(mode==1&&!done&&botT>0){botT-=dt;const pr=botD>0?cl(1-botT/botD,0,1):1;$('bb1').firstChild.style.width=(pr*100).toFixed(0)+'%';if(botT<=0){$('bb1').firstChild.style.width='100%';botAnswer()}}
   bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);
   if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<=0){timeUp();}}
@@ -662,6 +674,16 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   g.fillStyle='#ffd9a8';g.beginPath();g.arc(0,-34,7,0,7);g.fill();
   g.restore();g.globalAlpha=1}
  g.strokeStyle='#fff';g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(gx-gw/2,gy+2);g.lineTo(gx-gw/2,gy-gh);g.lineTo(gx+gw/2,gy-gh);g.lineTo(gx+gw/2,gy+2);g.stroke();
+ /* الكورة هزّت الشبكة: الشبكة بتموج، وفيه وميض عند نقطة الدخول */
+ if(S.res==='goal'&&S.rt<.85&&!RM){const a=Math.max(0,1-S.rt/.85),amp=13*a*Math.sin(S.rt*34),fx2=gx+S.tx*gw,fy2=gy-S.ty*gh;
+  g.save();g.beginPath();g.rect(gx-gw/2,gy-gh,gw,gh+2);g.clip();
+  g.strokeStyle='rgba(255,255,255,'+(.5*a+.15)+')';g.lineWidth=1.4;
+  for(let i=0;i<=12;i++){const x=gx-gw/2+i*gw/12,d2=Math.abs(x-fx2)/gw;const off=amp*(1-Math.min(1,d2*1.6));
+   g.beginPath();g.moveTo(x,gy-gh);g.lineTo(x+off,gy+2);g.stroke()}
+  for(let j=0;j<=6;j++){const y=gy-gh+j*gh/6;g.beginPath();g.moveTo(gx-gw/2,y+amp*.55);g.lineTo(gx+gw/2,y+amp*.55);g.stroke()}
+  g.restore();
+  const fl=Math.max(0,1-S.rt*2.4);
+  g.fillStyle='rgba(255,255,255,'+(.55*fl)+')';g.beginPath();g.arc(fx2,fy2,16+34*(1-fl),0,7);g.fill()}
  if(S.free){const wx=gx+(S.wallX||0)*gw;for(let i=0;i<4;i++)fig(wx+(i-1.5)*27,306,1.35,'#e0492f','#1b1b1b','',0,1,false,tm,0,0)}
  const tX=gx+S.tx*gw,tY=gy-S.ty*gh;/* قبل التسديد الكورة عند رجل اللي بيشوط، مش في نص المرمى */
  let X=S.fly?gx:gx+26,Y=(S.y0||330)+(S.fly?0:2),r=14;
@@ -688,7 +710,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
 function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}
  const cdt=Math.min(.05,Math.max(0,tm-(window.__camT||tm)));window.__camT=tm;
- if(st=='shoot'){const bs=ballScr;if(S.fly&&bs)camAim(1.18,bs.x,200);else camAim(1.14,450,196)}
+ if(st=='shoot'){const bs=ballScr;if(S&&S.rocket)camAim(1.02,450,196);else if(S.fly&&bs)camAim(1.18,bs.x,200);else camAim(1.14,450,196)}
  else{const bp=Pr(bu,bv);camAim(1.08,bp[0],188)}
  camStep(cdt);
  g.clearRect(0,0,CW,CH);g.save();camOn();if(st=='shoot')drawShoot(tm);else drawPlay();camOff();
@@ -1070,7 +1092,10 @@ function updateOnline(dt){
   timeLeft=onlineLeft;
   $('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
   bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);statsTick(dt);
-  if(st!=='shoot'||!S){hideSaveBar();return;}
+  if(st==='play'){const el2=60-(qT||0);let sh2=false;
+    for(let p=0;p<2;p++){if(poss===p&&!done&&el2<5&&(p===0?bx>.52:bx<.48)){rockWindowBar(p,1-el2/5);sh2=true}}
+    if(!sh2)hideRockBar()}
+  if(st!=='shoot'||!S){hideSaveBar();hideRockBar();return;}
   if(curSave&&!curSave.done)saveBar(me,cl((curSave.left||0)/5,0,1));else hideSaveBar();
   if(!S.fly){
     if(me!==S.att){
