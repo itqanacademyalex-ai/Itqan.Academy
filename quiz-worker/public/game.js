@@ -1,4 +1,4 @@
-import { BANKS, ONLINE_TOPICS, TOPIC_LABEL, bankDeck, genTopic } from './quiz-data.js';
+import { BANKS, ONLINE_TOPICS, TOPIC_LABEL, bankDeck, genTopic, ROUND_SECONDS } from './quiz-data.js';
 import { Net } from './net.js';
 import { L, pickL, t, getLang, setLang, applyStatic } from './i18n.js';
 import { qrMatrix } from './qr.js';
@@ -132,16 +132,13 @@ function camOn(){const hw=CW/(2*CAM.z),hh=CH/(2*CAM.z);
  const fx=cl(CAM.fx,hw,CW-hw),fy=cl(CAM.fy,hh,CH-hh);
  g.save();g.translate(CW/2,CH/2);g.scale(CAM.z,CAM.z);g.translate(-fx,-fy)}
 function camOff(){g.restore()}
-/* عدد اللاعبين في الفريق: 11 على الشاشة الكبيرة، أقل على الموبايل، ويتظبط من ?n= */
-const TEAM_N=(function(){const q=new URLSearchParams(location.search).get('n');const v=q?parseInt(q,10):0;
- if(v>=3&&v<=11)return v;return (innerWidth||900)<620?7:11})();
-function mkRole(n){const rows=[];
- const d=Math.max(1,Math.round(n*0.4)),f=Math.max(1,n-d-Math.ceil((n-d)*0.55)),m=n-d-f;
- const band=(c,depth,l0,l1)=>{for(let k=0;k<c;k++){const lane=c===1?0.5:l0+(l1-l0)*k/(c-1);rows.push([depth,lane])}};
- band(d,-0.32,0.14,0.86);band(m,-0.06,0.16,0.84);band(f,0.14,0.32,0.68);
- return [[0,.5]].concat(rows)}
-const ROLE=mkRole(TEAM_N-1);
-const OUT=(function(){const a=[];for(let i=1;i<TEAM_N;i++)a.push(i);return a})();
+/* كل فريق خمسة على كل الشاشات: حارس + ٤ لاعبين. مفيش تبديل حسب عرض الشاشة. */
+const TEAM_N=5;
+/* تشكيل الخماسي: [عمق نسبي للكورة، lane] — مدافع، جناحين، مهاجم */
+const ROLE=[[0,.5],[-.30,.5],[-.10,.24],[-.10,.76],[.16,.5]];
+/* عمق كل دور وهو بيدافع: بيرجع ورا الكورة ناحية مرماه */
+const BACK=[0,.30,.20,.20,.07];
+const OUT=[1,2,3,4];
 let T=[[],[]],H=null,FL=null,bu=.5,bv=.5,BG=null;
 /* تشكيل منتشر: كل لاعب ليه عمق وlane ثابتين، مع تحرك خفيف من غير كرة، ومفيش حد بيخرج بره الملعب */
 const FORM_CLAMP_U=[0.035,0.965],FORM_CLAMP_V=[0.10,0.90];
@@ -151,7 +148,7 @@ function tgt(t,i){const d=dirOf(t);
  const o=ROLE[i][0],l=ROLE[i][1];let u,v;const me=T[t]&&T[t][i];
  if(H&&H.t==t&&H.i==i){u=bx;v=cl(me?me.v:.5,.2,.8)}
  else if(poss==t||poss==-1){u=bx+d*o;v=l}
- else{u=bx-d*[0,.3,.18,.1,.04][i];v=l*.6+bv*.4}
+ else{u=bx-d*BACK[i];v=l*.6+bv*.4}
  const pr=pressers(),tm=performance.now()/1000,ph=me?me.ph:0;
  if(!(H&&H.t==t&&H.i==i)&&pr[t]!=i){
   u+=0.020*Math.sin(tm*0.55+ph);
@@ -166,7 +163,7 @@ function fly(t,i,dur){FL={fu:bu,fv:bv,t:0,dur,to:{t,i}};H=null}
 function toNear(w,dur){fly(w,nearest(w,bu,bv),dur)}
 function holdNear(k){H={t:k,i:nearest(k,bx,.5)};FL=null}
 function kickoff(){H=null;FL=null;bu=bv=.5}
-function passBall(w){const h=H?H.i:1,o=ROLE[h][0];let c=OUT.filter(i=>i!=h&&ROLE[i][0]>=o-.1);if(!c.length)c=OUT.filter(i=>i!=h);fly(w,c[R(0,c.length-1)],.55)}
+function passBall(w){const h=H?H.i:1,o=ROLE[h][0];let c=OUT.filter(i=>i!=h&&ROLE[i][0]>=o-.15);if(!c.length)c=OUT.filter(i=>i!=h);fly(w,c[R(0,c.length-1)],.55)}
 function sim(dt){const pr=pressers();
  for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p=T[t][i];let q=tgt(t,i);if(pr[t]==i)q=[bu,bv];
   const dx=q[0]-p.u,dy=q[1]-p.v,dd=Math.hypot(dx,dy*.6),sp=Math.min((i==0?.16:.3)*dt,dd*4*dt);
@@ -187,11 +184,26 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
   x.fillStyle='rgba(255,255,255,.2)';[[a2,b2,[b2[0],b2[1]-h],[a2[0],a2[1]-h]],[[a[0],a[1]-h],[a2[0],a2[1]-h],[b2[0],b2[1]-h],[b[0],b[1]-h]]].forEach(q=>{x.beginPath();q.forEach((z,j)=>j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.closePath();x.fill()});
   x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0],a[1]-h);x.lineTo(b[0],b[1]-h);x.lineTo(b[0],b[1]);x.stroke()});
  return c}
-function drawBall(){const q=Pr(bu,bv),s=Sc(bv);let z=0;if(FL)z=Math.sin(Math.min(1,FL.t)*Math.PI)*26;else if(H)z=Math.abs(Math.sin(T[H.t][H.i].ph))*5;
- g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(q[0],q[1],6*s,2.5*s,0,0,7);g.fill();
- g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1]-(z+5)*s,6.5*s,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=1.5;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(q[0],q[1]-(z+5)*s,2.4*s,0,7);g.fill()}
+/* نقطة رسم الكورة: قدام قدم صاحبها وبعيدة عن جسمه، عشان مفيش لاعب يغطيها */
+function ballPoint(){const q=Pr(bu,bv),s=Sc(bv);let lift=0,dx=0;
+ if(FL){lift=Math.sin(Math.min(1,FL.t)*Math.PI)*26}
+ else if(H){const p=T[H.t][H.i];lift=Math.abs(Math.sin(p.ph))*4;dx=(p.f||1)*20*s}
+ return {x:q[0]+dx,y:q[1]-(lift+10)*s,r:10.5*s,s:s,gx:q[0]+dx,gy:q[1]}}
+function drawBall(){const b=ballPoint();
+ g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(b.gx,b.gy,b.r*1.05,b.r*.5,0,0,7);g.fill();
+ g.fillStyle='#111';g.beginPath();g.arc(b.x,b.y,b.r+2,0,7);g.fill();
+ g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();
+ g.fillStyle='#111';g.beginPath();g.arc(b.x,b.y,b.r*.36,0,7);g.fill();
+ window.__qball={x:b.x,y:b.y,r:b.r+2}}
+/* صاحب الكورة: دايرة على الأرض بلون فريقه + سهم فوق راسه */
+function ownerMark(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v),c=TC[t]||'#2f6df0',bob=Math.sin(tm*4)*2;
+ g.save();
+ g.globalAlpha=.5+.22*Math.sin(tm*5);g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1]+2*s,21*s,8*s,0,0,7);g.stroke();g.globalAlpha=1;
+ const y=q[1]-64*s+bob;
+ g.fillStyle=c;g.strokeStyle='#fff';g.lineWidth=2.2;g.beginPath();g.moveTo(q[0],y+6*s);g.lineTo(q[0]-7*s,y-4*s);g.lineTo(q[0]+7*s,y-4*s);g.closePath();g.fill();g.stroke();
+ g.restore()}
 function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.now()/1000,col=t=>t?'255,90,90':'90,150,255',e=[];
- if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2;g.strokeStyle='rgba('+col(H.t)+',.35)';for(let i=1;i<TEAM_N;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
+ if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2.5;g.strokeStyle='rgba('+col(H.t)+',.5)';for(let i=1;i<TEAM_N;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
@@ -199,7 +211,9 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.no
  if(!window.__qformT||performance.now()-window.__qformT>200){window.__qformT=performance.now();
   let u0=9,u1=-9,v0=9,v1=-9;for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p2=T[t][i];u0=Math.min(u0,p2.u);u1=Math.max(u1,p2.u);v0=Math.min(v0,p2.v);v1=Math.max(v1,p2.v)}
   window.__qform={n:TEAM_N,uMin:+u0.toFixed(3),uMax:+u1.toFixed(3),vMin:+v0.toFixed(3),vMax:+v1.toFixed(3)}}
- const q=Pr(bu,bv),s=Sc(bv);window.__qplay={x:q[0],y:q[1],bu:bu,bv:bv};g.strokeStyle=poss>=0?'rgba('+col(poss)+',.95)':'rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],15*s+Math.sin(tm*8)*1.5,6*s,0,0,7);g.stroke();drawBall()}
+ const q=Pr(bu,bv);window.__qplay={x:q[0],y:q[1],bu:bu,bv:bv};
+ if(H)ownerMark(H.t,H.i,tm);
+ drawBall()}
 
 initTeams();
 (function(){const s=document.getElementById("tp"),f=document.createDocumentFragment();Object.keys(BANKS).forEach(function(k,i){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;if(i===0)o.selected=true;f.appendChild(o)});s.insertBefore(f,s.firstChild)})();
@@ -292,15 +306,22 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
   });
 })();
 
+let possShown=-2;
+function paintPoss(){if(possShown===poss)return;possShown=poss;
+ try{for(let p=0;p<2;p++){const e=$('nm'+p);if(e)e.textContent=(poss===p?'⚽ ':'')+nm[p]}
+  const h0=$('n0'),h1=$('n1');
+  if(h0)h0.textContent=(poss===0?'⚽ ':'')+nm[0];
+  if(h1)h1.textContent=(poss===1?'⚽ ':'')+(mode==1&&!online?'🤖 ':'')+nm[1]}catch(e){}}
 function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){let s;if(st!='shoot'&&done&&lwin==null)s=L('✖ Time up — no answer shown','✖ الوقت خلص — الإجابة مش بتظهر');else if(st!='shoot'&&done&&lwin!=null)s=(lwin===p)?L('✔ Correct — ball won','✔ صح — الكورة معاك'):L('✖ Question closed','✖ السؤال اتقفل');else if(st!='shoot'&&ldone[p])s=L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');else if(st!='shoot'&&attempts[p]>=1)s=L('One attempt left','فاضل لك محاولة واحدة');else if(st=='shoot')s=S.att==p?L('🎯 Drag the ball to shoot!','🎯 اسحب الكورة عشان تسدد!'):L('🧤 Hold ◀ ▶ to move and save!','🧤 امسك ◀ ▶ تتحرك وتصدّ!');else if(poss<0)s=L('⚽ Ball in the middle – answer first to win it!','⚽ الكورة في النص – جاوب الأول تاخدها!');else if(poss==p)s=ready(p)?L('🔥 One more correct answer = SHOT!','🔥 إجابة صح كمان = تسديدة!'):L('⚽ You have the ball – answer to pass!','⚽ الكورة معاك – جاوب تعمل باص!');else s=L('🏃 Answer first to steal the ball!','🏃 جاوب الأول تسرق الكورة!');$('st'+p).textContent=s}
+ paintPoss();
  if(mode==1){let s;if(st=='shoot')s=S.att==1?L('🤖 Computer shoots in a moment…','🤖 الكمبيوتر هيسدد كمان لحظة…'):L('🧤 Computer is in goal','🧤 الكمبيوتر في المرمى');else if(done)s='🤖';else if(botAns)s=L('🤖 Missed it – your chance!','🤖 فوّتها – دي فرصتك!');else if(botT>0)s=L('🤖 Thinking…','🤖 بيفكر…');else s='🤖';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
 let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
-function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<4?1:qNo<8?2:3;qNo++;cur=gen(topic,lvl);
+function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<5?1:2;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
- if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=20;tk=[0,0];const qh=fmt(cur.q);
+ if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=ROUND_SECONDS;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
- if(mode==1){const d=cur.d||2;qT=Math.max(20,d>=3?21:d==2?17:15);const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
+ if(mode==1){const d=cur.d||2;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
 function answer(p,i){ if(online)return answerOnline(p,i);
@@ -410,7 +431,15 @@ function judge(){const k=1-S.att,tx=S.tx,ty=S.ty,kd=S.botK?S.kdir:hold[k];let r;
 let paused=false;
 function timeUp(){ if(done)return;done=true;nextQ=1.1;for(let p=0;p<2;p++){$('h'+p).classList.add('closed')}msg=L('TIME UP','الوقت خلص');msgCol='#ffd84a';msgT=1.5;updStatus()}
 function revealAnswer(){ if(done)return;done=true;nextQ=1.7;for(let p=0;p<2;p++)for(let i=0;i<4;i++)if(opts[p][i]==cur.ans)$('b'+p+i).classList.add('ok');msg=L('ANSWER','الإجابة');msgCol='#9fe6b4';msgT=1.5;speak(L('The answer is '+cur.ans,'الإجابة هي '+cur.ans),1.2)}
-function setPaused(on){ if(online)return;if(st!='play'&&st!='shoot')return;if(on===paused)return;paused=on;const o=$('pauseov');if(o)o.style.display=on?'flex':'none';if(on){try{speechSynthesis.cancel()}catch(e){}stopAmb()}else startAmb()}
+/* الإيقاف: محلياً بيوقف اللعبة على الجهاز، وأونلاين بيتبعت للخادم فيوقف
+   الساعة والسؤال عند الاتنين. نفس الزرار ونفس الشاشة في الحالتين. */
+function paintPause(){const o=$('pauseov');if(o)o.style.display=paused?'flex':'none';
+ if(paused){try{speechSynthesis.cancel()}catch(e){}stopAmb()}else startAmb()}
+function setPaused(on){on=!!on;
+ if(st!='play'&&st!='shoot')return;
+ if(online){if(!net)return;net.send({t:'pause',on:on});return}
+ if(on===paused)return;
+ paused=on;paintPause()}
 function restartMatch(){ if(online)return;setPaused(false);const b=$('go');if(b&&b.onclick)b.onclick()}
 let mtMode='desc',endHead='',endScore=[0,0];
 /* ===== إحصائيات الماتش: بتتجمع من نفس الأحداث في الأونلاين واللوكال ===== */
@@ -471,7 +500,7 @@ function hideQuestionPanels(){
 }
 function endHtml(){return endHead+'<br>'+L('Final score: ','النتيجة النهائية: ')+endScore[0]+' - '+endScore[1]}
 function renderMt(){const m=$('mt');if(!m)return;if(mtMode==='desc')m.innerHTML=t('menu_desc');else if(mtMode==='end')m.innerHTML=endHtml();else m.innerHTML='⚽ Quiz Football'}
-function exitMatch(){ if(online)return;setPaused(false);st='menu';stopAmb();$('menu').style.display='flex';mtMode='brand';renderMt();$('go').textContent=L('Start match','ابدأ الماتش')}
+function exitMatch(){ if(online){leaveRoom();return}setPaused(false);st='menu';stopAmb();$('menu').style.display='flex';mtMode='brand';renderMt();$('go').textContent=L('Start match','ابدأ الماتش')}
 function finish(){ if(online)return;st='end';hideQuestionPanels();const r=score[0]>score[1]?(mode==1?L('🏆 You win!','🏆 إنت كسبت!'):L('🏆 '+nm[0]+' wins!','🏆 '+nm[0]+' كسب!')):score[1]>score[0]?(mode==1?L('🤖 The computer wins this one!','🤖 الكمبيوتر كسب المرة دي!'):L('🏆 '+nm[1]+' wins!','🏆 '+nm[1]+' كسب!')):L('🤝 It\'s a draw!','🤝 تعادل!');endHead=r;endScore=score.slice();mtMode='end';renderMt();showEnd();$('go').textContent=L('Play again','العب تاني');$('menu').style.display='flex';speak('Full time! '+r.replace(/[^\w\s!\']/g,''));bp(880,.5,'triangle');roar(2);stopAmb()}
 function wireMatchButtons(){
  const pb=$('pauseb');if(pb)pb.onclick=()=>setPaused(!paused);
@@ -484,7 +513,7 @@ $('go').onclick=()=>{ if(online)return;setMode($('md').value);nm=[$('i0').value|
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
 addEventListener('keyup',e=>{for(let p=0;p<2;p++){const i=KEYS[p].indexOf(e.code);if((i==0&&hold[p]==-1)||(i==2&&hold[p]==1))hold[p]=0}});
-function update(dt){ if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;if(paused)return;
+function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;
  /* clock pause: no time runs off while a shot is in the air, being judged, celebrated or reset for kickoff */
  const clkPaused=st=='shoot'&&(S.fly||S.res!=null);
  statsTick(dt);
@@ -686,6 +715,8 @@ function setOnlineUI(on){
   const lb=$('lobby');if(!lb)return;
   lb.style.display=on?'flex':'none';
   $('go').style.display=on?'none':'';
+  /* في الأونلاين الإعادة من شاشة النهاية، فالزرار جوه شاشة الإيقاف مالوش لازمة */
+  if($('prest'))$('prest').style.display=on?'none':'';
   const pdfRow=$('pdfrow');if(pdfRow)pdfRow.style.display=(on&&!host)?'none':'';
   /* صاحب الغرفة اللي حمّل ملف أسئلة يقدر يختار أسئلته في الأونلاين كمان */
   try{
@@ -753,6 +784,7 @@ function startOnlineMatch(){
 function applyState(s,ev){
   if(!s)return;
   matchStatus=s.status;
+  if(s.status==='playing'){const pz=!!s.pause;if(pz!==paused){paused=pz;paintPause()}}
   if(s.me!==undefined&&s.me>=0&&s.me!==me){me=s.me;document.body.classList.toggle('me1',me===1)}
   markPanels();
   nm=[(s.players[0]&&s.players[0].name)||L('Player 1','لاعب ١'),(s.players[1]&&s.players[1].name)||L('Player 2','لاعب ٢')];
@@ -890,6 +922,7 @@ function updStatusOnline(){
     }
     const el=$('st'+p);if(el.textContent!==t)el.textContent=t;
   }
+  paintPoss();
 }
 
 function answerOnline(p,i){
@@ -965,7 +998,7 @@ function updateOnline(dt){
 }
 
 function onlineEnd(s){
-  st='end';S=null;backUI();document.body.classList.add('onend');hideQuestionPanels();
+  st='end';S=null;if(paused){paused=false;paintPause()}backUI();document.body.classList.add('onend');hideQuestionPanels();
   const mine=s.score[me],theirs=s.score[1-me];
   const r=mine>theirs?L('🏆 You win!','🏆 إنت كسبت!'):theirs>mine?L(nm[1-me]+' wins this one!',nm[1-me]+' كسب المرة دي!'):L('🤝 It\'s a draw!','🤝 تعادل!');
   const why=s.reason==='drop'?L(' (opponent left the match)',' (الخصم ساب الماتش)'):'';
@@ -1036,7 +1069,7 @@ addEventListener('keyup',e=>{
 window.__qsay = (line, pre) => { try{ speak(String(line), 1.2, pre?String(pre):'') }catch(e){} };
 /* hook تشخيصي: بينهي الماتش فوراً عشان يتصوّر شكل شاشة النهاية */
 window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); else finish() }catch(e){} };
-window.__qz = () => ({st, online, me, poss, score: score.slice(), n: cur && cur.n, q: cur && cur.q,
+window.__qz = () => ({st, online, me, poss, paused, qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
 try{wireMatchButtons()}catch(e){}
