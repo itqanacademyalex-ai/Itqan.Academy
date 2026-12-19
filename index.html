@@ -3991,9 +3991,12 @@ async function matPanel(x,d,h){const B=hwModal('hwm','📎 ملفات الحصة
 async function matUp(c,d,h,f,prog){const mime=f.type||(/\.html?$/i.test(f.name)?'text/html':'application/octet-stream');
  const s=await hwApi({a:'mstart',c,d,h,name:f.name,mime});if(!s||!s.ok||!s.s)throw new Error(hwErr(s));
  const CH=1572864,tot=f.size,b64=bl=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const t=String(r.result),i=t.indexOf(';base64,');ok(i<0?'':t.slice(i+8))};r.onerror=()=>no(r.error);r.readAsDataURL(bl)});
- let off=0;while(off<tot){const en=Math.min(off+CH,tot);let j=await hwApi({a:'chunk',s:s.s,st:off,en:en-1,tot:String(tot),d:await b64(f.slice(off,en)),m:mime});
-  if(!j||!j.ok){const q=await hwApi({a:'status',s:s.s});if(q&&q.ok&&q.done)j={ok:1,done:1};else if(q&&q.ok&&q.r===en)j={ok:1};else throw new Error(hwErr(j))}
-  off=en;prog&&prog(off/tot);if(j.done)break}}
+ /* c و h مع كل جزء: السجل بيرفض أي جزء من غير بصمة المعلم (كان الرفع بيرجع «auth» عند أول جزء) — وبيرجّع رقم الملف بعد آخر جزء */
+ let off=0,fid='';while(off<tot){const en=Math.min(off+CH,tot);let j=await hwApi({a:'chunk',c,d,h,s:s.s,st:off,en:en-1,tot:String(tot),d:await b64(f.slice(off,en)),m:mime});
+  if(j&&j.id)fid=j.id;
+  if(!j||!j.ok){const q=await hwApi({a:'status',c,d,h,s:s.s});if(q&&q.ok&&q.done){j={ok:1,done:1};if(q.id)fid=q.id}else if(q&&q.ok&&q.r===en)j={ok:1};else throw new Error(hwErr(j))}
+  off=en;prog&&prog(off/tot);if(j.done)break}
+ return fid}
 /* ===== 📝 الواجب التلقائي: بصمة المعلم للغرفة (من كوده) — السجل بيقارنها بالبصمة اللي السكرتارية رفعتها ===== */
 async function hwH(r,p){if(!r||!p)return'';const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('itqan-hw|'+r+'|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 /* طلبات الواجبات: مهلة دقيقتين، ولو الرد مش JSON (صفحة خطأ من جوجل) بنرجّع السبب بدل «تعذّر الاتصال»، ولو النت قطع بنعيد مرة */
@@ -4043,7 +4046,7 @@ async function hwPanel(src){const B=hwModal('hwp','📝 الواجبات');
   if(j.key===false){sec.append(Object.assign(document.createElement('small'),{textContent:'⚠️ '+HWE.nokey}))}
   if(!j.items.length){sec.append(Object.assign(document.createElement('small'),{textContent:'لسه مفيش حصص متسجّلة.'}));return}
   j.items.forEach(it=>{const r=document.createElement('div');r.style.cssText='background:#2b3846;border-radius:12px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
-   const st=it.st=='pub'?'✅ منشور':it.st=='draft'?'✏️ مسودة — محتاج مراجعة':it.st=='run'?'⏳ بيتعمل في الخلفية…':it.st=='err'?'⚠️ '+esc(it.e||'فشل'):'—';r.innerHTML='<span style="flex:1;min-width:150px;line-height:1.6"><b>🗓 '+esc(hwNice(it.d))+'</b><br><small style="color:#8f9cab">'+st+(it.subs.length?' · '+it.subs.length+' حلّ':'')+'</small></span>';
+   const st=it.st=='pub'?'✅ منشور':it.st=='draft'?'✏️ مسودة — محتاج مراجعة':it.st=='run'?'⏳ بيتعمل في الخلفية…':it.st=='err'?'⚠️ '+esc(it.e||'فشل'):'—';r.innerHTML='<span style="flex:1;min-width:150px;line-height:1.6"><b>🗓 '+esc(hwNice(it.d))+'</b><br><small style="color:#8f9cab">'+st+(it.hw&&Array.isArray(it.hw.mat)&&it.hw.mat.length?' · 📎 ملف':'')+(it.subs.length?' · '+it.subs.length+' حلّ':'')+'</small></span>';
    if(!it.st||it.st=='err'||it.st=='run')r.append(hwBtn('✨ اعمل الواجب','#468f85',async function(){this.disabled=true;const btn=this,t0=Date.now(),tk=()=>{const q=Math.round((Date.now()-t0)/1000);btn.textContent='⏳ بيتعمل… '+Math.floor(q/60)+':'+String(q%60).padStart(2,'0')};tk();const iv=setInterval(tk,1000);
     /* الواجب بيكمل على السيرفر حتى لو النافذة اتقفلت — بيظهر «مسودة» لما تفتحها تاني */
     if(!r.querySelector('.hwnote'))r.append(Object.assign(document.createElement('small'),{className:'hwnote',textContent:'بياخد من نص دقيقة لدقيقتين. تقدر تقفل النافذة — الواجب هيكمل لوحده ويظهر «مسودة» لما ترجع.',style:'flex-basis:100%;color:#8f9cab'}));
@@ -4092,6 +4095,34 @@ function hwResDraw(R,x,d,h,j){
 function hwEdit(x,d,h,hw){const B=hwModal('hwe','✏️ واجب '+esc(x.t||'')+' — '+esc(hwNice(d)));B.innerHTML='';
  const ip='background:#1c2631;border:1px solid #33475a;border-radius:10px;padding:8px;color:#fff;font:inherit;width:100%;text-align:start';
  const ti=document.createElement('input');ti.style.cssText=ip;ti.value=hw.title||'';ti.placeholder='عنوان الواجب';B.append(ti);
+ /* 📎 ملف الواجب: بيترفع بنفس طريقة ملفات الحصة (في «📎 ملفات» الحصة على Drive) وبعدين بيتربط بالواجب */
+ const mb=document.createElement('div');mb.style.cssText='background:#2b3846;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px';
+ const mh=document.createElement('b');mh.style.cssText='color:#d8bf96;font-size:14px';mh.textContent='📎 ملف الواجب (اختياري)';
+ const mi=document.createElement('input');mi.type='file';mi.hidden=true;
+ const mnote=document.createElement('small');mnote.style.cssText='color:#8f9cab;line-height:1.7';mnote.textContent='الطالب بيشوف الملف جوه الواجب ويفتحه قبل ما يحل — PDF أو صورة أو Word… أي ملف.';
+ const madd=hwBtn('➕ ارفق ملف من الجهاز','#5b4b8a',()=>mi.click());madd.style.width='100%';madd.style.fontSize='16px';madd.style.padding='12px';
+ const ml=document.createElement('div');ml.style.cssText='display:flex;flex-direction:column;gap:6px';
+ mb.append(mh,mnote,mi,madd,ml);B.append(mb);
+ let mats=Array.isArray(hw.mat)?hw.mat.slice():[];
+ const mdraw=()=>{ml.innerHTML='';if(!mats.length){ml.innerHTML='<small style="color:#8f9cab">مفيش ملف مرفق — الواجب بيشتغل عادي من غير ملف.</small>';return}
+  mats.forEach(f=>{const r=document.createElement('div');r.style.cssText='background:#1c2631;border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center';
+   const n=document.createElement('span');n.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';n.textContent=matIcon(f)+' '+f.n;
+   const z=document.createElement('small');z.style.cssText='color:#8f9cab;flex:none';z.textContent=f.s?matSz(f.s):'';
+   r.append(n,z,hwBtn('👁','#33475a',()=>matOpen(f,x.c)),hwBtn('🗑','#6e4446',async function(){if(!confirm('تشيل «'+f.n+'» من الواجب؟'))return;this.disabled=true;
+    const k=await hwApi({a:'hwmat',c:x.c,d,h,id:f.id,del:1});if(!k||!k.ok){this.disabled=false;return alert('❌ '+hwErr(k))}mats=mats.filter(y=>y.id!=f.id);mdraw();toast('🗑','اتشال من الواجب')}));
+   ml.append(r)})};
+ mdraw();
+ mi.onchange=async()=>{const f=mi.files&&mi.files[0];mi.value='';if(!f)return;
+  if(!f.size){mnote.style.color='#e8a3a3';mnote.textContent='❌ «'+f.name+'» فاضي — اختار ملف فيه محتوى.';return}
+  if(f.size>200*1048576){mnote.style.color='#e8a3a3';mnote.textContent='❌ «'+f.name+'» أكبر من 200 ميجا — اضغطه أو قسّمه وجرّب تاني.';return}
+  const t0=madd.textContent;madd.disabled=true;mnote.style.color='#d8bf96';mnote.textContent='⏳ بيترفع: '+f.name+' — 0%';
+  try{const fid=await matUp(x.c,d,h,f,p=>{mnote.textContent='⏳ بيترفع: '+f.name+' — '+Math.round(p*100)+'%'});
+   if(!fid)throw new Error('الملف اترفع بس السجل مارجّعش رقمه');
+   const k=await hwApi({a:'hwmat',c:x.c,d,h,id:fid,n:f.name,m:f.type||'',s:f.size});
+   if(!k||!k.ok)throw new Error('الملف اترفع بس ماتربطش بالواجب — '+hwErr(k));
+   mats=Array.isArray(k.mat)?k.mat.slice():mats;mnote.style.color='#9ee6c4';mnote.textContent='✅ اتربط بالواجب: '+f.name;mdraw();toast('✅','الملف اتربط بالواجب')}
+  catch(e){mnote.style.color='#e8a3a3';mnote.textContent='❌ «'+f.name+'» مااترفعش: '+((e&&e.message)||e)+' — جرّب تاني'}
+  madd.disabled=false;madd.textContent=t0};
  const rows=(hw.qs||[]).map((q,i)=>{const c=document.createElement('div');c.style.cssText='background:#2b3846;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px';
   c.innerHTML='<small style="color:#d8bf96">'+(i+1)+') '+(hwTy[q.type]||'')+'</small>';const qa=document.createElement('textarea');qa.style.cssText=ip+';min-height:54px';qa.value=q.q;c.append(qa);
   let fig=q.fig||'';{const fg=hwFig(fig);if(fg){c.append(fg);const rb=hwBtn('🗑 شيل الرسمة','#6e4446',()=>{fig='';fg.remove();rb.remove()});c.append(rb)}}
@@ -4116,9 +4147,18 @@ const hwEn=hw=>{const t=(hw.title||'')+' '+(hw.qs||[]).map(q=>q.q+' '+(q.options
 function hwDev(){let v='';try{v=localStorage.getItem('itqan_dev')||''}catch(e){}if(!/^[A-Za-z0-9_-]{16,32}$/.test(v)){v=rnd();try{localStorage.setItem('itqan_dev',v)}catch(e){}}return v}
 function hwDone(c,d,set){const k='itqan_hwdone_'+c+'_'+d;try{if(set)localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return false}}
 function hwSolve(c,d,hw){const EN=hwEn(hw),L=(a,e)=>EN?e:a;const B=hwModal('hws','📝 '+esc(hw.title||L('الواجب','Homework')));B.innerHTML='';if(EN){B.style.direction='ltr';B.parentNode.style.direction='ltr'}
- if(hwDone(c,d)){B.innerHTML='<div style="text-align:center;font-size:19px;font-weight:800;color:#9ee6c4;padding:16px;line-height:1.8">'+L('✅ سلّمت الواجب ده قبل كده','✅ You already submitted this homework')+'<small style="display:block;font-size:14px;font-weight:600;color:#b5c1cc">'+L('مسموح بمحاولة واحدة بس — إجاباتك وصلت للمعلم.','Only one attempt is allowed — your answers reached your teacher.')+'</small></div>';return}
+ /* 📎 ملف الواجب: الطالب بيفتحه من جوه الواجب قبل ما يحل (من غير أي تسجيل دخول) — ومن غير ملف مفيش حاجة بتتغير */
+ const hmats=(Array.isArray(hw.mat)?hw.mat:[]).filter(f=>f&&f.id);
+ const hmatBox=()=>{if(!hmats.length)return null;const bx=document.createElement('div');bx.className='hmat';bx.style.cssText='background:#2b3846;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px';
+  const hd=document.createElement('small');hd.style.cssText='color:#d8bf96;font-weight:700';hd.textContent=L('📎 ملف الواجب — افتحه قبل ما تحل','📎 Homework file — open it before you solve');bx.append(hd);
+  hmats.forEach(f=>{const b=document.createElement('button');b.className='w hmo';b.style.cssText='width:100%;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#33475a;padding:10px 12px;font-weight:700;text-align:start';
+   const t=document.createElement('span');t.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';t.textContent=matIcon(f)+' '+f.n;
+   const o=document.createElement('small');o.style.cssText='flex:none;color:#b5c1cc';o.textContent=L('افتح','Open');
+   b.append(t,o);b.onclick=()=>matOpen(f,c);bx.append(b)});return bx};
+ if(hwDone(c,d)){B.innerHTML='<div style="text-align:center;font-size:19px;font-weight:800;color:#9ee6c4;padding:16px;line-height:1.8">'+L('✅ سلّمت الواجب ده قبل كده','✅ You already submitted this homework')+'<small style="display:block;font-size:14px;font-weight:600;color:#b5c1cc">'+L('مسموح بمحاولة واحدة بس — إجاباتك وصلت للمعلم.','Only one attempt is allowed — your answers reached your teacher.')+'</small></div>';const hmb=hmatBox();if(hmb)B.append(hmb);return}
  const HD={mcq:L('اختر الإجابة الصحيحة','Choose the correct answer'),tf:L('صح أم خطأ','True or False'),fill:L('أكمل','Complete'),short:L('أجب','Answer the question')};const ip='background:#1c2631;border:1px solid #33475a;border-radius:10px;padding:9px;color:#fff;font:inherit;width:100%;text-align:start';
  let nm='';try{nm=localStorage.getItem('itqan_nm')||''}catch(e){}const ni=document.createElement('input');ni.className='hin';ni.style.cssText=ip;ni.placeholder=L('اسمك','Your name');ni.value=nm;B.append(ni);
+ {const hmb0=hmatBox();if(hmb0)B.append(hmb0)}
  const get=hw.qs.map((q,i)=>{const c=document.createElement('div');c.className='hq';c.style.cssText='background:#2b3846;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px';
   if(EN)c.style.textAlign='left';const hd=document.createElement('small');hd.style.cssText='color:#d8bf96;font-weight:700';hd.textContent=(i+1)+'. '+(HD[q.type]||HD.short);c.append(hd);
   const qt=document.createElement('b');qt.style.cssText='line-height:1.9;white-space:pre-wrap';qt.innerHTML=fracH(q.q);c.append(qt);{const fg=hwFig(q.fig);if(fg)c.append(fg)}let fn;
