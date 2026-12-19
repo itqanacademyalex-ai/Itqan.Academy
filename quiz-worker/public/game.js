@@ -336,7 +336,7 @@ function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[
  if(mode==1){const d=cur.d||2;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus()}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
-function answer(p,i){ if(online)return answerOnline(p,i);
+function answer(p,i){ if(online){ if(st==='shoot'&&S&&S.att!==me)return answerSave(p,i); return answerOnline(p,i) }
  if(st!='play'||done||tk[p]>0||opts[p][i]===undefined)return;
  if(mode==1&&p==1)return;
  if(ldone[p])return;
@@ -461,7 +461,7 @@ function setPaused(on){on=!!on;
  paused=on;paintPause()}
 function restartMatch(){ if(online)return;setPaused(false);const b=$('go');if(b&&b.onclick)b.onclick()}
 let mtMode='desc',endHead='',endScore=[0,0];
-let rocketNext=false;
+let rocketNext=false,curSave=null;
 /* ===== إحصائيات الماتش: بتتجمع من نفس الأحداث في الأونلاين واللوكال ===== */
 let ST=null,missPend=[null,null];
 function okAnswerText(seat){ try{ const b=document.querySelector('#ob'+seat+' button.ok'); return b&&b.lastChild?String(b.lastChild.textContent).trim():'' }catch(e){ return '' } }
@@ -858,6 +858,8 @@ function applyState(s,ev){
     }
   }
   if(s.shot&&st!=='shoot')startShootOnline(s.shot.att,s.shot.free,s.shot.wallX,s.shot.rocket);
+  if(s.save&&st==='shoot'&&S)renderSave(s.save);
+  if(s.shot&&S&&S.fly&&S.res==null&&s.shot.res){S.pendingRes=s.shot.res}
   if(s.shot&&s.shot.launched&&S&&!S.fly)beginShotFlight(s.shot);
   if(s.shot&&!s.shot.launched&&S&&me!==s.shot.att){S.kx=s.shot.kx}
   if(poss!==prevPoss){
@@ -926,7 +928,8 @@ function updStatusOnline(){
   const r=net&&onlineStatus;
   for(let p=0;p<2;p++){
     let t='';
-    if(st==='shoot')t=(S&&S.att===p)?L('🎯 Shooting…','🎯 بيسدد…'):L('🧤 In goal','🧤 في المرمى');
+    if(st==='shoot')t=(S&&S.att===p)?L('🎯 Shooting…','🎯 بيسدد…'):
+      (curSave&&!curSave.done?L('🧤 Save it! '+Math.ceil(curSave.left)+'s','🧤 امنعها! '+Math.ceil(curSave.left)+'ث'):L('🧤 In goal','🧤 في المرمى'));
     else if(p!==me&&!peerOn)t=L('📴 Connection lost','📴 الاتصال ضاع');
     else if(cur&&cur.done&&p===me)t=L('✖ Out for this question','✖ خلصت محاولاتك في السؤال ده');
     else if(cur&&cur.locked&&p===me)t=L('✖ Not this one — try again','✖ مش دي — جرّب تاني');
@@ -966,18 +969,38 @@ function swipeOnline(p,nx,ny,sp,pwFixed){
   net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.06,1.15),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw});
 }
 
+/* سؤال الحارس: الحارس بيشوف سؤاله هو، وصاحب التسديدة بيستنى */
+function renderSave(sv){
+  curSave={n:sv.n,order:sv.order.slice(),left:sv.left,done:!!sv.done,correct:sv.correct};
+  const k=1-S.att;
+  if(k!==me)return;
+  opts[me]=sv.o.slice();
+  $('q'+me).innerHTML=fmt(sv.q);
+  for(let i=0;i<4;i++){const b=$('b'+me+i),v=opts[me][i];
+    b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';
+    b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
+  if(sv.done&&sv.correct!=null){for(let i=0;i<4;i++)if(opts[me][i]===sv.o[sv.correct])$('b'+me+i).classList.add('ok')}
+  $('ob'+me).style.display='grid';$('kb'+me).style.display='none';$('sw'+me).style.display='none';
+}
+function answerSave(p,i){
+  if(p!==me||!curSave||curSave.done||st!=='shoot')return;
+  const canon=curSave.order[i];if(canon===undefined)return;
+  curSave.done=true;lastPick=i;
+  net.send({t:'save',i:canon,n:curSave.n});
+  $('st'+me).textContent='…';
+}
 function startShootOnline(att,free,wallX,rocket){statsShot(att);
   if(st==='shoot')return;
-  if(rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}   /* البانر بيظهر عند الاتنين */
   st='shoot';msg='';msgT=0;
+  if(rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}   /* البانر بيظهر عند الاتنين */
   S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0,rocket:!!rocket};
   hold=[0,0];
   for(let p=0;p<2;p++){
     const mine=(p===me);
     $('ob'+p).style.display='none';
     $('sw'+p).style.display=(mine&&att===me)?'flex':'none';
-    $('kb'+p).style.display=(mine&&att!==me)?'grid':'none';
-    $('q'+p).textContent=mine?(att===me?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 You are the keeper!','🧤 إنت الحارس!')):'';
+    $('kb'+p).style.display='none';   /* مفيش أسهم للحارس: بيجاوب سؤاله */
+    $('q'+p).textContent=mine?(att===me?L('🔥 Scoring chance!','🔥 فرصة تسجيل!'):L('🧤 Save it — answer your question!','🧤 امنعها — جاوب سؤالك!')):'';
     unlock(p);
   }
   updStatusOnline();
@@ -1013,8 +1036,9 @@ function updateOnline(dt){
   } else if(S.res==null){
     S.u+=dt/S.dur;
     if(S.u>=1){
-      S.u=1;S.res=S.pendingRes||'goal';S.rt=0;
-      if(pendingScore){score=pendingScore.slice();pendingScore=null;updScore()}
+      S.u=1;
+      /* الكورة بتستنى على خط المرمى لحد ما الحارس يجاوب أو الخمس ثواني تخلص */
+      if(S.pendingRes){S.res=S.pendingRes;S.rt=0;if(pendingScore){score=pendingScore.slice();pendingScore=null;updScore()}}
     }
   } else {
     S.rt+=dt;
