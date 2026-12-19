@@ -609,7 +609,10 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
   if(SV&&!SV.res){SV.t-=dt;saveBar(S.svSeat,cl(SV.t/5,0,1));if(SV.t<=0){SV.res='goal';if(S.u>=1)finishShot('goal')}}
   if(!S.botK)S.kx=cl(S.kx+hold[k]*dt*KEEP_SPEED,-.42,.42);
   if(S.botK&&S.fly&&S.res==null&&S.u*S.dur>S.kre){const d=S.ktx-S.kx,stp=Math.min(Math.abs(d),1.15*dt);S.kx=cl(S.kx+Math.sign(d)*stp,-.42,.42);S.kdir=Math.sign(d)}
-  if(!S.fly){S.wait-=dt}   /* مفيش تسديد أوتوماتيك للطالب: الكورة بتستنى الطالب */
+  if(!S.fly){S.wait-=dt;
+   /* الكورة بتستنى الطالب. لو استنى كتير في الفري كيك بنقوله اسحب */
+   if(!S.hintSaid&&S.free&&S.wait<5&&mode!==1&&(S.att===0||S.att===1)&&!(mode==1&&S.att===1)){S.hintSaid=true;
+    msg=L('Drag the ball to take the free kick','اسحب الكورة عشان تشوط الفري كيك');msgT=2.4;msgCol='#ffd84a'}}
   /* الكمبيوتر لما يبقى هو اللي بيشوط (بعد فاول أو لما ياخد الكورة): بيشوط لوحده */
   if(mode==1&&S.att===1&&!S.fly&&S.wait<=0){if(!S.saidBot){S.saidBot=true;speak(L('The computer takes the free kick.','الكمبيوتر بيشوط الضربة الحرة.'),1.2)}const side=Math.random()<.5?-1:1;
    shotAt(cl(side*(.30+Math.random()*.12),-.45,.45),.9,1,.85)}
