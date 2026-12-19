@@ -57,6 +57,7 @@ export function newRoom(code, now, cfg) {
     round: null,
     shot: null,
     streak: [0, 0],
+    freeQueue: [],
     used: [],
     custom: null,                          /* أسئلة صاحب الغرفة من ملف: [{q,o,ans}] */
     timeLeft: 0,
@@ -364,7 +365,9 @@ function afterShot(room, now, ev) {
   if (room.score[0] >= room.cfg.goalsTo || room.score[1] >= room.cfg.goalsTo) return endMatch(room, now, ev, 'goals');
   if (room.timeLeft <= 0) return endMatch(room, now, ev, 'time');
   room.shot = null;
-  openRound(room, now, ev);
+  /* فاول تاني مستني: بيتنفذ على طول ورا الأول */
+  if (room.freeQueue && room.freeQueue.length) startFree(room, room.freeQueue.shift(), now, ev);
+  else openRound(room, now, ev);
 }
 
 function endMatch(room, now, ev, reason) {
@@ -404,7 +407,7 @@ export function tick(room, now, ev) {
         if (now >= r.deadline) { closeRound(room, now, ev, 'timeout'); acted = true; }
       } else if (now >= room.nextAt) {
         room.round = null;
-        const f = room.pendingFree; room.pendingFree = null;
+        const f = (room.freeQueue && room.freeQueue.length) ? room.freeQueue.shift() : null;
         if (f != null) startFree(room, f, now, ev); else openRound(room, now, ev);
         acted = true;
       }
@@ -443,7 +446,7 @@ export function answer(room, seat, idx, now, ev, n) {
     /* الفاول: اللاعب اللي خلّص محاولاته الاتنين في نفس السؤال من غير إجابة صح.
        مش بيتحسب عبر أسئلة مختلفة، عشان السؤال مايتقفلش قبل ما الاتنين يخلصوا. */
     /* غلطتين متتاليتين من نفس اللاعب = فاول واحد عليه، بينفذ في السؤال اللي بعده */
-    if ((room.streak[seat] || 0) >= 2) { room.streak[seat] = 0; if (room.pendingFree == null) room.pendingFree = 1 - seat; }
+    if ((room.streak[seat] || 0) >= 2) { room.streak[seat] = 0; room.freeQueue = room.freeQueue || []; if (room.freeQueue.length < 2) room.freeQueue.push(1 - seat); }
   }
   if (r.done[0] && r.done[1]) closeRound(room, now, ev, 'miss');
   return null;
@@ -474,7 +477,7 @@ function closeRound(room, now, ev, why) {
   room.nextAt = now + REVEAL_MS;
   ev.push({ e: 'reveal', correct: r.correctIdx });
   /* والفاول (لو فيه) بيتنفذ بعد ما الإجابة تظهر، مش بدل ما تظهر */
-  if (r.foulFor != null) room.pendingFree = r.foulFor;
+  if (r.foulFor != null) { room.freeQueue = room.freeQueue || []; if (room.freeQueue.length < 2) room.freeQueue.push(r.foulFor); }
 }
 
 export function keeper(room, seat, x, dir, now) {
