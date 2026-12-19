@@ -242,6 +242,13 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 const ready = (room, w) => w === 0 ? room.bx >= .88 : room.bx <= .12;
 
 function applyWin(room, w, now, ev) {
+  /* الصاروخ: الكورة بتتشاط فورًا على المرمى، والخصم بيدافع بسؤال في ٥ ثواني */
+  if (room.rocket === w) {
+    room.bx = w ? .88 : .12;
+    startShot(room, w, now, ev);
+    launchShot(room, Math.round((Math.random() * 2 - 1) * .10 * 100) / 100, .95, 1, 1, now, ev);
+    return;
+  }
   if (room.poss === -1) { room.poss = w; ev.push({ e: 'got', seat: w }); }
   else if (room.poss === w) {
     if (ready(room, w)) { startShot(room, w, now, ev); return; }
@@ -423,7 +430,7 @@ export function answer(room, seat, idx, now, ev, n) {
     r.winner = seat;
     r.foulFor = null;
     /* سرعة: إجابة صح في أقل من ٥ ثواني والكورة في نص ملعب الخصم = التسديدة الجاية صاروخ */
-    room.rocket = (now - (r.startedAt || now) < 5000 && (seat === 0 ? room.bx >= .5 : room.bx <= .5)) ? seat : null;
+    room.rocket = (now - (r.startedAt || now) < 5000 && (seat === 0 ? room.bx > .52 : room.bx < .48)) ? seat : null;
     ev.push({ e: 'win', seat });
     closeRound(room, now, ev, 'win');
     return null;
