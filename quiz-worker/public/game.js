@@ -335,7 +335,7 @@ function newQ(){ if(online)return;attempts=[0,0];wrongFlag=[false,false];ldone=[
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
  if(mode==1){const d=cur.d||2;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus();
- if(foulPending!=null){const w2=foulPending;foulPending=null;setTimeout(function(){try{if(st==='play')startShoot(w2,true,cl((Math.random()*2-1)*.22,-.22,.22))}catch(e){}},700)}}
+ if(foulQueue.length){const w2=foulQueue.shift();setTimeout(function(){try{if(st==='play')startShoot(w2,true,cl((Math.random()*2-1)*.22,-.22,.22))}catch(e){}},700)}}
 addEventListener('resize',()=>{try{fitAll();fitQ()}catch(e){}});
 function answer(p,i){ if(online){ if(st==='shoot'&&S&&S.att!==me)return answerSave(p,i); return answerOnline(p,i) }
  if(st==='shoot'){if(SV&&!SV.res&&S&&p===S.svSeat)answerSaveLocal(p,i);return}
@@ -429,8 +429,8 @@ function resolve(w){done=true;statsPossession(w);nextQ=1.1;for(let p=0;p<2;p++){
  if(poss==-1){poss=w;toNear(w,.3);speak(you(w)?L('You win the ball!','إنت خدت الكورة!'):L(n+' wins the ball!',n+' خد الكورة!'))}
  else if(poss==w){if(ready(w)){startShoot(w);return}const nb=cl(bx+d*.13,.05,.95);move(bx+d*.13);passBall(w);speak((w==0?nb>=.88:nb<=.12)?(you(w)?L('You\'re in the box!','إنت جوّا منطقة الجزاء!'):L(n+' is in the box!',n+' جوّا منطقة الجزاء!')):pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Nice touch, they move up the pitch!','لمسة حلوة وطلعوا بالكورة!'],['Neat passing!','تمرير مضبوط!']]))}
  else{poss=w;toNear(w,.3);speak(you(w)?pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]):pickL([[sN(w)+' intercepts!',sN(w)+' قطع الكورة!'],[L('What a tackle by '+sN(w)+'!','تدخل جامد من '+sN(w)+'!'),'تدخل جامد من '+sN(w)+'!']]),1.2);bp(400,.2,'square')}updStatus()}
-function localFoul(p){const w=1-p;if(online||foulPending!=null)return;
- foulPending=w;rocketNext=false;
+function localFoul(p){const w=1-p;if(online)return;
+ if(foulQueue.length<2)foulQueue.push(w);rocketNext=false;
  msg=L('FOUL!','فاول!');msgCol='#ff9a3c';msgT=1.9;bp(180,.3,'square');
  speak(L('Foul by '+nm[p]+'! Free kick for '+nm[w]+'!','فاول من '+nm[p]+'! ضربة حرة لـ'+nm[w]+'!'),1.2)}
 function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:mode==1&&w==0,kdir:0,kre:0,ktx:0,free:!!free,wallX:wallX||0,rocket:!!rocketNext};rocketNext=false;
@@ -443,7 +443,7 @@ function startShoot(w,free,wallX){statsShot(w);st='shoot';msg='';msgT=0;S={att:w
  for(let p=0;p<2;p++){$('ob'+p).style.display='none';$('sw'+p).style.display=p==w?'flex':'none';$('kb'+p).style.display='none';   /* مفيش أسهم: الحارس بيجاوب سؤاله */$('q'+p).textContent=p==w?L('Scoring chance!','فرصة تسجيل!'):L('You are the keeper!','إنت الحارس!');unlock(p)}
  updStatus();speak(mode==1&&w==1?L('The computer is through on goal! Answer to save it!','الكمبيوتر لوحده قدام المرمى! جاوب عشان تصدّ!'):(you(w)?L('You\'re one on one with the keeper! Drag the ball to shoot!','إنت واحد قدام الحارس! اسحب الكورة عشان تسدد!'):L(nm[w]+' is one on one with the keeper! Drag the ball to shoot!',nm[w]+' واحد قدام الحارس! اسحب عشان يسدد!')),1.3);bp(500,.25)}
 function backUI(){for(let p=0;p<2;p++){$('ob'+p).style.display='';$('sw'+p).style.display='none';$('kb'+p).style.display='none'}}
-let fstreak=[0,0],foulPending=null;
+let fstreak=[0,0],foulQueue=[];
 const RM=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),pwOf=sp=>cl((sp-.35)/1.15,0,1),KEEP_SPEED=.95;
 function shotAt(tx,ty,dur,pw){if(st!='shoot'||S.fly)return;S.tx=cl(tx,-1,1);S.ty=cl(ty,.06,1.15);S.pw=cl(pw||0,0,1);
  if(S.rocket)S.pw=1;   /* الصاروخ أقوى وأسرع من أي تسديدة عادية */
@@ -1201,7 +1201,7 @@ window.__qsay = (line, pre) => { try{ speak(String(line), 1.2, pre?String(pre):'
 /* hook تشخيصي: بينهي الماتش فوراً عشان يتصوّر شكل شاشة النهاية */
 window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); else finish() }catch(e){} };
 window.__qteam = () => T.map(a=>a.map(p=>[+p.u.toFixed(3),+p.v.toFixed(3)]));
-window.__qz = () => ({st, online, me, poss, paused, foul: foulPending, streak: fstreak.slice(), qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
+window.__qz = () => ({st, online, me, poss, paused, foul: foulQueue.slice(), streak: fstreak.slice(), qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly, rocket: !!S.rocket, pw: S.pw } : null,
   sv: SV ? { q: SV.q, o: SV.o.slice(), correct: SV.correct, res: SV.res, t: Math.round(SV.t*10)/10, seat: S.svSeat } : null, status: onlineStatus, mstat: matchStatus, timeLeft, peer: peerOn});
