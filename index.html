@@ -863,6 +863,10 @@ const REG_URL='https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO
 const REG_KEY='PUT-YOUR-SECRET-KEY-HERE';
 /* توكن الحذف: بيتحسب من كلمة سر السكرتارية وقت الدخول، وبيتحفظ في نفس الجلسة — مابيوصلش لجهاز ولا بيتكتب في الصفحة */
 const dtTok=()=>{try{return sessionStorage.getItem('itqan_dt')||''}catch(e){return''}};
+/* 🧹 نسخة خادم إتقان (Cloudflare): بعد أي رفع ناجح بنمسح نسخة المعلمين اللي حصصهم اتغيّرت بس،
+   فاللي قاعد على شاشته بيشوف الحصة الجديدة في ثواني — من غير ما نضرب سجل جوجل كل شوية */
+const HUB_URL='https://itqan-hub.itqanacademy-alex.workers.dev';
+function tlPurge(names){try{if(!names||!names.length)return;fetch(HUB_URL+'/tlp',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:'itqan-tlp-9f4c7b',n:names.slice(0,60)})}).catch(()=>0)}catch(e){}}
 /* الرابط المكتوب في البرنامج له الأولوية على أي رابط قديم محفوظ على الجهاز */
 const regUrl=()=>{if(REG_URL)return REG_URL;try{return JSON.parse(localStorage.getItem('itqan_reg')||'{}').u||''}catch(e){return ''}};
 /* ===== 🗄 حسابات Drive المتعددة للتسجيلات =====
@@ -1025,13 +1029,17 @@ async function regRace(o,ms){const u=regUrl(),A=[];const go=(f)=>{const ac=new A
  try{const j=await Promise.any([go(sg=>fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),signal:sg}).then(r=>r.text()).then(t=>JSON.parse(t))),
   go(sg=>fetch(u+(u.includes('?')?'&':'?')+q+'&t='+Date.now(),{signal:sg}).then(r=>r.json()))]);A.forEach(a=>{try{a.abort()}catch(e){}});return j}catch(e){return null}}
 /* 🗓 «حصصي» بسرعة: نسخة خادم إتقان (Cloudflare) بترد في أقل من ثانية، ومعاها طلب سجل جوجل نفسه — أول رد سليم بيكسب */
-async function hubQ(o){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);try{const j=await (await fetch('https://itqan-hub.itqanacademy-alex.workers.dev/tl?'+new URLSearchParams(o),{signal:ac.signal,cache:'no-store'})).json();if(j&&j.ok)return j}catch(e){}finally{clearTimeout(t)}throw 0}
-async function tlFast(n,c){const hub=hubQ({n:n||'',c:c||''}).then(j=>{if(j.rooms)return j;throw 0});
- const reg=regQ({a:'tl',n,c},20000).then(j=>{if(j&&j.ok&&j.rooms)return j;throw 0});try{return await Promise.any([hub,reg])}catch(e){return null}}
+async function hubQ(o){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);try{const j=await (await fetch(HUB_URL+'/tl?'+new URLSearchParams(o),{signal:ac.signal,cache:'no-store'})).json();if(j&&j.ok)return j}catch(e){}finally{clearTimeout(t)}throw 0}
+async function tlFast(n,c,deep){const hub=hubQ({n:n||'',c:c||''}).then(j=>{if(j.rooms)return j;throw 0}).catch(()=>0);
+ const reg=()=>regQ({a:'tl',n,c},20000).then(j=>{if(j&&j.ok&&j.rooms)return j;throw 0}).catch(()=>0);
+ /* التحديث الدوري بيروح لخادم إتقان بس (رد في أقل من ثانية، ومابنضربش سجل جوجل كل ٣ ثواني).
+    سجل جوجل بيتبعت مع أول تحميل للصفحة، وبرضه لو الخادم ماردّش */
+ if(!deep)return await hub||await reg();
+ const r=reg();try{return await Promise.any([hub,r])}catch(e){return null}}
 async function tschSync(code){let R={},srv=0;
  /* جدول المعلم من سجل جوجل (اللي السكرتارية بتعدّله). لو السجل ماردّش (نت بطيء) مابنمسحش الحصص المحفوظة — بنستنى المحاولة الجاية */
  try{let n='';try{n=localStorage.getItem('itqan_tname')||''}catch(e){}const u=regUrl();if(u&&(n||code)){
-  const j=await tlFast(n,code||'');if(j&&j.ok&&j.rooms){R=j.rooms;srv=1;window.TL_DONE=1}}}catch(e){}
+  const deep=!window._tlDeep;window._tlDeep=1;const j=await tlFast(n,code||'',deep);if(j&&j.ok&&j.rooms){R=j.rooms;srv=1;window.TL_DONE=1}}}catch(e){}
  if(!srv){if(tsGet().length)return false;try{const J=await (await fetch('schedule.json?t='+Date.now(),{cache:'no-store'})).json();R=J.rooms||{}}catch(e){return false}}
  /* لو اسم المعلم معروف (من لينكه) بناخد حصصه هو بس — مانخمّنش المعلم من كود غرفة قديمة على الجهاز */
  let me=null;{let n='';try{n=localStorage.getItem('itqan_tname')||''}catch(e){}if(n)me={t:n}}if(!me){me=code&&R[code];if(!me){const k=tsGet().map(x=>x.c).find(c=>R[c]);me=k&&R[k]}}if(!me||!me.t)return false;
@@ -1043,15 +1051,18 @@ setTimeout(()=>{try{const m=sessionStorage.getItem('itqan_gmsg');if(m){sessionSt
 if(!new URLSearchParams(location.search).get('s')&&(tsGet().length||localStorage.getItem('itqan_tname')||Object.keys(localStorage).some(k=>/^itqan_tk_/.test(k))))
 {/* 🔄 جدول المعلم بيتحدّث لوحده: أول ما الصفحة تفتح، وكل 30 ثانية وهي قدامه، وأول ما يرجع للتطبيق/التاب.
    أي حصة جديدة أو استثنائية أو ميعاد اتغيّر بيظهر لوحده — وأكواد الحصص الجديدة بتتجاب بكوده المحفوظ من غير ما يكتبه تاني */
- let tsBusy=0;const tcGetL=()=>{try{return localStorage.getItem('itqan_tcode')||''}catch(e){return''}};
+ let tsBusy=0,tsFastT=Date.now(),tsIv=3000;const tcGetL=()=>{try{return localStorage.getItem('itqan_tcode')||''}catch(e){return''}};
+ const tick=()=>{clearTimeout(window._tsT);let ok=0;try{ok=!$('#join').hidden&&!document.hidden}catch(e){}
+  tsIv=(Date.now()-tsFastT<90000)?3000:6000; /* ٣ ثواني في أول دقيقة ونص، وبعدها ٦ — بدل ٣٠ ثانية */
+  if(ok)tsRe();else window._tsT=setTimeout(tick,20000)};
  const tsRe=async()=>{if(tsBusy)return;tsBusy=1;try{
    const ch=await tschSync(Object.keys(localStorage).filter(k=>/^itqan_tk_/.test(k)).map(k=>k.slice(9))[0]||'').catch(()=>false);
    const tc=tcGetL();let un=0;if(tc&&tsGet().some(x=>!tpGet(x.c))){const before=tsGet().filter(x=>tpGet(x.c)).length;await tbUnlock(tc).catch(()=>0);un=tsGet().filter(x=>tpGet(x.c)).length>before}
    const last=+sessionStorage.getItem('itqan_tsr')||0;
-   if((ch||un)&&!$('#join').hidden&&Date.now()-last>8000){sessionStorage.setItem('itqan_tsr',String(Date.now()));window.NOWARN=1;location.reload()}}catch(e){}finally{tsBusy=0}};
+   if(ch||un){tsFastT=Date.now(); /* بعد أي تغيير نرجع للسرعة */
+     if(!$('#join').hidden&&Date.now()-last>2500){sessionStorage.setItem('itqan_tsr',String(Date.now()));window.NOWARN=1;location.reload()}}}catch(e){}finally{tsBusy=0;window._tsT=setTimeout(tick,tsIv)}};
  {const tc=tcGetL();if(tc)tbUnlock(tc).catch(()=>0).then(tsRe);else tsRe()}window.tsRe=tsRe;
- const tick=()=>{try{if(!$('#join').hidden&&!document.hidden)tsRe()}catch(e){}};setInterval(tick,30000);
- document.addEventListener('visibilitychange',tick);addEventListener('focus',tick);addEventListener('online',tick)}
+ const back=()=>{tsFastT=Date.now();tick()};document.addEventListener('visibilitychange',back);addEventListener('focus',back);addEventListener('online',back)}
 /* المعلم في غرفة ثابتة على نفس الجهاز: تصريحه لسه صالح ← مايكتبش الكود السري تاني */
 /* المعلم يفتح حصته في ميعادها بس (من قبلها بربع ساعة لحد ما تخلص) — لو جدول الحصة متسجّل على جهازه */
 function tWin(rm){const X=tsGet().find(x=>x.c===rm);if(!X||!X.s.length)return{ok:1};const now=cNow(),n=now.getHours()*60+now.getMinutes(),D=now.getDay(),hm3=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
@@ -3389,7 +3400,11 @@ function sxAdhoc(){const P={};const f=t=>{new Intl.DateTimeFormat('en-GB',{timeZ
 const jsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}};
 function regSync(now){clearTimeout(regT);regT=setTimeout(async()=>{const c=regCfg(),u=regUrl();if(!u)return;const TBS=jsGet('itqan_tbsent'),TRS=jsGet('itqan_trsent'),TBD=[],TRD=[];const HH={},ALL=fxList().concat(sxAdhoc());for(const x of ALL){try{if(/^\d{4,6}$/.test(String(x.pin)))HH[x.room]=await hwH(x.room,String(x.pin))}catch(e){}}
  try{const _b=JSON.stringify({a:'put',k:REG_KEY,dt:dtTok(),del:fxDelGet(),tpins:await (async()=>{const out=[];for(const x of fxList()){if(!x.tn||!/^\d{4,6}$/.test(String(x.pin)))continue;try{const tc=tcFor(x.tn);if(tc!==String(x.pin)){const h=await trH(x.room,tc);if(TRS[x.room]&&TRS[x.room]!==h)TRD.push(TRS[x.room]);TRS[x.room]=h;out.push({h,p:String(x.pin)})}}catch(e){}}return out})(),teachers:await (async()=>{const out=[];for(const tn of [...new Set(fxList().map(x=>x.tn).filter(Boolean))]){try{const L=await tLink(tn);if(L.rooms.length){const h=await tbH(tn,L.code);if(TBS[tn]&&TBS[tn]!==h)TBD.push(TBS[tn]);TBS[tn]=h;out.push({h,b:L.b})}}catch(e){}}return out})(),tbdrop:TBD,trdrop:TRD,rooms:ALL.map(x=>({c:x.room,v:fpOf(x.pub),h:HH[x.room]||'',t:String(x.tn||'').slice(0,40),n:String(x.title||'').slice(0,60),s:(x.sch||[]).map(q=>q.date?[+q.d,q.t,+q.m||60,q.date]:[+q.d,q.t,+q.m||60])}))});const _hs=[...new Set([u].concat(typeof REC_HOSTS!=='undefined'?REC_HOSTS:[]))];let r=null;for(const _h of _hs){try{const _r=await fetch(_h,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:_b});if(!r)r=_r;else try{_r.json()}catch(e){}}catch(e){}}const j=r?await r.json():null;
-  if(j&&j.ok)try{localStorage.setItem('itqan_tbsent',JSON.stringify(TBS));localStorage.setItem('itqan_trsent',JSON.stringify(TRS))}catch(e){}
+  if(j&&j.ok){try{localStorage.setItem('itqan_tbsent',JSON.stringify(TBS));localStorage.setItem('itqan_trsent',JSON.stringify(TRS))}catch(e){}
+   /* 🧹 المعلمين اللي حصصهم اتغيّرت بس: نمسح نسختهم المحفوظة على خادم إتقان، فشاشة المعلم تجيب الجديد في ثواني */
+   try{const sg={};ALL.forEach(x=>{const tn=String(x.tn||'');if(!tn)return;(sg[tn]=sg[tn]||[]).push([x.room,String(x.title||''),String(x.tn||''),(x.sch||[]).map(q=>[+q.d,q.t,+q.m||60,q.date||''])])});
+    const oS=jsGet('itqan_tlsig'),chg=[];Object.keys(sg).forEach(k=>{const v=JSON.stringify(sg[k]);if(oS[k]!==v){chg.push(k);oS[k]=v}});Object.keys(oS).forEach(k=>{if(!sg[k]){chg.push(k);delete oS[k]}});
+    try{localStorage.setItem('itqan_tlsig',JSON.stringify(oS))}catch(e){};if(chg.length)tlPurge([...new Set(chg)])}catch(e){}}
   regMsg=j&&j.ok?'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
  const el=$('#regst');if(el)el.textContent=regMsg},now?0:1500)}
 /* ملف الجدول للموقع: السكرتارية تحمّله وترفعه على GitHub باسم schedule.json (أو تبعته) */
