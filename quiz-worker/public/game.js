@@ -419,11 +419,14 @@ function hexLab(h){h=String(h||'').replace('#','');if(h.length===3)h=h[0]+h[0]+h
  return [116*y-16,500*(x-y),200*(y-z)]}
 function colDist(a,b){const A=hexLab(a),B=hexLab(b);return Math.sqrt(Math.pow(A[0]-B[0],2)+Math.pow(A[1]-B[1],2)+Math.pow(A[2]-B[2],2))}
 
-/* ===== شعارات الفرق: ١٢ شعار مرسومين بالكود، كل واحد بياخد لون الفريق ===== */
+/* ===== شعارات الفرق: ١٢ شعار مرسومين بالكود، كل واحد بألوانه الثابتة ===== */
 const NBADGE=12;let BADGE=[0,1];
 function bShade(c,f){try{const n=parseInt(c.slice(1),16);let R=(n>>16)&255,G=(n>>8)&255,B=n&255;
  const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return 'rgb('+m(R)+','+m(G)+','+m(B)+')'}catch(e){return c}}
+/* كل شعار ليه ألوانه الثابتة، مستقلة عن لون الفريق تماماً */
+const BPAL=['#1f7a4d','#8f2f4a','#2b5fa8','#a8731f','#5b3f8f','#0f6f72','#9c2f2f','#3f5f2b','#7a3b6a','#1d4e6f','#8a5a1a','#46506b'];
 function drawBadge(x,y,r,id,c,ctx2){
+ const pal=BPAL[((id|0)%BPAL.length+BPAL.length)%BPAL.length]||BPAL[0];c=pal;
  const q=ctx2||g;q.save();q.translate(x,y);
  const dk=bShade(c,-.55),lt=bShade(c,.5),W='#fff',GOLD='#e9c45c',BLK='#14171c';
  q.lineJoin='round';q.lineCap='round';
