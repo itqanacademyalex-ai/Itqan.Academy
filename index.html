@@ -3802,7 +3802,11 @@ function recUp(meta,onSt){
   const cs=(a||[]).filter(x=>x.id===meta.id).sort((x,y)=>x.idx-y.idx);
   if(cs.length)U.q=recQ(meta,cs,0);U.fails=0;U.err='';await sv()};
  U.add=c=>{const _o=meta.sz||0;meta.sz=_o+(c.blob?c.blob.size:0);
-  rtx('chunks','readwrite',s=>s.put({key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,off0:_o,blob:c.blob,last:c.last})).catch(()=>{});
+  const _rec={key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,off0:_o,blob:c.blob,last:c.last};
+  /* ⚠️ لو التخزين على الجهاز رفض الجزء (مساحة/جلسة تالفة) بنحفظه في الذاكرة ونقول للمعلم —
+     زمان كان الفشل بيعدّي في صمت والتسجيل بيضيع كله من غير ما حد يعرف */
+  rtx('chunks','readwrite',s=>s.put(_rec)).catch(()=>{U.mem=U.mem||[];U.mem.push(_rec);
+   if(!U.memWarn){U.memWarn=1;try{hEv('⚠️ التخزين على الجهاز رفض جزء من التسجيل — بيتحفظ في الذاكرة لحد الرفع')}catch(e){}}});
   /* أثناء الحصة الجزء بيتحفظ على الجهاز بس ومش بيتحجز في الذاكرة (حصة ساعتين = مئات الميجا)،
      وبيرجع من الجهاز أول ما الرفع يبدأ بعد الحصة */
   if(recHold()){U.needDisk=1;sv();clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);return}
@@ -3815,7 +3819,9 @@ function recUp(meta,onSt){
   if(U.held){U.held=0;try{hEv('🎙 رفع التسجيل كمّل')}catch(e){}}
   /* الأجزاء اللي اتحفظت على الجهاز أثناء الحصة بتتجاب من الجهاز جزء ورا جزء (مش كلها في الذاكرة مرة واحدة) */
   const recNext=async()=>{const _a=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
-   const _cs=(_a||[]).filter(x=>x.id===meta.id&&x.idx>=(U.diskAt||0)).sort((x,y)=>x.idx-y.idx);
+   /* الأجزاء اللي التخزين رفضها بتتجاب من الذاكرة زي اللي على الجهاز بالظبط */
+   const _all=(_a||[]).filter(x=>x.id===meta.id).concat((U.mem||[]).filter(x=>x.id===meta.id));
+   const _cs=_all.filter(x=>x.idx>=(U.diskAt||0)).sort((x,y)=>x.idx-y.idx);
    const _x=_cs[0];if(!_x)return null;
    /* 🚫 ممنوع نعدّي على جزء ناقص: زمان كان الجزء اللي بعده بيترفع مكان الأول (من أول الملف)
       فالفيديو يطلع تالف وناقص من غير ما حد يعرف. دلوقتي بنقف وبنقول إن التسجيل ناقص */
