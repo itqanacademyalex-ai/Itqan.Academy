@@ -991,7 +991,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   if(S.res=='save'){const sp2=Math.min(1,S.rt*5.5);kx=S.sx+(S.tx-S.sx)*sp2;lean=cl((S.tx-S.sx)*2.2,-1.35,1.35);arms=1;
    if(S.rocket&&S.rt<.9){/* الحارس طار على الكورة في المقص */
     const fly=Math.sin(Math.min(1,S.rt/.55)*Math.PI);kyOff=-34*fly;roll=(S.tx-S.sx)*1.1*fly}}}
- fig(gx+kx*gw,(gy+4)+(typeof kyOff==='number'?kyOff:0),2.1,'#f2c230','#222','1',Math.sin(tm*6)*(hold[k]?1:0),1,false,tm,lean+(typeof roll==='number'?roll:0),arms);
+ fig(gx+kx*gw,(gy+4)+(typeof kyOff==='number'?kyOff:0),1.75,'#f2c230','#222','1',Math.sin(tm*6)*(hold[k]?1:0),1,false,tm,lean+(typeof roll==='number'?roll:0),arms);
  /* المهاجم اللي بيشوط: بيتحرك ورا الكورة وبيشوط برجله */
  if(S.fly){const kp=Math.min(1,S.u/.34),swing=RM?.75:Math.sin(kp*Math.PI)*1.15,fade=1-Math.max(0,Math.min(1,(S.u-.5)/.5));
   g.save();g.globalAlpha=Math.max(0,fade);g.translate(gx-6,(S.y0||330)+24);
