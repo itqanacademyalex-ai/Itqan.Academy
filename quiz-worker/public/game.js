@@ -1472,7 +1472,7 @@ function updateOnline(dt){
   if(st!=='shoot'||!S){hideSaveBar();hideRockBar();return;}
  /* عدّاد التسديدة: صاحب الكورة بيشوف فاضل كام ثانية قبل ما الكورة تتشال */
  if(!S.fly&&S.att===me){S.wait=Math.max(0,(S.wait==null?9:S.wait)-dt);const left=Math.ceil(S.wait);
-  if(left!==S.swLeft){S.swLeft=left;const el=$('sw'+me);if(el)el.innerHTML=L('Drag the ball to aim!','اسحب الكورة عشان تصوّب!')+'<br><b>'+left+'s</b>'}}
+  if(left!==S.swLeft){S.swLeft=left;const el=$('sw'+me);if(el)el.innerHTML=L('Drag the ball to aim!','اسحب الكورة عشان تصوّب!')+'<b style="display:block;margin-top:8px;font-size:1.6em">'+left+'s</b>'}}
   if(curSave&&!curSave.done)saveBar(me,cl((curSave.left||0)/5,0,1));else hideSaveBar();
   if(!S.fly){
     if(me!==S.att){
