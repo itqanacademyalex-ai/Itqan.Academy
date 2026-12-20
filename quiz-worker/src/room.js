@@ -385,6 +385,12 @@ export function tick(room, now, ev) {
   if (room.pausedAt) { room.last = now; return; }
   const dt = Math.max(0, now - room.last);
   room.last = now;
+  /* راحة بين الشوطين: الساعة والسؤال واقفين، والضربة التانية بتبدأ بعد الراحة */
+  if (room.breakUntil) {
+    if (now < room.breakUntil) { room.last = now; return; }
+    room.breakUntil = 0; room.nextAt = now;
+    ev.push({ e: 'kickoff', team: room.kickTeam || 1 });
+  }
   if (bothConnected(room) && !room.pausedSince && dt > 0) {
     room.timeLeft = Math.max(0, room.timeLeft - dt);
     if (room.timeLeft <= 0 && !room.shot) { endMatch(room, now, ev, 'time'); return; }
@@ -394,7 +400,6 @@ export function tick(room, now, ev) {
       if (room.freeQueue) room.freeQueue.length = 0;
       room.breakUntil = now + HALF_BREAK_MS; room.nextAt = room.breakUntil;
       ev.push({ e: 'halftime', score: room.score.slice() });
-      ev.push({ e: 'kickoff', team: 1 });
       return;
     }
   } else if (!bothConnected(room)) {
