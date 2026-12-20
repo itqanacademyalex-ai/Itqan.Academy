@@ -230,7 +230,7 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
 function ballPoint(){const q=Pr(bu,bv),s=Sc(bv);let lift=0,dx=0;
  if(FL){lift=Math.sin(Math.min(1,FL.t)*Math.PI)*26}
  else if(H){const p=T[H.t][H.i];lift=Math.abs(Math.sin(p.ph))*4;dx=(p.f||1)*20*s}
- return {x:q[0]+dx,y:q[1]-(lift+10)*s,r:11.4*s,s:s,gx:q[0]+dx,gy:q[1]}}
+ return {x:q[0]+dx,y:q[1]-(lift+10)*s,r:9.6*s,s:s,gx:q[0]+dx,gy:q[1]}}
 function drawBall(){const b=ballPoint();ballSpin+=(FL?0.34:0.06);
  g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(b.gx,b.gy,b.r*1.05,b.r*.5,0,0,7);g.fill();
  g.fillStyle='rgba(12,16,20,.55)';g.beginPath();g.arc(b.x,b.y,b.r+.8,0,7);g.fill();
@@ -753,7 +753,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   g.fillStyle='rgba(255,255,255,'+(.55*fl)+')';g.beginPath();g.arc(fx2,fy2,16+34*(1-fl),0,7);g.fill()}
  if(S.free){const wx=gx+(S.wallX||0)*gw;for(let i=0;i<4;i++)fig(wx+(i-1.5)*27,306,1.35,'#e0492f','#1b1b1b','',0,1,false,tm,0,0)}
  const tX=gx+S.tx*gw,tY=gy-S.ty*gh;/* قبل التسديد الكورة عند رجل اللي بيشوط، مش في نص المرمى */
- let X=S.fly?gx:gx+26,Y=(S.y0||330)+(S.fly?0:2),r=14;
+ let X=S.fly?gx:gx+26,Y=(S.y0||330)+(S.fly?0:2),r=12;
  if(S.fly&&S.res==null&&(S.pw||0)>=.65&&!S.spk){S.spk=true;sparkBurst(gx,330,16,1)}
  ballScr={x:X,y:Y};window.__qball={x:X,y:Y};
  if(st=='shoot'&&!S.fly){drawShooter();drawAim();}
@@ -766,11 +766,11 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   for(let i=5;i>=1;i--){const b=Math.max(0,e-i*.035);if(b<=0)continue;const bb=(S.bend||0)*Math.sin(b*Math.PI);
    g.fillStyle='rgba(255,255,255,'+(.30*(1-i/6))+')';g.beginPath();g.arc(gx+(tX-gx)*b+bb,(S.y0||330)+((tY-(S.y0||330))*b)-Math.sin(b*Math.PI)*(S.arc||28),r*(.55+.06*(6-i)),0,7);g.fill()}
   if((S.pw||0)>=.65){for(let i=1;i<=3;i++){const b=Math.max(0,e-i*.045);g.fillStyle='rgba(255,214,120,'+(.26/i)+')';g.beginPath();g.arc(gx+(tX-gx)*b,330+(tY-330)*b-Math.sin(b*Math.PI)*28,r*.85,0,7);g.fill()}}}
- else if(S.res){const kk=Math.min(1,S.rt*1.6),q=S.res;r=8;X=tX;Y=tY;
-  if(q=='goal'){X=tX+(gx-tX)*.1*kk;Y=tY+14*kk;r=7;g.strokeStyle='rgba(255,255,255,'+Math.max(0,.7-S.rt)+')';g.lineWidth=2;g.beginPath();g.ellipse(X,Y,12+S.rt*40,9+S.rt*26,0,0,7);g.stroke()}
+ else if(S.res){const kk=Math.min(1,S.rt*1.6),q=S.res;r=7;X=tX;Y=tY;
+  if(q=='goal'){X=tX+(gx-tX)*.1*kk;Y=tY+14*kk;r=6;g.strokeStyle='rgba(255,255,255,'+Math.max(0,.7-S.rt)+')';g.lineWidth=2;g.beginPath();g.ellipse(X,Y,12+S.rt*40,9+S.rt*26,0,0,7);g.stroke()}
   else if(q=='save'){X=tX+(Math.sign(S.tx-S.sx)||1)*90*kk;Y=tY+80*kk*kk}
-  else if(q=='wide'){X=tX+Math.sign(S.tx)*150*kk;Y=tY-20*kk;r=8-2*kk}
-  else if(q=='over'){Y=tY-130*kk;r=8-3*kk}
+  else if(q=='wide'){X=tX+Math.sign(S.tx)*150*kk;Y=tY-20*kk;r=7-1.8*kk}
+  else if(q=='over'){Y=tY-130*kk;r=7-2.6*kk}
   else{X=tX-Math.sign(S.tx||1)*80*kk;Y=tY+70*kk*kk}}
  else{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(450,345,14,5,0,0,7);g.fill()}
  ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.5&&Math.random()<.7)sparkBurst(tX,tY,4,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText(''+nm[S.att]+'    '+nm[k],12,28)}
