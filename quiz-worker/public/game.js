@@ -325,10 +325,11 @@ function pitchMark(x){
  if(!LOGO.complete||LOGO.naturalWidth<=0)return;
  const c=Pr(.5,.5),a=Pr(.5+.087,.5),b=Pr(.5,.5+.135);
  const w=Math.abs(a[0]-c[0])*2,h=Math.abs(b[1]-c[1])*2,lw=2.5;   /* lw = تخانة خط الدايرة نفسها */
- const s=Math.min(w,h)-lw;   /* قطر العلامة = القطر الداخلي للدايرة بالظبط، ملامس للحافة من جوه */
- window.__qmark={cx:+c[0].toFixed(2),cy:+c[1].toFixed(2),d:+s.toFixed(2),cw:+w.toFixed(2),ch:+h.toFixed(2),inner:+((Math.min(w,h)-lw)).toFixed(2)};
+ /* العلامة بتتمط على عرض الدايرة الداخلي كله وارتفاعها كله: بتلمس الخط من كل ناحية */
+ const dw=w-lw,dh=h-lw;
+ window.__qmark={cx:+c[0].toFixed(2),cy:+c[1].toFixed(2),dw:+dw.toFixed(2),dh:+dh.toFixed(2),cw:+w.toFixed(2),ch:+h.toFixed(2)};
  x.save();x.globalAlpha=.17;   /* خفيف خالص: بيبان كعلامة على العشب ومش بينافس الكورة ولا اللاعبين */
- x.drawImage(LOGO,c[0]-s/2,c[1]-s/2,s,s);x.restore();
+ x.drawImage(LOGO,c[0]-dw/2,c[1]-dh/2,dw,dh);x.restore();
 }
 function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);adScroll(g,52,75);pitchMark(g);const tm=performance.now()/1000,col=t=>t?'255,90,90':'90,150,255',e=[];
  if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2.5;g.strokeStyle='rgba('+col(H.t)+',.5)';for(let i=1;i<TEAM_N;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
