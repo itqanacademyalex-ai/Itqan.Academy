@@ -14,6 +14,7 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;
 let dragAim=null,ballScr=null,lastShotType='',msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,myReady=false,peerReady=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
     lastKeeper=0,onlineStatus='';
+let half=1,halfLen=120,halfDone=false,offPitch=0,koT=0,koTeam=0,halfT=0,halfSwapped=false;
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
 let AC;function bp(f,d,t){try{AC=AC||new AudioContext();const o=AC.createOscillator(),n=AC.createGain();o.type=t||'sine';o.frequency.value=f;n.gain.value=.08;o.connect(n);n.connect(AC.destination);o.start();n.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
 function roar(d){try{AC=AC||new AudioContext();const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++){const x=i/n;a[i]=(Math.random()*2-1)*(x<.15?x/.15:1-(x-.15)/.85)}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),n2=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900;n2.gain.value=.9;s.connect(f);f.connect(n2);n2.connect(AC.destination);s.start()}catch(e){}}
@@ -689,15 +690,30 @@ function wireMatchButtons(){
  const ex=$('pexit');if(ex)ex.onclick=exitMatch;
 }
 $('go').onclick=()=>{ if(online)return;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(e){}setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent='\u266A';$('snd').style.textDecoration=talk?'none':'line-through';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;kickoff();st='play';initTeams();
- for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'AI \u00b7 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';newQ();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'))};
+ for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'AI \u00b7 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';half=1;halfDone=false;halfLen=Math.max(15,Math.round(timeLeft/2));startKickoff(0);speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'))};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
 addEventListener('keyup',e=>{for(let p=0;p<2;p++){const i=KEYS[p].indexOf(e.code);if((i==0&&hold[p]==-1)||(i==2&&hold[p]==1))hold[p]=0}});
+function startKickoff(team){st='kickoff';koT=0;koTeam=team;offPitch=0;poss=-1;bx=bF=bTo=.5;bT=1;kickoff();initTeams();
+ try{const kp=T[team][2];if(kp){kp.u=.5;kp.v=.5;kp.ph=0;kp.sp=0}}catch(e){}
+ msg=team?L('KICK OFF - '+nm[1],'ضربة البداية - '+nm[1]):L('KICK OFF - '+nm[0],'ضربة البداية - '+nm[0]);msgT=1.5;
+ try{speak(L('Kick off!','ضربة البداية!'),.6)}catch(e){}}
+function startHalfTime(){st='halftime';halfT=0;halfSwapped=false;msg=L('HALF TIME','راحة بين الشوطين');msgT=2.6;
+ for(let p=0;p<2;p++)try{$('h'+p).classList.add('closed')}catch(e){}
+ try{speak(L('Half time. '+nm[0]+' '+score[0]+', '+nm[1]+' '+score[1]+'.','راحة بين الشوطين. '+nm[0]+' '+score[0]+'، '+nm[1]+' '+score[1]+'.'),.7)}catch(e){}}
 function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;
+ if(st==='kickoff'){koT+=dt;if(koT>=1.5){st='play';backUI();newQ()}return}
+ if(st==='halftime'){halfT+=dt;
+  offPitch=halfT<0.8?halfT/0.8:(halfT<1.9?1:(halfT<2.7?1-(halfT-1.9)/0.8:0));
+  if(halfT>2.1&&!halfSwapped){halfSwapped=true;half=2;initTeams()}
+  if(halfT>=3.3)startKickoff(1);
+  return}
  /* clock pause: no time runs off while a shot is in the air, being judged, celebrated or reset for kickoff */
  const clkPaused=st=='shoot'&&(S.fly||S.res!=null);
  statsTick(dt);
- if(!clkPaused)timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;$('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
+ if(!clkPaused)timeLeft=Math.max(0,timeLeft-dt);msgT-=dt;capT-=dt;
+ if(half===1&&!halfDone&&timeLeft<=halfLen){halfDone=true;startHalfTime();return}
+ $('tm').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
  if(st=='play'){for(let p=0;p<2;p++)if(tk[p]>0){tk[p]-=dt;if(tk[p]<=0)unlock(p)}
   /* نافذة الصاروخ: الكورة عدّت نص ملعب الخصم والسؤال لسه في أول ٥ ثواني */
   {const el2=(performance.now()-(ST&&ST.q0||0))/1000;let shown=false;
@@ -742,7 +758,7 @@ function cornerFlags(tm){
   g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.stroke();
  });
 }
-function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v)*.85;fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
+function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v)*.85;if(offPitch)q[1]+=offPitch*320*s;fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
  if(poss==t&&i>0&&!(H&&H.t==t&&H.i==i)){g.fillStyle=t?'#ff5a5a':'#5a96ff';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]-52*s);g.lineTo(q[0]-5*s,q[1]-61*s);g.lineTo(q[0]+5*s,q[1]-61*s);g.closePath();g.fill();g.stroke()}}
 
 function drawShooter(){
@@ -1329,7 +1345,8 @@ window.__qsay = (line, pre) => { try{ speak(String(line), 1.2, pre?String(pre):'
 /* hook تشخيصي: بينهي الماتش فوراً عشان يتصوّر شكل شاشة النهاية */
 window.__qend = () => { try{ if(online)onlineEnd({score:score,reason:'test'}); else finish() }catch(e){} };
 window.__qteam = () => T.map(a=>a.map(p=>[+p.u.toFixed(3),+p.v.toFixed(3)]));
-window.__qz = () => ({st, online, me, poss, paused, foul: foulQueue.slice(), streak: fstreak.slice(), qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
+window.__qhalf=()=>{if(half===1){timeLeft=halfLen+0.02}};
+window.__qz = () => ({st,half,offPitch:+offPitch.toFixed(2), online, me, poss, paused, foul: foulQueue.slice(), streak: fstreak.slice(), qLeft: Math.round(qT||0), tries: attempts.slice(), ldone: ldone.slice(), score: score.slice(), n: cur && cur.n, q: cur && cur.q,
   ball: { bu: Math.round(bu*100)/100, bv: Math.round(bv*100)/100, bx: Math.round(bx*100)/100 },
   ans: cur ? cur.ans : null, o: (opts[me] || []).slice(), order: curOrder ? curOrder.slice() : null,
   shot: (S&&S.att!==undefined) ? { att: S.att, res: S.res, fly: !!S.fly, rocket: !!S.rocket, pw: S.pw } : null,
