@@ -3762,14 +3762,11 @@ const UPNET=e=>/^(timeout|net|http 5|http 429|Failed to fetch|Load failed|Networ
 /* الرفع شغال مع الحصة في نفس الوقت (المعلم بيرفع نسخة واحدة بس لـ Cloudflare فالنت بيكفي).
    بيقف مؤقتًا بس لو نت المعلم اتخنق فعلًا (البرنامج نزّل الجودة) أو الحصة على الطريقة القديمة — ويكمّل لوحده لما النت يرتاح */
 function recLive(){return role=='t'&&!!LOG.start&&!endBusy&&!endDone&&Object.values(conns).some(o=>o.adm&&!o.dir)}
-function recHold(){try{if(!recLive())return false;
- /* الطريقة القديمة (المعلم بيرفع نسخة لكل طالب): الرفع بيستنى لآخر الحصة زي ما هو */
- if(!window.HUBMODE)return true;
- /* 🎙 خادم إتقان: الرفع شغال طول الحصة بهدوء (أجزاء صغيرة وسرعة محدودة)، وبيقف بس وقت ما نت المعلم مخنوق فعلًا + دقيقة بعدها */
- /* كل مرة النت يتخنق: سرعة الرفع بتقل للنص، ومدة الوقفة بتطول (دقيقة ← 2 ← 4 ← 8) — نت المعلم الضعيف مايفضلش يتخنق كل كام دقيقة */
- const now=Date.now(),cool=Math.min(480000,60000*Math.pow(2,Math.max(0,(window.RN||1)-1)));
- if((window.BWF||1)<1||(window.LITE&&window.LITE())){if(now-(window.RCHK||0)>=cool){window.RN=(window.RN||0)+1;window.RCAPV=Math.max(40000,(window.RCAPV||RCAP)/2)}window.RCHK=now}
- return now-(window.RCHK||0)<Math.min(480000,60000*Math.pow(2,Math.max(0,(window.RN||1)-1)))}catch(e){return false}}
+function recHold(){try{
+ /* 🎙 الرفع بيبدأ بعد ما الحصة تخلص بس. أثناء الحصة رفع التسجيل بياكل نت المعلم — ونفس النت هو اللي شايل
+    الصوت والصورة للطلاب، فالصوت بيتقطع والتأخير بيزيد. التسجيل بيتسجل على الجهاز زي ما هو،
+    وبيترفع لوحده بعد «إنهاء الحصة» (أو أول ما الموقع يتفتح تاني لو المعلم قفل الصفحة) */
+ return role=='t'&&!!LOG.start&&!endBusy&&!endDone}catch(e){return false}}
 /* أثناء الحصة: الرفع بأجزاء 512 كيلو وبحد أقصى ~1.2 ميجابت/ثانية في الأول (وبيقل لوحده لو النت اتخنق) عشان مايزاحمش الصوت */
 const RPIECE=524288,RCAP=150000;
 /* ---- 🗄 المساحة والتنقّل بين حسابات Drive (قبل أي رفع) ---- */
@@ -3803,13 +3800,25 @@ function recUp(meta,onSt){
   const a=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
   const cs=(a||[]).filter(x=>x.id===meta.id).sort((x,y)=>x.idx-y.idx);
   if(cs.length)U.q=recQ(meta,cs,0);U.fails=0;U.err='';await sv()};
- U.add=c=>{U.q.push(c);rtx('chunks','readwrite',s=>s.put({key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,blob:c.blob,last:c.last})).catch(()=>{});U.pump()};
+ U.add=c=>{const _o=meta.sz||0;meta.sz=_o+(c.blob?c.blob.size:0);
+  rtx('chunks','readwrite',s=>s.put({key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,off0:_o,blob:c.blob,last:c.last})).catch(()=>{});
+  /* أثناء الحصة الجزء بيتحفظ على الجهاز بس ومش بيتحجز في الذاكرة (حصة ساعتين = مئات الميجا)،
+     وبيرجع من الجهاز أول ما الرفع يبدأ بعد الحصة */
+  if(recHold()){U.needDisk=1;sv();clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);return}
+  U.q.push(c);sv();U.pump()};
  U.pump=async()=>{if(U.busy||U.fin)return;
   /* 🎙 الحصة شغالة والمعلم معاه طلاب: رفع التسجيل بيستنى لحد ما الحصة تخلص.
      كان بيرفع أجزاء كبيرة وسط الحصة، والجزء الواحد بياخد نت المعلم كله لثواني ← الصوت بيتقطع عند الكل.
      الأجزاء محفوظة على الجهاز، وبتترفع لوحدها بعد «إنهاء الحصة» (أو لو المعلم فتح الموقع تاني) */
-  if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);if(!U.held){U.held=1;try{hEv(window.HUBMODE?'🎙 نت المعلم اتخنق — رفع التسجيل وقف مؤقتًا لحد ما النت يرتاح':'🎙 رفع التسجيل هيبدأ بعد الحصة عشان مايتقلش على صوت الحصة')}catch(e){}}return}
+  if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);if(!U.held){U.held=1;try{hEv('🎙 رفع التسجيل هيبدأ بعد الحصة — عشان مايتقلش على صوت الحصة')}catch(e){}}return}
   if(U.held){U.held=0;try{hEv('🎙 رفع التسجيل كمّل')}catch(e){}}
+  /* الأجزاء اللي اتحفظت على الجهاز أثناء الحصة بتتجاب من الجهاز جزء ورا جزء (مش كلها في الذاكرة مرة واحدة) */
+  const recNext=async()=>{const _a=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
+   const _cs=(_a||[]).filter(x=>x.id===meta.id&&x.idx>=(U.diskAt||0)).sort((x,y)=>x.idx-y.idx);
+   const _x=_cs[0];if(!_x)return null;U.diskAt=_x.idx+1;
+   const _o=(typeof _x.off0=='number')?_x.off0:0,_sz=_x.blob?_x.blob.size:0,_skip=Math.max(0,(meta.off||0)-_o);
+   if(_sz&&_skip>=_sz)return recNext();
+   return {idx:_x.idx,blob:_skip>0?_x.blob.slice(_skip,_sz,meta.mime):_x.blob,last:_x.last}};
   U.busy=1;
   try{
    /* الرفع بيروح لسكربت السجل الأول (بيعمل فولدر لكل حصة)، ولو مارضيش بيرجع لسكربت التسجيل القديم */
@@ -3827,7 +3836,12 @@ function recUp(meta,onSt){
      /* مشكلة نت ← نعيد على نفس السجل (عشان الملف يروح لفولدر الحصة ويظهر في المكتبة). نرجع للسكربت القديم بس لو السجل رفض فعلًا */
      else if(meta.u0&&!meta.fb&&!UPNET(e)){meta.fb=1;meta.u=meta.u0;j=await api({a:'start',name:meta.name,mime:meta.mime})}else throw e}
     meta.sid=j.s;await sv()}
-   while(U.q.length){if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);break}
+   while(true){if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);break}
+    if(!U.q.length&&U.needDisk){const _n=await recNext();if(_n)U.q.push(_n);
+     /* شبكة أمان: لو القِراءة من الجهاز رجّعت ولا حاجة وفي بايت لسه مرفوعة، نرجّع للطريقة القديمة (كل الأجزاء مرة واحدة) */
+     else if(!U.diskFb&&(meta.off||0)<(meta.sz||0)){U.diskFb=1;const _a2=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
+      const _c2=(_a2||[]).filter(x=>x.id===meta.id).sort((x,y)=>x.idx-y.idx);if(_c2.length)U.q=recQ(meta,_c2,meta.off||0)}}
+    if(!U.q.length)break
     const live=recLive()&&window.HUBMODE,t0=Date.now();
     if(live&&!U.q[0].last&&U.q[0].blob.size>RPIECE){const c0=U.q[0];U.q.splice(0,1,{idx:c0.idx,blob:c0.blob.slice(0,RPIECE,meta.mime),last:0,part:1},{idx:c0.idx,blob:c0.blob.slice(RPIECE,c0.blob.size,meta.mime),last:0})}
     const c=U.q[0],st=meta.off,sz=c.blob.size,en=st+sz-1;let j;
@@ -3890,9 +3904,13 @@ async function recRecover(onSt){try{
  const ms=await rtx('meta','readonly',s=>s.getAll()),all=await rtx('chunks','readonly',s=>s.getAll());
  for(const m of ms||[]){if(RUPS.some(x=>x.meta.id===m.id))continue;
   const cs=(all||[]).filter(c=>c.id===m.id).sort((a,b)=>a.idx-b.idx);
-  if(!cs.length||!cs[cs.length-1].last)cs.push({id:m.id,idx:cs.length?cs[cs.length-1].idx+1:m.n,blob:new Blob([]),last:1});
+  if(!cs.length||!cs[cs.length-1].last){const x={id:m.id,idx:cs.length?cs[cs.length-1].idx+1:m.n,off0:m.sz||0,blob:new Blob([]),last:1};
+   cs.push(x);rtx('chunks','readwrite',s=>s.put({key:m.id+':'+x.idx,id:m.id,idx:x.idx,off0:x.off0,blob:x.blob,last:1})).catch(()=>{})}
   if(cs.length==1&&!cs[0].blob.size&&!m.off){await rtx('meta','readwrite',s=>s.delete(m.id));continue}
-  const U=recUp(m,onSt);RUPS.push(U);U.q=recQ(m,cs,m.off||0);U.pump()}
+  const U=recUp(m,onSt);RUPS.push(U);
+  /* الحصة لسه شغالة: منحمّلش الأجزاء في الذاكرة — الرفع بيجيبها من الجهاز لما يبدأ بعد الحصة */
+  if(recHold()){U.needDisk=1}else{U.q=recQ(m,cs,m.off||0)}
+  U.pump()}
  onSt&&onSt()}catch(e){}}
 /* ---- جانب المعلم (الهوست) ---- */
 function hubCamEl(){if(!camT){_hcT=null;return null}
@@ -4293,6 +4311,46 @@ function rcStatus(){const e=$('#rcst');if(!e)return;let h='';
  RDONE.forEach(d=>{h+='<div class="sxr"><span>✓ تم الحفظ: '+U(d.n)+'</span>'+(d.id?'<a class="sxb" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/file/d/'+encodeURIComponent(d.id)+'/view">فتح</a>':'')+'</div>'});
  if(RUPS.length)h+='<small style="color:#d8bf96">لا تغلقي هذه الصفحة حتى يظهر «تم الحفظ».</small>';
  e.innerHTML=h}
+/* ===== ⏳ بعد الحصة: شاشة بتورّي رفع التسجيل على Drive بالتقدم، وتأكيد لما يخلص ===== */
+function recBytes(){let sent=0,tot=0;RUPS.forEach(u=>{const off=+((u.meta&&u.meta.off)||0);sent+=off;tot+=Math.max(off,(u.meta&&u.meta.sz)||0)});return{sent:sent,tot:tot}}
+function recSaveUI(){
+ if(role!='t')return;
+ let m=document.getElementById('recsave');
+ if(!m){m=document.createElement('div');m.id='recsave';m.setAttribute('dir','rtl');
+  m.style.cssText='position:fixed;inset:0;z-index:320;background:rgba(10,18,28,.97);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML='<div style="background:#12263d;color:#fff;border-radius:20px;padding:22px 18px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center">'
+   +'<div id="rsic" style="font-size:36px;line-height:1">⏳</div>'
+   +'<h3 id="rst" style="margin:0;font-size:19px;line-height:1.7">بنرفع تسجيل الحصة على Drive</h3>'
+   +'<div style="height:12px;border-radius:8px;background:#22374d;overflow:hidden"><div id="rsfill" style="height:100%;width:0%;background:#468f85;transition:width .4s"></div></div>'
+   +'<div id="rsnum" style="font-size:14px;color:#c4d3e0">0%</div>'
+   +'<p id="rsnote" style="margin:0;font-size:13.5px;line-height:1.95;color:#c4d3e0">سيب الصفحة مفتوحة لحد ما الرفع يخلص، عشان التسجيل يوصل كامل على Drive.<br>لو قفلتها، الرفع بيكمّل لوحده أول ما تفتح الموقع تاني.</p>'
+   +'<button id="rsgo" class="w" style="background:#468f85;display:none">تمام — ارجع للرئيسية</button>'
+   +'</div>';
+  document.body.appendChild(m);
+  m.querySelector('#rsgo').onclick=()=>{window.NOWARN=1;location.href=location.pathname}}
+ const e=()=>document.getElementById('recsave');
+ const upd=()=>{const box=e();if(!box)return;
+  const b=recBytes(),done=!RUPS.length,pct=done?100:(b.tot?Math.min(99,Math.round(b.sent/b.tot*100)):0);
+  box.querySelector('#rsfill').style.width=pct+'%';
+  box.querySelector('#rsnum').textContent=done?'100%':(b.tot?pct+'% — '+recMB(b.sent)+' من '+recMB(b.tot)+' ميجا':'بنجهّز الرفع…');
+  if(done){box.querySelector('#rsic').textContent='✅';box.querySelector('#rst').textContent='اترفع تسجيل الحصة على Drive';
+   box.querySelector('#rsnote').textContent='التسجيل والسبورة اترفعوا. تقدر تقفل الصفحة دلوقتي.';
+   box.querySelector('#rsgo').style.display='block';
+   const d=RDONE[0];if(d&&d.id){let a=box.querySelector('#rsopen');
+    if(!a){a=document.createElement('a');a.id='rsopen';a.target='_blank';a.rel='noopener';a.style.cssText='color:#9ee6c4;font-size:14px;text-decoration:underline';box.querySelector('#rsgo').before(a)}
+    a.textContent='افتح التسجيل على Drive';a.href='https://drive.google.com/file/d/'+encodeURIComponent(d.id)+'/view'}}
+  else{box.querySelector('#rsic').textContent='⏳';box.querySelector('#rst').textContent='بنرفع تسجيل الحصة على Drive'}};
+ upd();clearInterval(window.RSS);window.RSS=setInterval(()=>{try{upd()}catch(x){}},1000)}
+/* الموقع اتفتح وفي تسجيل لسه بيرفع من حصة فاتت: شريط صغير يقول للمعلم إن الرفع شغال ويسيبه مفتوح */
+function recChip(){try{
+ let c=document.getElementById('recchip');
+ if(!RUPS.length||document.getElementById('recsave')){if(c)c.remove();return}
+ if(!c){c=document.createElement('div');c.id='recchip';c.setAttribute('dir','rtl');
+  c.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:90;background:rgba(37,50,64,.94);color:#fff;border:1px solid rgba(227,192,141,.5);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center';document.body.appendChild(c)}
+ const b=recBytes(),pct=b.tot?Math.min(99,Math.round(b.sent/b.tot*100)):0;
+ c.textContent='☁️ بنرفع تسجيل حصة على Drive… '+pct+'% — سيب الصفحة مفتوحة';
+}catch(e){}}
+setInterval(()=>{try{recChip()}catch(e){}},3000);
 function recUi(){const el=$('#recs');if(!el)return;if(role=='c'||!RUPS.length){el.hidden=true;return}
  const u=RUPS[0];el.hidden=false;el.textContent=u.err?'⚠️ تعذر رفع التسجيل — ستتم إعادة المحاولة':'☁️ جارٍ رفع التسجيل… '+recMB(u.meta.off)+' ميجا'+(recSelfEng?'':' (لا تغلق الصفحة)')}
 function recRefresh(){recUi();rcStatus();try{upChip()}catch(e){}}
@@ -4511,12 +4569,12 @@ async function endFlowT(forced){if(endBusy)return;endBusy=1;lastDel();try{liveOf
  /* مابنستناش الرفع: الأجزاء كلها بتتحفظ على الجهاز، والرفع بيكمل في الخلفية وهو على الرئيسية (أو أول ما الموقع يتفتح تاني) */
  /* ⏳ بنسيب الصفحة مفتوحة لحد ما التسجيل يخلص رفع على Drive (دقيقتين بالكتير) بدل ما نسيب الرفع يتقطع —
     وبعدها الأجزاء محفوظة على الجهاز والرفع بيكمّل لوحده أول ما الموقع يتفتح تاني */
- try{await recP;$('#gt').textContent='💾 بنحفظ الملفات على Drive…';const _t0=Date.now();while(RUPS.length&&Date.now()-_t0<120000){const _u=RUPS[0]||{},_left=(_u.q||[]).reduce((a,c)=>a+(c.blob?c.blob.size:0),0),_tot=(_u.meta&&_u.meta.off||0)+_left;_u.pct=_tot?Math.min(99,Math.round((_u.meta.off||0)/_tot*100)):0;try{$('#gt').textContent='💾 بنحفظ على Drive… '+_u.pct+'%'}catch(x){}await new Promise(r=>setTimeout(r,2000))}}catch(e){}
+ try{await recP}catch(e){}
  /* مسودة الواجب بتتعمل لوحدها على السيرفر أول ما السبورة تخلص رفع (ده طلب احتياطي) — المعلم بيراجعها من «📝 الواجبات» */
  try{const pin=tpGet(room),d=String(window.RF||'').split('/')[1];if(pin&&d&&regUrl()){const h=await hwH(room,pin);fetch(regUrl(),{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'hwgen',c:room,d,h})}).catch(()=>{})}}catch(e){}
  try{stream.getTracks().forEach(t=>t.stop());peer.destroy()}catch(e){}
  /* من غير نافذة الملخص: رسالة قصيرة وبعدين الرئيسية */
- endDone=1;showGate('✅','انتهت الحصة — الفيديو والسبورة بيترفعوا على Drive في الخلفية');setTimeout(()=>{window.NOWARN=1;location.href=location.pathname},1500)}
+ endDone=1;try{recSaveUI()}catch(e){showGate('✅','انتهت الحصة — الفيديو والسبورة بيترفعوا على Drive في الخلفية');setTimeout(()=>{window.NOWARN=1;location.href=location.pathname},1500)}}
 function sxDropWatch(X){clearTimeout(X.dropT);if(X.bye||!X.had||!mlOn())return;
  X.dropT=setTimeout(()=>{if(!sxLive(X)||X.hub||X.bye)return;mailSend('⚠️ انقطع اتصال المعلم عن الحصة '+(X.title||X.room),'انقطع اتصال المعلم'+(X.tn?' ('+X.tn+')':'')+' عن الحصة ('+(X.title||X.room)+') منذ حوالي دقيقة ونصف ولم يعد. قد يكون أغلق الصفحة أو انقطع الإنترنت عنده.\nالوقت: '+mailNow())},90000)}
 </script>
