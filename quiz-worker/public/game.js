@@ -424,52 +424,100 @@ function bShade(c,f){try{const n=parseInt(c.slice(1),16);let R=(n>>16)&255,G=(n>
  const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return 'rgb('+m(R)+','+m(G)+','+m(B)+')'}catch(e){return c}}
 function drawBadge(x,y,r,id,c,ctx2){
  const q=ctx2||g;q.save();q.translate(x,y);
- const dk=bShade(c,-.5),lt=bShade(c,.55),W='#fff';
- q.lineJoin='round';q.lineWidth=Math.max(1,r*.13);q.strokeStyle='rgba(0,0,0,.6)';
- const disc=()=>{q.beginPath();q.arc(0,0,r*.98,0,7);q.fillStyle=c;q.fill();q.stroke()};
- const shld=()=>{q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);
-  q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.fillStyle=c;q.fill();q.stroke()};
- const star=(cx,cy,rr,n,fill)=>{q.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?rr*.42:rr;
-  const px=cx+Math.cos(a)*rad,py=cy+Math.sin(a)*rad;i?q.lineTo(px,py):q.moveTo(px,py)}q.closePath();q.fillStyle=fill||W;q.fill()};
+ const dk=bShade(c,-.55),lt=bShade(c,.5),W='#fff',GOLD='#e9c45c',BLK='#14171c';
+ q.lineJoin='round';q.lineCap='round';
+ const ring=(rr,fill,stroke,lw)=>{q.beginPath();q.arc(0,0,rr,0,7);if(fill){q.fillStyle=fill;q.fill()}if(stroke){q.strokeStyle=stroke;q.lineWidth=lw||Math.max(1,r*.1);q.stroke()}};
+ const shield=(w,h)=>{q.beginPath();q.moveTo(-w,-h);q.lineTo(w,-h);q.lineTo(w,h*.12);q.quadraticCurveTo(w,h*.78,0,h);q.quadraticCurveTo(-w,h*.78,-w,h*.12);q.closePath()};
+ const shFill=(w,h,fill,stroke)=>{shield(w,h);if(fill){q.fillStyle=fill;q.fill()}q.strokeStyle=stroke||BLK;q.lineWidth=Math.max(1,r*.11);q.stroke()};
+ const star=(cx,cy,rr,fill)=>{q.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?rr*.44:rr;
+   const px=cx+Math.cos(a)*rad,py=cy+Math.sin(a)*rad;i?q.lineTo(px,py):q.moveTo(px,py)}q.closePath();q.fillStyle=fill||W;q.fill()};
+ const crown=(cy,sc)=>{q.save();q.translate(0,cy);q.scale(sc,sc);
+   q.beginPath();q.moveTo(-r*.62,0);q.lineTo(-r*.62,-r*.3);q.lineTo(-r*.34,-r*.52);q.lineTo(0,-r*.24);
+   q.lineTo(r*.34,-r*.52);q.lineTo(r*.62,-r*.3);q.lineTo(r*.62,0);q.closePath();
+   q.fillStyle=GOLD;q.fill();q.strokeStyle=BLK;q.lineWidth=Math.max(1,r*.1);q.stroke();
+   q.fillStyle=BLK;[-.34,0,.34].forEach(k=>{q.beginPath();q.arc(k*r,.0+r*.06,r*.055,0,7);q.fill()});
+   q.restore()};
  q.fillStyle=W;
  switch(id){
-  case 0: /* تاج */
-   shld();q.fillStyle=lt;q.beginPath();q.moveTo(-r*.5,-r*.62);q.lineTo(-r*.5,-r*.16);q.lineTo(r*.5,-r*.16);q.lineTo(r*.5,-r*.62);q.closePath();q.fill();
-   q.fillStyle=W;q.beginPath();q.moveTo(-r*.6,-r*.6);q.lineTo(-r*.3,-r*.85);q.lineTo(0,-r*.58);q.lineTo(r*.3,-r*.85);q.lineTo(r*.6,-r*.6);q.closePath();q.fill();
-   q.beginPath();q.arc(0,r*.3,r*.22,0,7);q.fill();break;
-  case 1: /* خطوط رأسية */
-   shld();q.save();q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.clip();
-   q.fillStyle=W;for(let i=-2;i<=2;i++)q.fillRect(i*r*.42-r*.1,-r, r*.2, r*2);q.restore();break;
-  case 2: /* نسر */
-   disc();q.fillStyle=W;q.beginPath();q.moveTo(0,-r*.2);q.lineTo(-r*.72,-r*.55);q.lineTo(-r*.3,-r*.05);q.lineTo(-r*.62,r*.5);q.lineTo(0,r*.16);
-   q.lineTo(r*.62,r*.5);q.lineTo(r*.3,-r*.05);q.lineTo(r*.72,-r*.55);q.closePath();q.fill();break;
-  case 3: /* نجمة */
-   disc();star(0,0,r*.72,5,W);break;
-  case 4: /* درع بخط مائل */
-   shld();q.save();q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.clip();
-   q.fillStyle=W;q.beginPath();q.moveTo(-r,r*.35);q.lineTo(r*.55,-r);q.lineTo(r,-r);q.lineTo(-r,r*.75);q.closePath();q.fill();q.restore();break;
-  case 5: /* دايرتين */
-   disc();q.strokeStyle=W;q.lineWidth=Math.max(1.2,r*.16);q.beginPath();q.arc(0,0,r*.6,0,7);q.stroke();
-   q.fillStyle=W;q.beginPath();q.arc(0,0,r*.24,0,7);q.fill();break;
-  case 6: /* حرف V */
-   shld();q.strokeStyle=W;q.lineWidth=Math.max(1.5,r*.24);q.beginPath();q.moveTo(-r*.52,-r*.5);q.lineTo(0,r*.2);q.lineTo(r*.52,-r*.5);q.stroke();break;
+  case 0: /* تاج فوق دايرة */
+   crown(-r*.72,1);
+   ring(r*.78,c,BLK);ring(r*.6,W,BLK,Math.max(.8,r*.07));star(0,r*.06,r*.34,GOLD);
+   break;
+  case 1: /* دايرة بحرف/رمز */
+   ring(r*.98,dk,BLK);ring(r*.8,c,BLK,Math.max(.8,r*.06));ring(r*.52,W,null);
+   q.strokeStyle=c;q.lineWidth=Math.max(1.2,r*.12);
+   q.beginPath();q.arc(-r*.12,0,r*.2,0,7);q.stroke();q.beginPath();q.arc(r*.12,0,r*.2,0,7);q.stroke();
+   q.fillStyle=BLK;q.beginPath();q.arc(0,0,r*.07,0,7);q.fill();
+   break;
+  case 2: /* درع طويل بخطوط رأسية */
+   shFill(r*.62,r*.95,W);
+   q.save();shield(r*.62,r*.95);q.clip();q.fillStyle=c;
+   for(let i=-2;i<=2;i+=2)q.fillRect(i*r*.3-r*.15,-r, r*.3, r*2);q.restore();
+   shFill(r*.62,r*.95,null,BLK);
+   break;
+  case 3: /* درع نصين */
+   q.save();shield(r*.8,r*.9);q.clip();
+   q.fillStyle=c;q.fillRect(-r*1.2,-r*1.2,r*1.2,r*2.4);
+   q.fillStyle=W;q.fillRect(0,-r*1.2,r*1.2,r*2.4);
+   q.restore();shFill(r*.8,r*.9,null,BLK);
+   q.strokeStyle=BLK;q.lineWidth=Math.max(.8,r*.07);q.beginPath();q.moveTo(0,-r*.9);q.lineTo(0,r*.95);q.stroke();
+   break;
+  case 4: /* كريست دايرة بشريط */
+   ring(r*.98,c,BLK);ring(r*.84,W,BLK,Math.max(.8,r*.06));
+   q.save();q.beginPath();q.arc(0,0,r*.84,0,7);q.clip();q.fillStyle=dk;q.fillRect(-r,-r*.24,r*2,r*.48);q.restore();
+   ring(r*.84,BLK,null);q.strokeStyle=BLK;q.lineWidth=Math.max(.8,r*.06);q.beginPath();q.arc(0,0,r*.84,0,7);q.stroke();
+   [-.3,0,.3].forEach(k=>{q.fillStyle=GOLD;q.beginPath();q.arc(k*r,0,r*.07,0,7);q.fill()});
+   break;
+  case 5: /* نسر فوق درع */
+   shFill(r*.8,r*.9,W);
+   q.save();shield(r*.8,r*.9);q.clip();q.fillStyle=c;
+   q.beginPath();q.moveTo(0,r*.9);q.lineTo(-r*.85,-r*.9);q.lineTo(r*.85,-r*.9);q.closePath();q.fill();q.restore();
+   shFill(r*.8,r*.9,null,BLK);
+   q.fillStyle=BLK;q.beginPath();q.moveTo(0,-r*.6);q.lineTo(-r*.6,-r*.24);q.lineTo(-r*.22,-r*.1);
+   q.lineTo(-r*.42,r*.4);q.lineTo(0,r*.16);q.lineTo(r*.42,r*.4);q.lineTo(r*.22,-r*.1);q.lineTo(r*.6,-r*.24);q.closePath();q.fill();
+   break;
+  case 6: /* نجمة فوق درع */
+   star(0,-r*.66,r*.36,GOLD);
+   shFill(r*.78,r*.6,W);
+   q.save();shield(r*.78,r*.6);q.clip();q.fillStyle=c;q.fillRect(-r,-r*.6,r*2,r*1.6);q.restore();
+   shFill(r*.78,r*.6,null,BLK);
+   star(0,r*.12,r*.26,W);
+   break;
   case 7: /* شريط مائل */
-   disc();q.save();q.beginPath();q.arc(0,0,r*.98,0,7);q.clip();q.fillStyle=W;q.beginPath();
-   q.moveTo(-r,-r*.25);q.lineTo(r*.25,-r);q.lineTo(r,-r);q.lineTo(-r,r*.25);q.closePath();q.fill();q.restore();break;
-  case 8: /* معين */
-   disc();q.fillStyle=W;q.beginPath();q.moveTo(0,-r*.66);q.lineTo(r*.5,0);q.lineTo(0,r*.66);q.lineTo(-r*.5,0);q.closePath();q.fill();
-   q.fillStyle=dk;q.beginPath();q.arc(0,0,r*.16,0,7);q.fill();break;
-  case 9: /* غار + كورة */
-   disc();q.strokeStyle=W;q.lineWidth=Math.max(1,r*.14);q.beginPath();q.arc(0,0,r*.66,-Math.PI*.85,-Math.PI*.15);q.stroke();
-   q.beginPath();q.arc(0,0,r*.66,Math.PI*.15,Math.PI*.85);q.stroke();
-   q.fillStyle=W;q.beginPath();q.arc(0,r*.06,r*.26,0,7);q.fill();q.fillStyle=c;q.beginPath();q.arc(0,r*.06,r*.1,0,7);q.fill();break;
-  case 10: /* برج */
-   shld();q.fillStyle=W;q.fillRect(-r*.34,-r*.34,r*.68,r*.86);
-   for(let i=-1;i<=1;i++)q.fillRect(i*r*.34-r*.1,-r*.62,r*.2,r*.3);
-   q.fillStyle=dk;q.beginPath();q.arc(0,r*.16,r*.12,0,7);q.fill();break;
+   ring(r*.98,W,BLK);
+   q.save();q.beginPath();q.arc(0,0,r*.98,0,7);q.clip();
+   q.fillStyle=c;q.beginPath();q.moveTo(-r*1.2,r*.4);q.lineTo(r*.5,-r*1.2);q.lineTo(r*1.2,-r*1.2);q.lineTo(-r*1.2,r*1.1);q.closePath();q.fill();
+   q.restore();ring(r*.98,null,BLK);
+   q.fillStyle=GOLD;q.beginPath();q.arc(r*.34,r*.34,r*.12,0,7);q.fill();
+   break;
+  case 8: /* غار حول كورة */
+   ring(r*.98,c,BLK);ring(r*.72,null,W,Math.max(.9,r*.07));
+   q.strokeStyle=W;q.lineWidth=Math.max(.9,r*.06);
+   for(let i=0;i<12;i++){const a=i*Math.PI/6;q.beginPath();
+     q.ellipse(Math.cos(a)*r*.84,Math.sin(a)*r*.84,r*.14,r*.06,a+Math.PI/2,0,7);q.stroke()}
+   q.fillStyle=W;q.beginPath();q.arc(0,0,r*.26,0,7);q.fill();
+   q.fillStyle=BLK;q.beginPath();q.arc(0,0,r*.1,0,7);q.fill();
+   break;
+  case 9: /* سهم فوق درع */
+   shFill(r*.8,r*.9,c);
+   q.save();shield(r*.8,r*.9);q.clip();
+   q.strokeStyle=W;q.lineWidth=Math.max(1.4,r*.22);q.beginPath();
+   q.moveTo(-r*.46,-r*.34);q.lineTo(0,r*.3);q.lineTo(r*.46,-r*.34);q.stroke();q.restore();
+   shFill(r*.8,r*.9,null,BLK);
+   break;
+  case 10: /* برج في درع */
+   shFill(r*.8,r*.9,W);
+   q.save();shield(r*.8,r*.9);q.clip();q.fillStyle=c;q.fillRect(-r,-r*.9,r*2,r*.5);q.restore();
+   q.fillStyle=BLK;q.fillRect(-r*.34,r*.02,r*.68,r*.78);
+   for(let i=-1;i<=1;i++)q.fillRect(i*r*.34-r*.09,-r*.44,r*.18,r*.5);
+   shFill(r*.8,r*.9,null,BLK);
+   break;
   default: /* برق */
-   disc();q.fillStyle=W;q.beginPath();q.moveTo(r*.12,-r*.72);q.lineTo(-r*.42,r*.08);q.lineTo(-r*.02,r*.08);
-   q.lineTo(-r*.16,r*.72);q.lineTo(r*.44,-r*.12);q.lineTo(r*.04,-r*.12);q.closePath();q.fill();break;
+   ring(r*.98,dk,BLK);ring(r*.82,c,BLK,Math.max(.8,r*.06));
+   q.fillStyle=GOLD;q.beginPath();q.moveTo(r*.16,-r*.6);q.lineTo(-r*.36,r*.08);q.lineTo(-r*.02,r*.08);
+   q.lineTo(-r*.16,r*.62);q.lineTo(r*.4,-r*.1);q.lineTo(r*.04,-r*.1);q.closePath();q.fill();
+   q.strokeStyle=BLK;q.lineWidth=Math.max(.7,r*.06);q.stroke();
+   break;
  }
  q.restore();
 }
