@@ -188,10 +188,23 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
  x.globalAlpha=1;for(let k=0;k<4;k++){x.fillStyle=['#e03a3a','#1d4fd0','#ffd84a','#1aa35a'][k];x.fillRect(k*225,62,225,14);x.fillStyle=k==2?'#111':'#fff';x.font='bold 11px Tahoma';x.textAlign='center';x.fillText('QUIZ FOOTBALL ',k*225+112,73)}
  x.fillStyle='#1a5a2d';x.fillRect(0,76,CW,CH-76);
  const path=(a,cl2)=>{x.beginPath();a.forEach((q,j)=>{const z=Pr(q[0],q[1]);j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1])});if(cl2)x.closePath()};
- for(let k=0;k<14;k++){x.fillStyle=k%2?'#2a8c42':'#237a37';path([[k/14,0],[(k+1)/14,0],[(k+1)/14,1],[k/14,1]],1);x.fill()}
+ for(let k=0;k<14;k++){x.fillStyle=k%2?'#2f9c4a':'#26823c';path([[k/14,0],[(k+1)/14,0],[(k+1)/14,1],[k/14,1]],1);x.fill()}
+ /* نسيج النجيلة: خطوط قص خفيفة + حبيبات عشب، مرة واحدة عند بناء الخلفية */
+ for(let i=0;i<5200;i++){const u=Math.random(),v=Math.random(),q=Pr(u,v),sh=Math.random();
+  x.fillStyle=sh<.5?'rgba(226,255,214,'+(0.05+Math.random()*0.08).toFixed(3)+')':'rgba(0,26,8,'+(0.07+Math.random()*0.09).toFixed(3)+')';
+  x.fillRect(q[0],q[1],1,1+Math.random()*2.2)}
+ for(let k=0;k<28;k++){const u=k/28,q=Pr(u,0),q2=Pr(u,1);x.fillStyle=k%2?'rgba(255,255,255,.022)':'rgba(0,0,0,.028)';x.fillRect(q[0],q[1],Pr(1,0)[0]-Pr(0,0)[0],q2[1]-q[1])}
+ const vg=x.createLinearGradient(0,CH*.18,0,CH);vg.addColorStop(0,'rgba(0,0,0,.10)');vg.addColorStop(.45,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=vg;x.fillRect(0,CH*.18,CW,CH-CH*.18);
  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2.5;const L=a=>{path(a);x.stroke()};
  L([[0,0],[1,0],[1,1],[0,1],[0,0]]);L([[.5,0],[.5,1]]);const ci=[];for(let a=0;a<=32;a++)ci.push([.5+.087*Math.cos(a/32*6.283),.5+.135*Math.sin(a/32*6.283)]);L(ci);
  [0,1].forEach(s=>{const f=u=>s?1-u:u;L([[f(0),.204],[f(.157),.204],[f(.157),.796],[f(0),.796]]);L([[f(0),.365],[f(.052),.365],[f(.052),.635],[f(0),.635]])});
+ x.fillStyle='#fff';x.beginPath();const cs=Pr(.5,.5);x.arc(cs[0],cs[1],2.2,0,7);x.fill();
+ [0,1].forEach(sd=>{const uu=sd===1?0.885:0.115,pm=Pr(uu,.5);
+  x.beginPath();x.arc(pm[0],pm[1],2,0,7);x.fill();
+  const arc=[];for(let a=-0.72;a<=0.72;a+=0.06){const rr=0.157,uc=sd===1?0.115+rr*Math.cos(a):0.115-rr*Math.cos(a);arc.push([uc,.5+rr*Math.sin(a)*2.1])}
+  L(arc);
+  [0.01,0.99].forEach(vv=>{const c=Pr(sd===1?0.99:0.01,vv);x.beginPath();x.arc(c[0],c[1],5,0,7);x.stroke()});
+ });
  [0,1].forEach(s=>{const u=s?1:0,e=s?.03:-.03,a=Pr(u,.446),b=Pr(u,.554),a2=Pr(u+e,.446),b2=Pr(u+e,.554),h=24*Sc(.5);
   x.fillStyle='rgba(255,255,255,.2)';[[a2,b2,[b2[0],b2[1]-h],[a2[0],a2[1]-h]],[[a[0],a[1]-h],[a2[0],a2[1]-h],[b2[0],b2[1]-h],[b[0],b[1]-h]]].forEach(q=>{x.beginPath();q.forEach((z,j)=>j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.closePath();x.fill()});
   x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0],a[1]-h);x.lineTo(b[0],b[1]-h);x.lineTo(b[0],b[1]);x.stroke()});
@@ -200,12 +213,11 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
 function ballPoint(){const q=Pr(bu,bv),s=Sc(bv);let lift=0,dx=0;
  if(FL){lift=Math.sin(Math.min(1,FL.t)*Math.PI)*26}
  else if(H){const p=T[H.t][H.i];lift=Math.abs(Math.sin(p.ph))*4;dx=(p.f||1)*20*s}
- return {x:q[0]+dx,y:q[1]-(lift+10)*s,r:10.5*s,s:s,gx:q[0]+dx,gy:q[1]}}
-function drawBall(){const b=ballPoint();
+ return {x:q[0]+dx,y:q[1]-(lift+10)*s,r:11.4*s,s:s,gx:q[0]+dx,gy:q[1]}}
+function drawBall(){const b=ballPoint();ballSpin+=(FL?0.34:0.06);
  g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(b.gx,b.gy,b.r*1.05,b.r*.5,0,0,7);g.fill();
- g.fillStyle='#111';g.beginPath();g.arc(b.x,b.y,b.r+2,0,7);g.fill();
- g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();
- g.fillStyle='#111';g.beginPath();g.arc(b.x,b.y,b.r*.36,0,7);g.fill();
+ g.fillStyle='rgba(12,16,20,.55)';g.beginPath();g.arc(b.x,b.y,b.r+.8,0,7);g.fill();
+ panelBall(b.x,b.y,b.r,ballSpin);
  window.__qball={x:b.x,y:b.y,r:b.r+2}}
 /* صاحب الكورة: دايرة على الأرض بلون فريقه + سهم فوق راسه */
 function ownerMark(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v),c=TC[t]||'#2f6df0',bob=Math.sin(tm*4)*2;
@@ -661,7 +673,18 @@ function drawAim(){
  g.strokeStyle='rgba(255,255,255,.8)'; g.lineWidth=2; g.strokeRect(b.x-52,by,104,12);
  g.restore();
 }
-function ballAt(x,y,r){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=2;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(x,y,r*.38,0,7);g.fill()}
+let ballSpin=0;
+function pentPath(cc,cx,cy,rad,a0){cc.beginPath();for(let i=0;i<5;i++){const a=a0+i*Math.PI*2/5,qx=cx+Math.cos(a)*rad,qy=cy+Math.sin(a)*rad;i?cc.lineTo(qx,qy):cc.moveTo(qx,qy)}cc.closePath()}
+/* كورة كلاسيكية: أبيض + خماسيات سودا، بتلف مع الحركة */
+function panelBall(x,y,r,rot){if(r<2.2)return;g.save();g.translate(x,y);g.rotate(rot||0);
+ const gr=g.createRadialGradient(-r*.32,-r*.38,r*.12,0,0,r*1.02);gr.addColorStop(0,'#ffffff');gr.addColorStop(.72,'#f4f5f6');gr.addColorStop(1,'#c6cad0');
+ g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,7);g.fill();
+ g.fillStyle='#161a1f';pentPath(g,0,0,r*.44,-Math.PI/2);g.fill();
+ for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;pentPath(g,Math.cos(a)*r*.78,Math.sin(a)*r*.78,r*.34,a+Math.PI/2);g.fill()}
+ g.strokeStyle='rgba(22,26,31,.5)';g.lineWidth=Math.max(.55,r*.055);g.beginPath();g.arc(0,0,r*.94,0,7);g.stroke();
+ g.globalAlpha=.55;g.fillStyle='#fff';g.beginPath();g.ellipse(-r*.34,-r*.42,r*.33,r*.2,-.6,0,7);g.fill();g.globalAlpha=1;
+ g.restore()}
+function ballAt(x,y,r){g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x,y,r*1.02,0,7);g.fill();g.restore();panelBall(x,y,r,ballSpin)}
 function mkBG2(){if(R2){const rc=R2.shootBG();if(rc)return rc}const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);
  const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
  for(let r=0;r<11;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.04;const px=k*7+(r%2)*3,py=4+r*8;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
