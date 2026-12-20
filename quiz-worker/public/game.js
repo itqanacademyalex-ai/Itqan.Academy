@@ -206,36 +206,32 @@ function adWord(x,cx,cy,w,h,ink){                 /* لوحة عليها اسم 
  let fs=h*.62;x.font='700 '+fs.toFixed(1)+'px Tahoma,Arial,sans-serif';
  while(fs>5.5&&x.measureText('ITQAN ACADEMY').width>w-7){fs-=.4;x.font='700 '+fs.toFixed(1)+'px Tahoma,Arial,sans-serif'}
  x.fillStyle=ink;x.textAlign='center';x.textBaseline='middle';x.fillText('ITQAN ACADEMY',cx,cy+.5);x.textBaseline='alphabetic'}
-/* صف لوحات أفقي: نفس الشعار مكرر بمسافات زي لوحات الملاعب الحقيقية */
-function adStrip(x,y0,y1){
+/* شريط اللوحات المتحرك: بلاطة واحدة فيها ٤ لوحات (دورة كاملة) بتترسم مرة واحدة وقت التحميل،
+   وبعد كده كل فريم بنعمل لها drawImage بإزاحة — رخيص جدًا، ومفيش إعادة بناء للخلفية كل فريم. */
+const AD_SPEED=14;            /* بكسل في الثانية ناحية اليمين: بطيء وثابت زي إعلانات الماتش */
+const ADT={};
+function adTile(h){           /* بلاطة بارتفاع الشريط، فيها ٤ لوحات = دورة واحدة كاملة */
+ const key='h'+h;
+ if(ADT[key])return ADT[key];
  const FR='#0d1622',FACE=['#f7f4ea','#2f8f8a','#f7f4ea','#1f5f5b'],INK=['#1b2430','#ffffff','#1b2430','#f7f4ea'];
- const ph=y1-y0-4,py=y0+2,pw=74,gp=6;
- x.fillStyle=FR;x.fillRect(0,y0,CW,y1-y0);
- for(let i=0,px=-12;px<CW;i++,px+=pw+gp){
-  x.fillStyle=FACE[i%4];x.fillRect(px,py,pw,ph);
-  x.fillStyle='rgba(255,255,255,.20)';x.fillRect(px,py,pw,1.2);
-  x.fillStyle='rgba(0,0,0,.22)';x.fillRect(px,py+ph-1.5,pw,1.5);
-  if(i%2===1)adWord(x,px+pw/2,py+ph/2,pw,ph,INK[i%4]);else adMark(x,px+pw/2,py+ph/2,ph*.95);
+ const pw=74,gp=6,tw=(pw+gp)*4,ph=h-4;
+ const c=document.createElement('canvas');c.width=tw;c.height=h;
+ const x=c.getContext('2d');x.fillStyle=FR;x.fillRect(0,0,tw,h);
+ for(let i=0;i<4;i++){const px=i*(pw+gp);
+  x.fillStyle=FACE[i%4];x.fillRect(px,2,pw,ph);
+  x.fillStyle='rgba(255,255,255,.20)';x.fillRect(px,2,pw,1.2);
+  x.fillStyle='rgba(0,0,0,.22)';x.fillRect(px,2+ph-1.5,pw,1.5);
+  if(i%2===1)adWord(x,px+pw/2,2+ph/2,pw,ph,INK[i%4]);else adMark(x,px+pw/2,2+ph/2,ph*.95);
  }
- x.textAlign='left';
+ ADT[key]={c:c,tw:tw,h:h};
+ return ADT[key];
 }
-function adBoards(x){
- const FR='#0d1622',FACE=['#f7f4ea','#2f8f8a','#f7f4ea','#1f5f5b'];
- const quad=function(p,fill){x.beginPath();p.forEach(function(q,j){j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.fillStyle=fill;x.fill()};
- /* ١) اللوحة البعيدة: ورا خط التماس البعيد، قدام آخر صفوف الجمهور */
- adStrip(x,52.5,75.4);
- /* ٢) اللوحات اللي ورا المرميين: على خطي المرمى بمنظور الملعب */
- [[-0.088,-0.012],[1.012,1.088]].forEach(function(sd){
-  for(let i=0;i<5;i++){
-   const v0=-0.02+1.05*i/5,v1=-0.02+1.05*(i+1)/5;
-   quad([Pr(sd[0],v0),Pr(sd[1],v0),Pr(sd[1],v1),Pr(sd[0],v1)],FR);
-   const q=[Pr(sd[0]+0.005,v0+0.012),Pr(sd[1]-0.005,v0+0.012),Pr(sd[1]-0.005,v1-0.012),Pr(sd[0]+0.005,v1-0.012)];
-   quad(q,FACE[i%4]);
-   const cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4;
-   const sz=Math.min(Math.abs(q[1][0]-q[0][0]),Math.abs(q[2][1]-q[1][1]))*.68;
-   adMark(x,cx,cy,sz);
-  }
- });
+LOGO.addEventListener('load',function(){for(const k in ADT)delete ADT[k]});  /* لو الشعار اتأخر عن أول فريم، البلاطة تتبني تاني */
+function adScroll(x,y0,y1){   /* الشريط كله بيتحرك ناحية اليمين ويلف على نفسه بسلاسة */
+ const h=y1-y0,t=adTile(h),off=Math.floor((performance.now()/1000*AD_SPEED)%t.tw);
+ window.__qad={off:off,y0:y0,y1:y1,tw:t.tw};
+ x.fillStyle='#0d1622';x.fillRect(0,y0,CW,h);
+ for(let px=off-t.tw;px<CW;px+=t.tw)x.drawImage(t.c,px,y0);
 }
 function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
  x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
@@ -243,14 +239,13 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
  x.globalAlpha=1;
  x.fillStyle='#1a5a2d';x.fillRect(0,76,CW,CH-76);
  const path=(a,cl2)=>{x.beginPath();a.forEach((q,j)=>{const z=Pr(q[0],q[1]);j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1])});if(cl2)x.closePath()};
- for(let k=0;k<14;k++){x.fillStyle=k%2?'#2f9c4a':'#26823c';path([[k/14,0],[(k+1)/14,0],[(k+1)/14,1],[k/14,1]],1);x.fill()}
+ for(let k=-3;k<17;k++){x.fillStyle=k%2?'#2f9c4a':'#26823c';path([[k/14,0],[(k+1)/14,0],[(k+1)/14,1],[k/14,1]],1);x.fill()}  /* النجيلة بتكمل بره خطوط الملعب */
  /* نسيج النجيلة: خطوط قص خفيفة + حبيبات عشب، مرة واحدة عند بناء الخلفية */
  for(let i=0;i<5200;i++){const u=Math.random(),v=Math.random(),q=Pr(u,v),sh=Math.random();
   x.fillStyle=sh<.5?'rgba(226,255,214,'+(0.05+Math.random()*0.08).toFixed(3)+')':'rgba(0,26,8,'+(0.07+Math.random()*0.09).toFixed(3)+')';
   x.fillRect(q[0],q[1],1,1+Math.random()*2.2)}
- for(let k=0;k<28;k++){const u=k/28,q=Pr(u,0),q2=Pr(u,1);x.fillStyle=k%2?'rgba(255,255,255,.022)':'rgba(0,0,0,.028)';x.fillRect(q[0],q[1],Pr(1,0)[0]-Pr(0,0)[0],q2[1]-q[1])}
+ for(let k=-6;k<34;k++){const q=Pr(k/28,0),q2=Pr((k+1)/28,0),qy=Pr(k/28,1);x.fillStyle=k%2?'rgba(255,255,255,.022)':'rgba(0,0,0,.028)';x.fillRect(q[0],q[1],q2[0]-q[0],qy[1]-q[1])}
  const vg=x.createLinearGradient(0,CH*.18,0,CH);vg.addColorStop(0,'rgba(0,0,0,.10)');vg.addColorStop(.45,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=vg;x.fillRect(0,CH*.18,CW,CH-CH*.18);
- adBoards(x);
  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2.5;const L=a=>{path(a);x.stroke()};
  L([[0,0],[1,0],[1,1],[0,1],[0,0]]);L([[.5,0],[.5,1]]);const ci=[];for(let a=0;a<=32;a++)ci.push([.5+.087*Math.cos(a/32*6.283),.5+.135*Math.sin(a/32*6.283)]);L(ci);
  [0,1].forEach(s=>{const f=u=>s?1-u:u;L([[f(0),.204],[f(.157),.204],[f(.157),.796],[f(0),.796]]);L([[f(0),.365],[f(.052),.365],[f(.052),.635],[f(0),.635]])});
@@ -286,7 +281,7 @@ function ownerMark(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v),c=TC[t]||'#2f
  const y=q[1]-64*s+bob;
  g.fillStyle=c;g.strokeStyle='#fff';g.lineWidth=2.2;g.beginPath();g.moveTo(q[0],y+6*s);g.lineTo(q[0]-7*s,y-4*s);g.lineTo(q[0]+7*s,y-4*s);g.closePath();g.fill();g.stroke();
  g.restore()}
-function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.now()/1000,col=t=>t?'255,90,90':'90,150,255',e=[];
+function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);adScroll(g,52,75);const tm=performance.now()/1000,col=t=>t?'255,90,90':'90,150,255',e=[];
  if(H&&poss>=0){const h=T[H.t][H.i],a=Pr(h.u,h.v);g.setLineDash([7,7]);g.lineWidth=2.5;g.strokeStyle='rgba('+col(H.t)+',.5)';for(let i=1;i<TEAM_N;i++){if(i==H.i)continue;const q=T[H.t][i],b=Pr(q.u,q.v);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
@@ -901,7 +896,7 @@ function ballAt(x,y,r){g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ar
 function mkBG2(){if(R2){const rc=R2.shootBG();if(rc)return rc}const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);
  const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
  for(let r=0;r<11;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.04;const px=k*7+(r%2)*3,py=4+r*8;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
- x.globalAlpha=1;adStrip(x,84.5,109.4);
+ x.globalAlpha=1;
  let y=109,h=10,k=0;while(y<CH){x.fillStyle=k%2?'#2a8c42':'#237a37';x.fillRect(0,y,CW,h);y+=h;h*=1.35;k++}
  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;const L=a=>{x.beginPath();a.forEach((q,j)=>j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()};
  L([[40,220],[860,220]]);L([[270,220],[220,262],[680,262],[630,220]]);L([[150,220],[60,360]]);L([[750,220],[840,360]]);x.fillStyle='#fff';x.beginPath();x.ellipse(450,330,5,2.5,0,0,7);x.fill();
@@ -911,7 +906,7 @@ let SPK=[],lastDT=0;
 function sparkBurst(x,y,n,hot){if(RM)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=70+Math.random()*230;SPK.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,l:1,hot:hot||0})}}
 function sparkStep(dt){for(let i=SPK.length-1;i>=0;i--){const p=SPK[i];p.l-=dt*1.9;if(p.l<=0){SPK.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt}}
 function sparkDraw(){for(const p of SPK){const a=Math.max(0,p.l);g.fillStyle=p.hot>0?'rgba(255,'+Math.round(150+90*a)+',60,'+a+')':'rgba(255,232,150,'+a+')';g.beginPath();g.arc(p.x,p.y,1.6+2.6*a,0,7);g.fill()}}
-function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
+function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);adScroll(g,85,109);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
  const dt=Math.min(.05,Math.max(0,(tm-(lastDT||tm))));lastDT=tm;sparkStep(dt);let kyOff=0,roll=0;
  if(S.fly){const lk=Math.max(0,(S.u-.45)/.55);if(Math.abs(S.tx-S.kx)<.45&&S.res==null){lean=cl((S.tx-S.kx)*2,-.9,.9)*lk;arms=lk>0?1:0}
   if(S.res=='save'){const sp2=Math.min(1,S.rt*5.5);kx=S.sx+(S.tx-S.sx)*sp2;lean=cl((S.tx-S.sx)*2.2,-1.35,1.35);arms=1;
