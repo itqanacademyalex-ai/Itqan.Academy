@@ -300,7 +300,9 @@ function ownerMark(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v),c=TC[t]||'#2f
 function pitchMark(x){
  if(!LOGO.complete||LOGO.naturalWidth<=0)return;
  const c=Pr(.5,.5),a=Pr(.5+.087,.5),b=Pr(.5,.5+.135);
- const w=Math.abs(a[0]-c[0])*2,h=Math.abs(b[1]-c[1])*2,s=Math.min(w,h)*.95;
+ const w=Math.abs(a[0]-c[0])*2,h=Math.abs(b[1]-c[1])*2,lw=2.5;   /* lw = تخانة خط الدايرة نفسها */
+ const s=Math.min(w,h)-lw;   /* قطر العلامة = القطر الداخلي للدايرة بالظبط، ملامس للحافة من جوه */
+ window.__qmark={cx:+c[0].toFixed(2),cy:+c[1].toFixed(2),d:+s.toFixed(2),cw:+w.toFixed(2),ch:+h.toFixed(2),inner:+((Math.min(w,h)-lw)).toFixed(2)};
  x.save();x.globalAlpha=.17;   /* خفيف خالص: بيبان كعلامة على العشب ومش بينافس الكورة ولا اللاعبين */
  x.drawImage(LOGO,c[0]-s/2,c[1]-s/2,s,s);x.restore();
 }
