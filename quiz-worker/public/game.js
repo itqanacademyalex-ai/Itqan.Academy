@@ -521,6 +521,13 @@ function drawBadge(x,y,r,id,c,ctx2){
  }
  q.restore();
 }
+function badgeDataURL(seat,size){try{const cv=document.createElement('canvas');cv.width=cv.height=size;
+ drawBadge(size/2,size/2,size*.44,BADGE[seat],TC[seat],cv.getContext('2d'));return cv.toDataURL()}catch(e){return ''}}
+function paintNameBadges(){try{[0,1].forEach(seat=>{const u=badgeDataURL(seat,72);if(!u)return;
+  ['n'+seat,'nm'+seat].forEach(id=>{const e=$(id);if(!e)return;
+   e.style.backgroundImage='url("'+u+'")';e.style.backgroundRepeat='no-repeat';e.style.backgroundSize='1.1em 1.1em';
+   e.style.backgroundPosition=(seat? 'right':'left')+' center';
+   if(seat)e.style.paddingRight='1.35em';else e.style.paddingLeft='1.35em'})})}catch(e){}}
 function paintBadgeBoxes(){
  [0,1].forEach(seat=>{const box=$('bd'+seat);if(box)[...box.children].forEach((b,k)=>{b.classList.toggle('sel',k===BADGE[seat]);
   const c2=b.firstChild,q2=c2&&c2.getContext('2d');if(q2){q2.clearRect(0,0,c2.width,c2.height);drawBadge(c2.width/2,c2.height/2,c2.width*.44,k,TC[seat],q2)}});
@@ -538,7 +545,7 @@ try{BADGE[0]=parseInt(localStorage.getItem('qf_badge0')||'0',10)||0;BADGE[1]=par
 
 function applyColours(){try{document.documentElement.style.setProperty('--c0',TC[0]);document.documentElement.style.setProperty('--c1',TC[1]);
  const n0=$('n0'),n1=$('n1');if(n0)n0.style.background=TC[0];if(n1)n1.style.background=TC[1];
- const c0=$('c0'),c1=$('c1');if(c0)c0.value=TC[0];if(c1)c1.value=TC[1]}catch(e){}}
+ const c0=$('c0'),c1=$('c1');if(c0)c0.value=TC[0];if(c1)c1.value=TC[1];paintBadgeBoxes();paintNameBadges()}catch(e){}}
 const PITCH=['#2a8c42','#237a37'];
 function pickColour(seat,val){
  const m=$('cmsg'),inp=seat?$('c1'):$('c0');
