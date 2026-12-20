@@ -12,6 +12,7 @@ export const REVEAL_MS = 1700;        /* الإجابة بتظهر قد إيه �
 export const SHOT_WAIT_MS = 9000;     /* لو المهاجم ماسحّبش التسديدة */
 export const SAVE_MS = 5000;          /* سؤال الحارس: ٥ ثواني عشان ينقذ التسديدة */
 export const SHOT_HOLD_MS = 2700;     /* عرض نتيجة التسديدة */
+export const HALF_BREAK_MS = 3400;    /* راحة بين الشوطين */
 export const ABANDON_MS = 90000;      /* لو الخصم مارجعش */
 export const IDLE_MS = 45 * 60 * 1000;/* غرفة فاضية تتشال */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -191,6 +192,7 @@ export function startMatch(room, now, ev) {
   room.status = 'playing';
   room.score = [0, 0]; room.poss = -1; room.bx = .5; room.round = null; room.shot = null; room.streak = [0, 0];
   room.used = []; room.timeLeft = room.cfg.timeLeft * 1000; room.last = now; room.n = 0;
+  room.half = 1; room.halfLen = Math.round(room.timeLeft / 2); room.breakUntil = 0; room.kickTeam = 0;
   room.pausedSince = bothConnected(room) ? 0 : now;
   room.pausedAt = 0;
   room.pendingFree = null;
@@ -386,6 +388,15 @@ export function tick(room, now, ev) {
   if (bothConnected(room) && !room.pausedSince && dt > 0) {
     room.timeLeft = Math.max(0, room.timeLeft - dt);
     if (room.timeLeft <= 0 && !room.shot) { endMatch(room, now, ev, 'time'); return; }
+    if (room.half === 1 && room.timeLeft <= room.halfLen) {
+      room.half = 2; room.kickTeam = 1;
+      room.round = null; room.shot = null; room.save = null; room.poss = -1; room.bx = .5;
+      if (room.freeQueue) room.freeQueue.length = 0;
+      room.breakUntil = now + HALF_BREAK_MS; room.nextAt = room.breakUntil;
+      ev.push({ e: 'halftime', score: room.score.slice() });
+      ev.push({ e: 'kickoff', team: 1 });
+      return;
+    }
   } else if (!bothConnected(room)) {
     if (!room.pausedSince) room.pausedSince = now;
     if (now - room.pausedSince > ABANDON_MS) { endMatch(room, now, ev, 'drop'); return; }
@@ -411,7 +422,7 @@ export function tick(room, now, ev) {
         if (f != null) startFree(room, f, now, ev); else openRound(room, now, ev);
         acted = true;
       }
-    } else { openRound(room, now, ev); acted = true; }
+    } else { if (room.breakUntil && now < room.breakUntil) break; openRound(room, now, ev); acted = true; }
     if (!acted) break;
   }
 }
