@@ -293,7 +293,8 @@ function geometry(room, tx, ty) {
 function openSave(room, now, ev) {
   const used = (room.used || []).concat(room.saveUsed || []);
   const item = room.custom ? pickCustom(room) : pickQuestion(room.cfg.topic, used);
-  if (!item) { room.save = null; return; }
+  /* مفيش سؤال للحارس (بنك الأسئلة خلص): الماتش بيخلص، مش الغرفة تعلّق */
+  if (!item) { room.save = null; return endMatch(room, now, ev, 'done'); }
   if (item.idx != null) { room.saveUsed = (room.saveUsed || []); room.saveUsed.push(item.idx); }
   room.save = {
     n: (room.shot && room.shot.at) || now,
@@ -413,8 +414,20 @@ export function tick(room, now, ev) {
     let acted = false;
     if (room.shot) {
       const sh = room.shot;
-      /* مفيش تسديد أوتوماتيك: الكورة بتستنى اللاعب اللي بيشوط */
-      if (!sh.launched) { /* مستنيين اللاعب يسدد */ }
+      /* مفيش تسديد أوتوماتيك: الكورة بتستنى اللاعب اللي بيشوط.
+         بس لو عدّت مدة الانتظار من غير تسديدة، الكورة بتتشال والخصم بياخدها
+         والسؤال اللي بعده بيبدأ — عشان الغرفة مايفضلش واقفة للأبد. */
+      if (!sh.launched) {
+        if (now >= sh.at + SHOT_WAIT_MS) {
+          const k = 1 - sh.att;
+          room.poss = k; room.bx = k ? .7 : .3;
+          room.shot = null;
+          ev.push({ e: 'noshot', att: sh.att, keeper: k });
+          if (room.timeLeft <= 0) endMatch(room, now, ev, 'time');
+          else openRound(room, now, ev);
+          acted = true;
+        }
+      }
       else if (!sh.res) {
         /* الكورة في الهوا أو واقفة على خط المرمى لحد ما الحارس يجاوب أو الخمس ثواني تخلص */
         if (room.save && !room.save.res && now >= room.save.deadline) { finishSave(room, 'goal', now, ev); acted = true; }
@@ -557,10 +570,12 @@ export function dueAt(room) {
   if (room.save && !room.save.res) return room.save.deadline;
   if (room.shot) {
     const sh = room.shot;
-    if (!sh.launched) return 0;   /* مستنيين اللاعب يسدد: مفيش مؤقت */
+    if (!sh.launched) return sh.at + SHOT_WAIT_MS;   /* مؤقت الانتظار: بعده الكورة بتتشال */
     return sh.res ? room.nextAt : room.updated + 1000;
   }
-  if (room.round) return room.round.winner == null ? room.round.deadline : room.nextAt;
+  /* جولة مقفولة (فاول/الوقت خلص/الاتنين خلصوا): الميعاد هو ميعاد اللي بعده،
+     مش ميعاد السؤال اللي فات — وإلا الغرفة بتقعد ساكتة لحد آخر الوقت. */
+  if (room.round) return room.round.closed ? room.nextAt : room.round.deadline;
   return room.updated + 1000;
 }
 

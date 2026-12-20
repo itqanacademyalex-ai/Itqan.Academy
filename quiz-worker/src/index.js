@@ -185,7 +185,13 @@ export class QuizRoom {
     const ev = [];
     let err = null;
 
-    if (m.t === 'ping') { this.send(sock.ws, { t: 'pong', now }); return; }
+    /* نبض الحياة: بيرجّع الحالة الحالية للمقعد من غير ما يقدّم الوقت أو يحفظ.
+       كده أي جهاز ضايع في الحالة بيتظبط خلال ٤ ثواني، والغرفة مش بتستنى حد يبعت. */
+    if (m.t === 'ping') {
+      this.send(sock.ws, { t: 'pong', now });
+      if (sock.seat >= 0) this.send(sock.ws, { t: 's', s: snapshot(this.room, sock.seat, now), ev: [] });
+      return;
+    }
 
     if (m.t === 'join') {
       if (sock.seat >= 0) { /* already seated */ }
