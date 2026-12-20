@@ -18,6 +18,13 @@ export function pickL(list) { const p = list[Math.floor(Math.random() * list.len
 
 const DICT = {
   /* menu */
+  rules: { en: 'How to play', ar: 'طريقة اللعب' },
+  r1: { en: 'Answer first to win the ball.', ar: 'أول واحد يجاوب صح ياخد الكورة.' },
+  r2: { en: 'Keep answering correctly to pass up the pitch.', ar: 'كمّل إجابات صح عشان تطلع بالكورة لقدام.' },
+  r3: { en: 'Drag the ball toward the goal to shoot.', ar: 'اسحب الكورة ناحية المرمى عشان تسدد.' },
+  r4: { en: 'A correct answer in under 5 seconds with the ball past halfway fires a rocket.', ar: 'إجابة صح في أقل من ٥ ثواني والكورة عدّت نص الملعب = صاروخ على المرمى.' },
+  r5: { en: 'Two wrong answers in a row is a foul: free kick for the opponent.', ar: 'غلطتين ورا بعض = فاول، وضربة حرة للخصم.' },
+  r6: { en: 'The keeper answers a question to save: right is a save, wrong or 5 seconds is a goal.', ar: 'الحارس بيجاوب سؤال عشان يصدّ: صح = تصدية، غلط أو ٥ ثواني = جون.' },
   menu_desc: {
     en: 'One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>swipe fast</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: swipe in your half (or press your keys) &nbsp;|&nbsp; Keeper: answer the keeper question',
     ar: 'لاعب ضد الكمبيوتر، أو طالبين على شاشة واحدة، أو <b>أونلاين</b>: كل طالب على جهازه بكود غرفة. أول واحد يجاوب ياخد الكورة. كمّل إجابات صح تطلع بالكورة لحد ما توصل، وبعدين <b>اسحب بسرعة</b> ناحية المرمى عشان تسدد! اللاعب التاني (أو الكمبيوتر) هو الحارس. وتقدر كمان تحمّل أسئلتك من ملف PDF.<br>الكيبورد: الأزرق A S D F · الأحمر J K L ; &nbsp;|&nbsp; التسديد: اسحب في نصك (أو دوس مفاتيحك) &nbsp;|&nbsp; الحارس: امسك (أو أول وتالت مفتاح)'
