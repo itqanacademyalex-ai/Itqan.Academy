@@ -14,6 +14,7 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;
 let dragAim=null,ballScr=null,lastShotType='',msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,myReady=false,peerReady=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
     lastKeeper=0,onlineStatus='';
+let htT=0;
 let half=1,halfLen=120,halfDone=false,offPitch=0,koT=0,koTeam=0,halfT=0,halfSwapped=false;
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
 let AC;function bp(f,d,t){try{AC=AC||new AudioContext();const o=AC.createOscillator(),n=AC.createGain();o.type=t||'sine';o.frequency.value=f;n.gain.value=.08;o.connect(n);n.connect(AC.destination);o.start();n.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
@@ -1165,6 +1166,11 @@ function handleEv(e){
     else speak(L(nm[e.att]+' is one on one with the keeper!',nm[e.att]+' واحد قدام الحارس!'));
     bp(500,.25);
   }
+  else if(e.e==='halftime'){half=2;htT=3.3;msg=L('HALF TIME','راحة بين الشوطين');msgT=2.6;
+   for(let p=0;p<2;p++)try{$('h'+p).classList.add('closed')}catch(err){}
+   speak(L('Half time.','راحة بين الشوطين.'),.7);}
+  else if(e.e==='kickoff'){htT=0;offPitch=0;msg=L('KICK OFF','ضربة البداية');msgT=1.6;
+   for(let p=0;p<2;p++)try{$('h'+p).classList.remove('closed')}catch(err){}}
   else if(e.e==='goal'){
     pendingScore=e.score;
     msg=L('GOAL!','جووول!');msgT=2.4;
@@ -1299,6 +1305,7 @@ function keeperSend(x,dir){
 }
 
 function updateOnline(dt){
+ if(htT>0){htT-=dt;const t=3.3-htT;offPitch=t<0.8?t/0.8:(t<1.9?1:(t<2.7?1-(t-1.9)/0.8:0))}else if(offPitch)offPitch=0;
   if(st==='menu'||st==='end')return;
   msgT-=dt;capT-=dt;
   timeLeft=onlineLeft;
