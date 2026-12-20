@@ -1256,8 +1256,13 @@ function applyState(s,ev){
       cur.tries=(s.round.tries&&s.round.tries[me])||0;
       cur.done=!!(s.round.done&&s.round.done[me]);
       curAnswered=cur.done;
-      if(s.round.locked[me]>0&&!cur.locked){cur.locked=1;$('h'+me).classList.add('lock')}
-      if(!(s.round.locked[me]>0)&&cur.locked){cur.locked=0;$('h'+me).classList.remove('lock')}
+      /* القفل بعد الغلطة بيقفل الزرار ١.٨ ثانية. لو استنينا رسالة حالة من الخادم
+         عشان يتفتح، الزرار بيفضل مقفول لحد آخر السؤال لو محدش بعت حاجة —
+         فبنفتحه بمؤقت محلي بنفس مدة قفل الخادم. */
+      const _lk=s.round.n;
+      if(s.round.locked[me]>0&&!cur.locked){cur.locked=1;$('h'+me).classList.add('lock');
+        clearTimeout(cur.lockT);cur.lockT=setTimeout(function(){if(cur&&cur.n===_lk){cur.locked=0;try{$('h'+me).classList.remove('lock');updStatusOnline()}catch(e){}}},Math.round(s.round.locked[me]*1000)+120)}
+      if(!(s.round.locked[me]>0)&&cur.locked){cur.locked=0;clearTimeout(cur.lockT);$('h'+me).classList.remove('lock')}
       if(s.round.correct!=null&&cur.ans==null){
         cur.done=true;
         const di=s.round.order.indexOf(s.round.correct);
@@ -1298,6 +1303,9 @@ function handleEv(e){
     else speak(L(nm[e.att]+' is one on one with the keeper!',nm[e.att]+' واحد قدام الحارس!'));
     bp(500,.25);
   }
+  else if(e.e==='noshot'){/* الوقت خلص من غير تسديدة: الكورة اتشالت والخصم خدها */
+    msg=L('No shot — ball cleared','مفيش تسديدة — الكورة اتشالت');msgT=2;
+    if(e.att===me)speak(L('You took too long — the ball is cleared!','اتأخرت — الكورة اتشالت!'));else speak(L(nm[e.att]+' took too long — ball cleared','اتأخر — الكورة اتشالت'),1.2);}
   else if(e.e==='halftime'){half=2;htT=3.3;msg=L('HALF TIME','راحة بين الشوطين');msgT=2.6;
    for(let p=0;p<2;p++)try{$('h'+p).classList.add('closed')}catch(err){}
    onlineBreakPanel(true);
@@ -1462,6 +1470,9 @@ function updateOnline(dt){
     for(let p=0;p<2;p++){if(poss===p&&!done&&el2<5&&(p===0?bx>.52:bx<.48)){rockWindowBar(p,1-el2/5);sh2=true}}
     if(!sh2)hideRockBar()}
   if(st!=='shoot'||!S){hideSaveBar();hideRockBar();return;}
+ /* عدّاد التسديدة: صاحب الكورة بيشوف فاضل كام ثانية قبل ما الكورة تتشال */
+ if(!S.fly&&S.att===me){S.wait=Math.max(0,(S.wait==null?9:S.wait)-dt);const left=Math.ceil(S.wait);
+  if(left!==S.swLeft){S.swLeft=left;const el=$('sw'+me);if(el)el.innerHTML=L('Drag the ball to aim!','اسحب الكورة عشان تصوّب!')+'<br><b>'+left+'s</b>'}}
   if(curSave&&!curSave.done)saveBar(me,cl((curSave.left||0)/5,0,1));else hideSaveBar();
   if(!S.fly){
     if(me!==S.att){
