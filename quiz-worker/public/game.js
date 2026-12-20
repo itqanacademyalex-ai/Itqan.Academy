@@ -135,7 +135,7 @@ for(let p=0;p<2;p++){$('h'+p).innerHTML=`<div class=nm id=nm${p}></div><div clas
 $('snd').textContent='\u266A';$('snd').onclick=()=>{talk=!talk;$('snd').textContent='\u266A';$('snd').style.textDecoration=talk?'none':'line-through';if(!talk&&window.speechSynthesis)speechSynthesis.cancel()};
 const ready=w=>w==0?bx>=.88:bx<=.12,updScore=()=>{$('sc').textContent=score[0]+' - '+score[1]};
 // ===== Player simulation (5 v 5) =====
-const Pr=(u,v)=>[CW/2+(u-.5)*(640+190*v),78+v*262],Sc=v=>.62+.5*v,dirOf=t=>t?-1:1;
+const Pr=(u,v)=>[CW/2+(u-.5)*(690+70*v),78+v*262],Sc=v=>.62+.5*v,dirOf=t=>t?-1:1;
 /* كاميرا البث: تقريب وحركة خفيفة تتبع الكورة، وبتقرب أكتر وقت التسديد */
 const CAM={z:1,fx:CW/2,fy:182,tz:1,tfx:CW/2,tfy:182};
 function camAim(z,fx,fy){CAM.tz=z;CAM.tfx=fx;CAM.tfy=fy}
@@ -212,15 +212,19 @@ function mkBG(){const c=document.createElement('canvas');c.width=CW;c.height=CH;
  L([[0,0],[1,0],[1,1],[0,1],[0,0]]);L([[.5,0],[.5,1]]);const ci=[];for(let a=0;a<=32;a++)ci.push([.5+.087*Math.cos(a/32*6.283),.5+.135*Math.sin(a/32*6.283)]);L(ci);
  [0,1].forEach(s=>{const f=u=>s?1-u:u;L([[f(0),.204],[f(.157),.204],[f(.157),.796],[f(0),.796]]);L([[f(0),.365],[f(.052),.365],[f(.052),.635],[f(0),.635]])});
  x.fillStyle='#fff';x.beginPath();const cs=Pr(.5,.5);x.arc(cs[0],cs[1],2.2,0,7);x.fill();
- [0,1].forEach(sd=>{const uu=sd===1?0.885:0.115,pm=Pr(uu,.5);
+ /* مقاسات حقيقية: ملعب 105×68، نقطة الجزاء 11م، قوس الجزاء نصف قطر 9.15م من النقطة */
+ const PL=105,PW=68,SPOT=11/PL,ARC_U=9.15/PL,ARC_V=9.15/PW,BOX=16.5/PL,CA_U=1/PL,CA_V=1/PW;
+ const arcA=Math.acos((BOX-SPOT)/ARC_U);
+ [0,1].forEach(sd=>{const spotU=sd===1?1-SPOT:SPOT,pm=Pr(spotU,.5);
   x.beginPath();x.arc(pm[0],pm[1],2,0,7);x.fill();
-  const arc=[];for(let a=-0.72;a<=0.72;a+=0.06){const rr=0.157,uc=sd===1?0.115+rr*Math.cos(a):0.115-rr*Math.cos(a);arc.push([uc,.5+rr*Math.sin(a)*2.1])}
+  const arc=[];for(let a=-arcA;a<=arcA;a+=0.04){arc.push([sd===1?spotU-ARC_U*Math.cos(a):spotU+ARC_U*Math.cos(a),.5+ARC_V*Math.sin(a)])}
   L(arc);
-  [0.01,0.99].forEach(vv=>{const c=Pr(sd===1?0.99:0.01,vv);x.beginPath();x.arc(c[0],c[1],5,0,7);x.stroke()});
  });
- [0,1].forEach(s=>{const u=s?1:0,e=s?.03:-.03,a=Pr(u,.446),b=Pr(u,.554),a2=Pr(u+e,.446),b2=Pr(u+e,.554),h=24*Sc(.5);
-  x.fillStyle='rgba(255,255,255,.2)';[[a2,b2,[b2[0],b2[1]-h],[a2[0],a2[1]-h]],[[a[0],a[1]-h],[a2[0],a2[1]-h],[b2[0],b2[1]-h],[b[0],b[1]-h]]].forEach(q=>{x.beginPath();q.forEach((z,j)=>j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.closePath();x.fill()});
-  x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0],a[1]-h);x.lineTo(b[0],b[1]-h);x.lineTo(b[0],b[1]);x.stroke()});
+ /* أقواس الكورنر: ربع دايرة نصف قطر 1م عند كل ركن */
+ [[0,0],[0,1],[1,0],[1,1]].forEach(([cu,cv])=>{const pts=[];for(let a=0;a<=Math.PI/2+0.01;a+=Math.PI/24){const du=CA_U*Math.cos(a),dv=CA_V*Math.sin(a);pts.push([cu?1-du:du,cv?1-dv:dv])}L(pts)});
+ [0,1].forEach(s=>{const u=s?1:0,e=s?.045:-.045,a=Pr(u,.446),b=Pr(u,.554),a2=Pr(u+e,.446),b2=Pr(u+e,.554),h=41*Sc(.5);
+  x.fillStyle='rgba(255,255,255,.28)';[[a2,b2,[b2[0],b2[1]-h],[a2[0],a2[1]-h]],[[a[0],a[1]-h],[a2[0],a2[1]-h],[b2[0],b2[1]-h],[b[0],b[1]-h]]].forEach(q=>{x.beginPath();q.forEach((z,j)=>j?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.closePath();x.fill()});
+  x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0],a[1]-h);x.lineTo(b[0],b[1]-h);x.lineTo(b[0],b[1]);x.stroke()});
  return c}
 /* نقطة رسم الكورة: قدام قدم صاحبها وبعيدة عن جسمه، عشان مفيش لاعب يغطيها */
 function ballPoint(){const q=Pr(bu,bv),s=Sc(bv);let lift=0,dx=0;
@@ -244,6 +248,7 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.no
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
+ cornerFlags(tm);
  for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
  if(!window.__qformT||performance.now()-window.__qformT>200){window.__qformT=performance.now();
   let u0=9,u1=-9,v0=9,v1=-9;for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p2=T[t][i];u0=Math.min(u0,p2.u);u1=Math.max(u1,p2.u);v0=Math.min(v0,p2.v);v1=Math.max(v1,p2.v)}
@@ -654,7 +659,16 @@ function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c
  g.fillStyle=tc;g.font='bold 11px Tahoma';g.textAlign='center';g.fillText(num,0,-26);
  g.fillStyle='#e0ac84';g.beginPath();g.arc(0,-46,6.5,0,7);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.arc(0,-47,6.5,Math.PI,0);g.fill();
  if(hd){g.fillStyle='#ffd84a';g.beginPath();g.moveTo(0,-58);g.lineTo(-5,-67);g.lineTo(5,-67);g.fill()}g.restore()}
-function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v);fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
+function cornerFlags(tm){
+ [[0,0],[0,1],[1,0],[1,1]].forEach(([u,v])=>{
+  const q=Pr(u,v),s=Sc(v),h=27*s;
+  g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0],q[1]-h);g.stroke();
+  const fw=(u?1:-1)*13*s,wav=Math.sin(tm*3+u*2+v)*1.5*s;
+  g.fillStyle='#ffd84a';g.beginPath();g.moveTo(q[0],q[1]-h);g.lineTo(q[0]+fw,q[1]-h+5*s+wav);g.lineTo(q[0],q[1]-h+11*s);g.closePath();g.fill();
+  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.stroke();
+ });
+}
+function sprite(t,i,tm){const p=T[t][i],q=Pr(p.u,p.v),s=Sc(p.v)*.85;fig(q[0],q[1],s,i==0?'#f2c230':TC[t],i==0?'#222':'#fff',i+1,Math.sin(p.ph)*Math.min(1,p.sp/.12),p.f,H&&H.t==t&&H.i==i,tm,0,0);
  if(poss==t&&i>0&&!(H&&H.t==t&&H.i==i)){g.fillStyle=t?'#ff5a5a':'#5a96ff';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]-52*s);g.lineTo(q[0]-5*s,q[1]-61*s);g.lineTo(q[0]+5*s,q[1]-61*s);g.closePath();g.fill();g.stroke()}}
 
 function drawShooter(){
