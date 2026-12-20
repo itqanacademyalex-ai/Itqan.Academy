@@ -1167,9 +1167,11 @@ function handleEv(e){
   }
   else if(e.e==='halftime'){half=2;htT=3.3;msg=L('HALF TIME','راحة بين الشوطين');msgT=2.6;
    for(let p=0;p<2;p++)try{$('h'+p).classList.add('closed')}catch(err){}
+   onlineBreakPanel(true);
    speak(L('Half time.','راحة بين الشوطين.'),.7);}
-  else if(e.e==='kickoff'){htT=0;offPitch=0;msg=L('KICK OFF','ضربة البداية');msgT=1.6;
-   for(let p=0;p<2;p++)try{$('h'+p).classList.remove('closed')}catch(err){}}
+  else if(e.e==='kickoff'){htT=0;offPitch=0;const kt=(e.team|0)===1?1:0;msg=L('KICK OFF - '+nm[kt],'ضربة البداية - '+nm[kt]);msgT=1.8;
+   for(let p=0;p<2;p++)try{$('h'+p).classList.remove('closed')}catch(err){}
+   onlineBreakPanel(false,kt)}
   else if(e.e==='goal'){
     pendingScore=e.score;
     msg=L('GOAL!','جووول!');msgT=2.4;
@@ -1187,6 +1189,16 @@ function handleEv(e){
   }
 }
 
+function onlineBreakPanel(on,koTeam){
+ try{
+  if(on){$('q'+me).innerHTML=L('HALF TIME','راحة بين الشوطين');
+   for(let i=0;i<4;i++)$('b'+me+i).style.display='none';
+   $('st'+me).textContent=L('Break - the second half starts in a moment','راحة - الشوط التاني بيبدأ حالاً')}
+  else{$('q'+me).innerHTML=L('KICK OFF - '+nm[koTeam|0],'ضربة البداية - '+nm[koTeam|0]);
+   for(let i=0;i<4;i++)$('b'+me+i).style.display='none';
+   $('st'+me).textContent=L('Waiting for the question','مستنيين السؤال')}
+ }catch(e){}
+}
 function renderRound(r){
   cur={q:r.q,o:r.o.slice(),ans:null,n:r.n};
   curOrder=r.order.slice();curAnswered=false;cur.locked=0;
