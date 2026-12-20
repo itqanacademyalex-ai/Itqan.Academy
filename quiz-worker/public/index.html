@@ -79,13 +79,19 @@ html.rv2 #cv{height:min(52dvh,40vw,calc(100dvh - 388px))}
 .h button span{line-height:1.15;display:inline-block}
 .h button:active{background:#ffffff44}.h small{position:absolute;top:3px;left:8px;font-size:12px;opacity:.6}
 .lock{opacity:.4;pointer-events:none}.h .ok{background:#2fbf64}.h .no{background:#d33f3f}
+.bdrow{gap:6px}
+#mt{display:none}.bds{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;flex:1 1 auto;min-width:0}
+.bds .bdbtn{padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;line-height:0}
+.bds .bdbtn.sel{border-color:#ffd84a;background:#ffffff1a}
+.bds canvas{width:22px;height:22px;display:block}
+.hb{width:26px;height:26px;vertical-align:middle;margin:0 2px}
 #menu{position:absolute;inset:0;background:#070d1c;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:10px;text-align:center;padding:14px}
-#rules{flex:0 0 auto;max-width:520px;width:100%;max-height:34vh;overflow:auto;background:#0d1830;border:1px solid #22375c;border-radius:12px;padding:10px 14px;text-align:start}
+#rules{flex:0 0 auto;max-width:520px;width:100%;max-height:22vh;overflow:auto;background:#0d1830;border:1px solid #22375c;border-radius:12px;padding:10px 14px;text-align:start}
 #rules h2{margin:0 0 6px;font-size:15px;color:#ffd84a;font-weight:800}
 #rules ol{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
 #rules li{font-size:13px;line-height:1.35;color:#dbe6f7}
 @media (max-width:430px){#rules{max-height:30vh;padding:8px 10px}#rules li{font-size:12px}}
-@media (max-height:720px){#mt{display:none}#rules{max-height:34vh}}
+@media (max-height:720px){#mt{display:none}#rules{max-height:14vh}.bds canvas{width:20px;height:20px}}
 #menu h1{margin:0;color:#ffd84a;font-size:clamp(28px,6vw,52px)}#menu p{margin:0;line-height:1.7;opacity:.9;max-width:680px;font-size:clamp(13px,2.2vw,17px)}
 #menu label{display:flex;gap:8px;align-items:center;font-size:16px}#menu input,#menu select{font:inherit;padding:7px 10px;border-radius:8px;border:0;min-width:130px}#menu input[type=checkbox]{min-width:0;width:18px;height:18px}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -148,7 +154,7 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 /* the sample is a file layout: always left-to-right, whatever the interface language */
 #smpbox pre{direction:ltr;text-align:left;unicode-bidi:isolate}
 </style></head><body>
-<div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="pauseb" data-i18n-title="hud_pause" title="Pause">II</button><button id="snd" data-i18n-title="hud_snd" title="Commentary on/off">&#9834;</button></div>
+<div id="hud"><canvas class="hb" id="hb0" width="56" height="56"></canvas><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><canvas class="hb" id="hb1" width="56" height="56"></canvas><i id="tm">4:00</i><button id="pauseb" data-i18n-title="hud_pause" title="Pause">II</button><button id="snd" data-i18n-title="hud_snd" title="Commentary on/off">&#9834;</button></div>
 <canvas id="cv"></canvas>
 <div id="hv"><section class="h" id="h0"></section><section class="h" id="h1"></section></div>
 <div id="menu"><h1>Quiz Football</h1>
@@ -162,6 +168,8 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 </ol></div>
 <p id="mt">One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>drag the ball</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: drag the ball toward the goal (or press your keys) &nbsp;|&nbsp; Keeper: answer the keeper question</p>
 <div class="row"><label><span data-i18n="mode">Mode</span> <select id="md"><option value="2" selected data-i18n="m2">2 Players</option><option value="1" data-i18n="m1">1 Player (vs computer)</option><option value="online" data-i18n="monline">Online — 2 devices</option></select></label><label id="cdrow" style="display:none"><span data-i18n="comp">Computer</span> <select id="cd"><option value="easy" data-i18n="easy">Easy</option><option value="med" selected data-i18n="medium">Medium</option><option value="hard" data-i18n="hard">Hard</option></select></label><label id="l0"><span id="lb0" data-i18n="blue">Blue</span> <input id="i0" value="Player 1"> <input type="color" id="c0" value="#2f6df0" title="Shirt colour"></label><label id="l1"><span id="lb1" data-i18n="red">Red</span> <input id="i1" value="Player 2"> <input type="color" id="c1" value="#e03a3a" title="Shirt colour"></label><span id="cmsg" style="color:#ffd84a;font-size:13px;min-height:1em"></span><label><span data-i18n="lang">Language</span> <select id="lang"><option value="en">English</option><option value="ar">العربية</option></select></label></div>
+<div class="row bdrow"><span id="lbx0" data-i18n="badge">Badge</span><span class="bds" id="bd0"></span></div>
+<div class="row bdrow"><span id="lbx1" data-i18n="badge">Badge</span><span class="bds" id="bd1"></span></div>
 <div class="row"><label><span data-i18n="questions">Questions</span> <select id="tp"><option value="mix" data-i18n="topic_mix">Mixed</option><option value="mul" data-i18n="topic_mul">Multiplication</option><option value="add" data-i18n="topic_add">Add &amp; Subtract</option><option value="div" data-i18n="topic_div">Division</option><option value="frac" data-i18n="topic_frac">Fractions</option><option value="gcf" data-i18n="topic_gcf">GCF</option><option value="lcm" data-i18n="topic_lcm">LCM</option><option value="pct" data-i18n="topic_pct">Percentages</option><option value="pdf" id="opdf" disabled data-i18n="topic_pdf">My questions (PDF)</option></select></label>
 <label><span data-i18n="firstto">First to</span> <select id="gl"><option value="2" data-i18n="g2">2 goals</option><option value="3" selected data-i18n="g3">3 goals</option><option value="5" data-i18n="g5">5 goals</option></select></label>
 <label><span data-i18n="time">Time</span> <select id="tl"><option value="120" data-i18n="t2">2 min</option><option value="240" selected data-i18n="t4">4 min</option><option value="360" data-i18n="t6">6 min</option></select></label>
