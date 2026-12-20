@@ -38,7 +38,7 @@ function speak(t,ex,pre){cap=(pre?pre+' ':'')+t;cap=cap1(cap);capT=3.4;if(!talk|
 window.__qvoice=()=>{const ar=pickMaleVoice(true),en=pickMaleVoice(false);return {ar:{voice:ar.v&&ar.v.name,any:ar.any&&ar.any.name,male:ar.male,count:ar.count},en:{voice:en.v&&en.v.name,any:en.any&&en.any.name,male:en.male,count:en.count}}};
 /* ===== صوت الجمهور: نويز بيتولّد في المتصفح (مفيش ملفات صوت خالص) =====
    طبقتين: هدير واطي من المدرجات + همس وناس بتتكلم فوقه، والاتنين بيتحركوا ببطء. */
-let ambG=null,ambS=null,ambS2=null,ambG2=null,ambOn=false;const ambBase=.14;
+let ambG=null,ambS=null,ambS2=null,ambG2=null,ambOn=false;const ambBase=.34;
 function startAmb(){try{
  if(!talk)return;
  AC=AC||new AudioContext();if(AC.state=='suspended')AC.resume();
@@ -49,7 +49,7 @@ function startAmb(){try{
  ambS2=AC.createBufferSource();ambS2.buffer=mk(.55);ambS2.loop=true;
  const f1=AC.createBiquadFilter();f1.type='lowpass';f1.frequency.value=430;
  const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1250;f2.Q.value=.7;
- ambG2=AC.createGain();ambG2.gain.value=.6;
+ ambG2=AC.createGain();ambG2.gain.value=.78;
  ambG=AC.createGain();ambG.gain.value=0;
  ambS.connect(f1);f1.connect(ambG);
  ambS2.connect(f2);f2.connect(ambG2);ambG2.connect(ambG);
@@ -60,6 +60,16 @@ function startAmb(){try{
  ambG.gain.setTargetAtTime(ambBase,AC.currentTime,1.1);
  ambOn=true;window.__qcrowd={level:ambBase,playing:true};
 }catch(e){}}
+/* فتح الصوت: أول لمسة أو زرار على الشاشة بيفتح الـ AudioContext ويشغّل الجمهور.
+   في الأونلاين الماتش بيبدأ من رسالة السيرفر، مش من زرار، فمن غير ده الصوت بيفضل مقفول. */
+function audioUnlock(){try{
+ if(!talk)return;
+ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ if(AC.state==='suspended')AC.resume();
+ if(!ambG&&(st==='play'||st==='shoot'))startAmb();
+}catch(e){}}
+document.addEventListener('pointerdown',audioUnlock,{passive:true});
+document.addEventListener('keydown',audioUnlock);
 /* مستوى الجمهور: بيهدى بين الأسئلة، بيعلى مع التوتر، وبيسكت خالص لما الصوت مقفول */
 function crowd(l,s){if(!ambG||!ambOn||!talk)return;const t=AC.currentTime;ambG.gain.cancelScheduledValues(t);ambG.gain.setTargetAtTime(l,t,s||.25);window.__qcrowd={level:l,playing:true}}
 function swell(l,h){if(!ambG)return;crowd(l,.12);setTimeout(()=>{if(ambG)crowd(ambBase,.9)},h*1000)}
@@ -447,7 +457,7 @@ function updStatus(){ if(online)return updStatusOnline();for(let p=0;p<2;p++){le
  if(mode==1){let s;if(st=='shoot')s=S.att==1?(S.fly?L('Computer\'s kick — answer to save it','ضربة الكمبيوتر — جاوب عشان تصدّها'):L('Take the computer\'s kick for it','شوطها بدل الكمبيوتر')):L('Computer is in goal','الكمبيوتر في المرمى');else if(done)s='';else if(botAns)s=L('Missed it – your chance!','فوّتها – دي فرصتك!');else if(botT>0)s=L('Thinking…','بيفكر…');else s='';if($('st1').textContent!==s)$('st1').textContent=s}}
 function unlock(p){$('h'+p).classList.remove('lock');$('h'+p).classList.remove('closed');for(let i=0;i<4;i++)$('b'+p+i).classList.remove('no')}
 let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
-function newQ(){ if(online)return;tenseUp=0;crowd(ambBase*.55,.35);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<5?1:2;qNo++;cur=gen(topic,lvl);
+function newQ(){ if(online)return;tenseUp=0;crowd(ambBase*.5,.35);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<5?1:2;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
  if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=ROUND_SECONDS;tk=[0,0];const qh=fmt(cur.q);
  for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
@@ -711,7 +721,7 @@ function shotAt(tx,ty,dur,pw,cb){if(st!='shoot'||S.fly)return;S.tx=cl(tx,-1,1);S
  S.dur=(S.tdur||dur)*(1.15-0.30*S.pw)*(S.rocket?.62:1);S.fly=true;
  /* الانحناءة من شكل السحبة: مقوّسة يمين/شمال على قد ما الإصبع قوّس، ومستقيمة لو السحبة مستقيمة */
  S.bend=bendOf(cb,S.tx,S.pw);S.u=0;window.__qshot=S.type;S.spk=false;S.geo=shotGeo(cl(tx,-1,1),cl(ty,.06,1.15));
- if(!S.geo)openSaveLocal(S.att);if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.26,2.4);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
+ if(!S.geo)openSaveLocal(S.att);if(S.botK){S.kre=.16+Math.random()*.22;S.ktx=cl(tx+(Math.random()*2-1)*.26,-.45,.45);S.kdir=0}bp(300,.15,'square');swell(.62,2.4);speak(pick(['He shoots!','Here comes the shot!']),1.4)}
 function swipe(p,nx,ny,sp,cb){ if(online)return swipeOnline(p,nx,ny,sp,null,cb);if(st!='shoot'||S.att!=p)return;shotAt(cl(nx*2.2,-1,1),cl(ny*1.4,.06,1.15),cl(1.25-sp*.5,.55,1.25),pwOf(sp),cb)}
 /* برّه/عارضة/حائط: النتيجة من الشكل الهندسي. على المرمى: الحارس بيجاوب. */
 function shotGeo(tx,ty){const sh=S;
@@ -883,7 +893,7 @@ function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='
    if(!shown)hideRockBar()}
   if(mode==1&&!done&&botT>0){botT-=dt;const pr=botD>0?cl(1-botT/botD,0,1):1;$('bb1').firstChild.style.width=(pr*100).toFixed(0)+'%';if(botT<=0){$('bb1').firstChild.style.width='100%';botAnswer()}}
   bT=Math.min(1,bT+dt*3);bx=bF+(bTo-bF)*(1-Math.pow(1-bT,2));sim(dt);
-  if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<3.2&&!tenseUp){tenseUp=1;crowd(ambBase*1.5,.7)}if(qT<=0){timeUp();}}
+  if(done){nextQ-=dt;if(nextQ<=0)newQ()}else{qT-=dt;if(qT<3.2&&!tenseUp){tenseUp=1;crowd(ambBase*1.55,.7)}if(qT<=0){timeUp();}}
   if(timeLeft<=0)finish()}
  else if(st=='shoot'){const k=1-S.att;
   if(SV&&!SV.res){SV.t-=dt;saveBar(S.svSeat,cl(SV.t/5,0,1));if(SV.t<=0){SV.res='goal';if(S.u>=1)finishShot('goal')}}
@@ -1272,7 +1282,7 @@ function handleEv(e){
   if(!e)return;
   if(e.e==='start'){statsInit();document.body.classList.remove('onend');$('menu').style.display='none';st='play';initTeams();backUI();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;
     speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'));}
-  else if(e.e==='q'){msg='';statsQStart();missPend=[null,null];crowd(ambBase*.55,.4);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);}
+  else if(e.e==='q'){msg='';statsQStart();missPend=[null,null];crowd(ambBase*.5,.4);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);}
   else if(e.e==='win'){statsAnswer(e.seat,true);statsPossession(e.seat);const oo=1-e.seat;if(missPend[oo]){statsMiss(missPend[oo],okAnswerText(e.seat),oo);missPend[oo]=null}missPend[e.seat]=null;
     if(e.seat===me)speak(L('You win the ball!','إنت خدت الكورة!'));else speak(L(nm[e.seat]+' wins the ball!',nm[e.seat]+' خد الكورة!'));
   }
