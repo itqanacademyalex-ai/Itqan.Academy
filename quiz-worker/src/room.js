@@ -346,10 +346,12 @@ function resolveShot(room, res, now, ev) {
   room.nextAt = now + Math.round((sh.dur || 1) * 1000) + SHOT_HOLD_MS;
 }
 
-export function launchShot(room, tx, ty, dur, pw, now, ev) {
+export function launchShot(room, tx, ty, dur, pw, now, ev, cb) {
   const sh = room.shot;
   if (!sh || sh.launched) return 'launched';
   sh.launched = true;
+  /* انحناءة التسديدة: رقم من -1 لـ 1 جاي من شكل سحبة اللاعب. null = مفيش سحبة (أزرار/كيبورد) */
+  sh.cb = (cb == null || !isFinite(+cb)) ? null : cl(+cb, -1, 1);
   sh.tx = cl(+tx || 0, -1, 1); sh.ty = cl(+ty || .4, .03, 1.6); sh.dur = cl(+dur || 1, .55, 1.25);
   sh.pw = sh.rocket ? 1 : cl(+pw || 0, 0, 1);
   if (sh.rocket) sh.dur = Math.round(sh.dur * .62 * 100) / 100;
@@ -357,7 +359,7 @@ export function launchShot(room, tx, ty, dur, pw, now, ev) {
   const geo = geometry(room, sh.tx, sh.ty);
   sh.res = null;
   room.nextAt = 0;
-  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: null, kx: sh.sx, free: !!sh.free, wallX: sh.wallX || 0 });
+  ev.push({ e: 'shot', att: sh.att, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw, res: null, kx: sh.sx, free: !!sh.free, wallX: sh.wallX || 0, cb: sh.cb == null ? null : sh.cb });
   if (geo) resolveShot(room, geo, now, ev);   /* برّه أو في القائم: مفيش سؤال حارس */
   else openSave(room, now, ev);               /* على المرمى: الحارس بيجاوب */
 }
@@ -544,7 +546,7 @@ export function snapshot(room, seat, now) {
       correct: r.reveal ? r.correctIdx : null
     } : null,
     save: room.save ? { n: room.save.n, seat: room.save.seat, q: room.save.q, o: room.save.order.map(i => room.save.o[i]), order: room.save.order.slice(), left: Math.max(0, Math.round((room.save.deadline - now) / 100) / 10), done: !!room.save.res, correct: room.save.res ? room.save.correctIdx : null } : null,
-    shot: sh ? { att: sh.att, rocket: !!sh.rocket, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
+    shot: sh ? { att: sh.att, rocket: !!sh.rocket, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, cb: sh.cb == null ? null : sh.cb, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
 }

@@ -226,7 +226,7 @@ export class QuizRoom {
       err = answer(this.room, me, m.i, now, ev, m.n);
     } else if (m.t === 'shot') {
       if (!this.room.shot || this.room.shot.att !== me) err = 'notyours';
-      else err = launchShot(this.room, m.tx, m.ty, m.dur, m.pw, now, ev);
+      else err = launchShot(this.room, m.tx, m.ty, m.dur, m.pw, now, ev, m.cb);
     } else if (m.t === 'save') {
       err = saveAnswer(this.room, me, m.i, now, ev, m.n);
     } else if (m.t === 'pause') {
