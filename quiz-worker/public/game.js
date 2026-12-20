@@ -250,7 +250,7 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.no
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
- cornerFlags(tm);pitchBadges();
+ cornerFlags(tm);
  for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
  if(!window.__qformT||performance.now()-window.__qformT>200){window.__qformT=performance.now();
   let u0=9,u1=-9,v0=9,v1=-9;for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p2=T[t][i];u0=Math.min(u0,p2.u);u1=Math.max(u1,p2.u);v0=Math.min(v0,p2.v);v1=Math.max(v1,p2.v)}
@@ -531,8 +531,7 @@ function paintNameBadges(){try{[0,1].forEach(seat=>{const u=badgeDataURL(seat,72
    if(seat)e.style.paddingRight='1.35em';else e.style.paddingLeft='1.35em'})})}catch(e){}}
 function paintBadgeBoxes(){
  [0,1].forEach(seat=>{const box=$('bd'+seat);if(box)[...box.children].forEach((b,k)=>{b.classList.toggle('sel',k===BADGE[seat]);
-  const c2=b.firstChild,q2=c2&&c2.getContext('2d');if(q2){q2.clearRect(0,0,c2.width,c2.height);drawBadge(c2.width/2,c2.height/2,c2.width*.44,k,TC[seat],q2)}});
-  const hb=$('hb'+seat);if(hb){const q3=hb.getContext('2d');q3.clearRect(0,0,hb.width,hb.height);drawBadge(hb.width/2,hb.height/2,hb.width*.44,BADGE[seat],TC[seat],q3)}});
+  const c2=b.firstChild,q2=c2&&c2.getContext('2d');if(q2){q2.clearRect(0,0,c2.width,c2.height);drawBadge(c2.width/2,c2.height/2,c2.width*.44,k,TC[seat],q2)}});});
 }
 function buildBadgePickers(){
  [0,1].forEach(seat=>{const box=$('bd'+seat);if(!box||box.children.length)return;
@@ -802,9 +801,6 @@ function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c
  g.fillStyle=tc;g.font='bold 11px Tahoma';g.textAlign='center';g.fillText(num,0,-26);
  g.fillStyle='#e0ac84';g.beginPath();g.arc(0,-46,6.5,0,7);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.arc(0,-47,6.5,Math.PI,0);g.fill();
  if(hd){g.fillStyle='#ffd84a';g.beginPath();g.moveTo(0,-58);g.lineTo(-5,-67);g.lineTo(5,-67);g.fill()}g.restore()}
-function pitchBadges(){
- [0,1].forEach(t=>{const q=Pr(t?1:0,.5),sc=Sc(.5);drawBadge(q[0],q[1]-19*sc,11*sc,BADGE[t],TC[t])});
-}
 function cornerFlags(tm){
  [[0,0],[0,1],[1,0],[1,1]].forEach(([u,v])=>{
   const q=Pr(u,v),s=Sc(v),h=27*s;
