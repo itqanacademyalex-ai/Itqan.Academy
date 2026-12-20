@@ -895,7 +895,7 @@ function panelBall(x,y,r,rot){if(r<2.2)return;g.save();g.translate(x,y);g.rotate
 function ballAt(x,y,r){g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x,y,r*1.02,0,7);g.fill();g.restore();panelBall(x,y,r,ballSpin)}
 function mkBG2(){if(R2){const rc=R2.shootBG();if(rc)return rc}const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle='#0a1124';x.fillRect(0,0,CW,CH);
  const pal=['#d33','#eee','#2b6cd9','#f2c230','#3aa05a','#f84','#555'];
- for(let r=0;r<11;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.04;const px=k*7+(r%2)*3,py=4+r*8;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
+ for(let r=0;r<13;r++)for(let k=0;k<130;k++){x.globalAlpha=.55+r*.04;const px=k*7+(r%2)*3,py=4+r*8;x.fillStyle=pal[R(0,6)];x.fillRect(px,py+3,5,5);x.fillStyle='#e0ac84';x.beginPath();x.arc(px+2.5,py+1.5,2.2,0,7);x.fill()}
  x.globalAlpha=1;
  let y=109,h=10,k=0;while(y<CH){x.fillStyle=k%2?'#2a8c42':'#237a37';x.fillRect(0,y,CW,h);y+=h;h*=1.35;k++}
  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;const L=a=>{x.beginPath();a.forEach((q,j)=>j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()};
@@ -906,7 +906,7 @@ let SPK=[],lastDT=0;
 function sparkBurst(x,y,n,hot){if(RM)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=70+Math.random()*230;SPK.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,l:1,hot:hot||0})}}
 function sparkStep(dt){for(let i=SPK.length-1;i>=0;i--){const p=SPK[i];p.l-=dt*1.9;if(p.l<=0){SPK.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt}}
 function sparkDraw(){for(const p of SPK){const a=Math.max(0,p.l);g.fillStyle=p.hot>0?'rgba(255,'+Math.round(150+90*a)+',60,'+a+')':'rgba(255,232,150,'+a+')';g.beginPath();g.arc(p.x,p.y,1.6+2.6*a,0,7);g.fill()}}
-function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);adScroll(g,85,109);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
+function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S,nm);g.drawImage(BG2,0,0,CW,CH)}else g.drawImage(BG2,0,0);const gx=450,gw=300,gy=220,gh=100,k=1-S.att;let kx=S.kx,lean=0,arms=0;
  const dt=Math.min(.05,Math.max(0,(tm-(lastDT||tm))));lastDT=tm;sparkStep(dt);let kyOff=0,roll=0;
  if(S.fly){const lk=Math.max(0,(S.u-.45)/.55);if(Math.abs(S.tx-S.kx)<.45&&S.res==null){lean=cl((S.tx-S.kx)*2,-.9,.9)*lk;arms=lk>0?1:0}
   if(S.res=='save'){const sp2=Math.min(1,S.rt*5.5);kx=S.sx+(S.tx-S.sx)*sp2;lean=cl((S.tx-S.sx)*2.2,-1.35,1.35);arms=1;
