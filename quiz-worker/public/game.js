@@ -17,10 +17,23 @@ let dragAim=null,ballScr=null,lastShotType='',msgCol='#ffd84a',lastPick=-1,onlin
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
 let AC;function bp(f,d,t){try{AC=AC||new AudioContext();const o=AC.createOscillator(),n=AC.createGain();o.type=t||'sine';o.frequency.value=f;n.gain.value=.08;o.connect(n);n.connect(AC.destination);o.start();n.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
 function roar(d){try{AC=AC||new AudioContext();const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++){const x=i/n;a[i]=(Math.random()*2-1)*(x<.15?x/.15:1-(x-.15)/.85)}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),n2=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900;n2.gain.value=.9;s.connect(f);f.connect(n2);n2.connect(AC.destination);s.start()}catch(e){}}
-function speak(t,ex,pre){cap=(pre?pre+' ':'')+t;cap=cap1(cap);capT=3.4;if(!talk||!window.speechSynthesis)return;try{speechSynthesis.cancel();const ar=getLang()==='ar',vs=speechSynthesis.getVoices(),v=ar?vs.find(x=>/^ar/i.test(x.lang)):(vs.find(x=>/en[-_]GB/i.test(x.lang)&&/male|daniel/i.test(x.name))||vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang))),e=ex||.6;
+/* المعلق راجل: بنختار صوت رجالي بالاسم، ولو الجهاز مفيهوش صوت رجالي بنوطّي النبرة */
+const MALE_RE=/(male|maged|magid|majid|majed|nizar|tarik|tarek|hazem|ahmed|omar|khalid|hassan|youssef|mohamed|muhammad|daniel|alex|david|fred|george|james|mark|thomas|guy|arthur|oliver|rishi|ravi|matthew|aaron|eddy|reed|رجل|ماجد|نزار|طارق|حازم|أحمد|محمد)/i;
+const FEMALE_RE=/(female|samantha|victoria|karen|moira|tessa|fiona|zira|susan|linda|hoda|salma|zariyah|هالة|سلمى|أنثى|امرأة)/i;
+function pickMaleVoice(ar){
+ let vs=[];try{vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[]}catch(e){}
+ const want=ar?/^ar/i:/^en/i, c=vs.filter(v=>want.test(v.lang||''));
+ if(!c.length)return {v:null,male:false,any:null,count:0};
+ const isMale=v=>MALE_RE.test(v.name||'')&&!FEMALE_RE.test(v.name||'');
+ const m=c.find(isMale);
+ return {v:m||null,male:!!m,any:c[0],count:c.length};
+}
+function speak(t,ex,pre){cap=(pre?pre+' ':'')+t;cap=cap1(cap);capT=3.4;if(!talk||!window.speechSynthesis)return;try{speechSynthesis.cancel();
+ const ar=getLang()==='ar',pk=pickMaleVoice(ar),v=pk.v||pk.any,base=pk.male?1:.72,e=ex||.6;
  if(ar&&!v)return; /* no Arabic voice on this machine: keep the ticker, skip the speech */
- const mk=(z,r,pt,vol)=>{const u=new SpeechSynthesisUtterance(z);u.lang=ar?'ar-EG':'en-GB';if(v)u.voice=v;u.rate=r;u.pitch=pt;u.volume=vol;return u};
+ const mk=(z,r,pt,vol)=>{const u=new SpeechSynthesisUtterance(z);u.lang=ar?'ar-EG':'en-GB';if(v)u.voice=v;u.rate=r;u.pitch=Math.max(.5,Math.min(2,pt*base));u.volume=vol;return u};
  if(pre)speechSynthesis.speak(mk(pre,1.05,Math.min(2,.9+e*.4),1));speechSynthesis.speak(mk(t,.98+e*.1,Math.min(2,.85+e*.22),Math.min(1,.7+e*.15)))}catch(err){}}
+window.__qvoice=()=>{const ar=pickMaleVoice(true),en=pickMaleVoice(false);return {ar:{voice:ar.v&&ar.v.name,any:ar.any&&ar.any.name,male:ar.male,count:ar.count},en:{voice:en.v&&en.v.name,any:en.any&&en.any.name,male:en.male,count:en.count}}};
 let ambG=null,ambS=null;const ambBase=.09;
 function startAmb(){try{AC=AC||new AudioContext();if(AC.state=='suspended')AC.resume();if(ambG)return;const sr=AC.sampleRate,n=sr*4,b=AC.createBuffer(1,n,sr),a=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.9+(Math.random()*2-1)*.1;a[i]=l*3}
  ambS=AC.createBufferSource();ambS.buffer=b;ambS.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.5;ambG=AC.createGain();ambG.gain.value=0;
