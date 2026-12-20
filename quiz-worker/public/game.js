@@ -248,7 +248,7 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);const tm=performance.no
  if(FL){const to=T[FL.to.t][FL.to.i],a=Pr(FL.fu,FL.fv),b=Pr(to.u,to.v),an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.strokeStyle='rgba('+col(FL.to.t)+',.95)';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-14*Math.cos(an-.45),b[1]-14*Math.sin(an-.45));g.lineTo(b[0]-14*Math.cos(an+.45),b[1]-14*Math.sin(an+.45));g.fill();
   g.lineWidth=3;g.beginPath();g.ellipse(b[0],b[1],20+Math.sin(tm*14)*3,8,0,0,7);g.stroke()}
- cornerFlags(tm);
+ cornerFlags(tm);pitchBadges();
  for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++)if(!(H&&H.t==t&&H.i==i))e.push({t,i,v:T[t][i].v});e.sort((a,b)=>a.v-b.v);e.forEach(a=>sprite(a.t,a.i,tm));if(H)sprite(H.t,H.i,tm);
  if(!window.__qformT||performance.now()-window.__qformT>200){window.__qformT=performance.now();
   let u0=9,u1=-9,v0=9,v1=-9;for(let t=0;t<2;t++)for(let i=0;i<TEAM_N;i++){const p2=T[t][i];u0=Math.min(u0,p2.u);u1=Math.max(u1,p2.u);v0=Math.min(v0,p2.v);v1=Math.max(v1,p2.v)}
@@ -416,6 +416,77 @@ function hexLab(h){h=String(h||'').replace('#','');if(h.length===3)h=h[0]+h[0]+h
  x=k(x);y=k(y);z=k(z);
  return [116*y-16,500*(x-y),200*(y-z)]}
 function colDist(a,b){const A=hexLab(a),B=hexLab(b);return Math.sqrt(Math.pow(A[0]-B[0],2)+Math.pow(A[1]-B[1],2)+Math.pow(A[2]-B[2],2))}
+
+/* ===== شعارات الفرق: ١٢ شعار مرسومين بالكود، كل واحد بياخد لون الفريق ===== */
+const NBADGE=12;let BADGE=[0,1];
+function bShade(c,f){try{const n=parseInt(c.slice(1),16);let R=(n>>16)&255,G=(n>>8)&255,B=n&255;
+ const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return 'rgb('+m(R)+','+m(G)+','+m(B)+')'}catch(e){return c}}
+function drawBadge(x,y,r,id,c,ctx2){
+ const q=ctx2||g;q.save();q.translate(x,y);
+ const dk=bShade(c,-.5),lt=bShade(c,.55),W='#fff';
+ q.lineJoin='round';q.lineWidth=Math.max(1,r*.13);q.strokeStyle='rgba(0,0,0,.6)';
+ const disc=()=>{q.beginPath();q.arc(0,0,r*.98,0,7);q.fillStyle=c;q.fill();q.stroke()};
+ const shld=()=>{q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);
+  q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.fillStyle=c;q.fill();q.stroke()};
+ const star=(cx,cy,rr,n,fill)=>{q.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?rr*.42:rr;
+  const px=cx+Math.cos(a)*rad,py=cy+Math.sin(a)*rad;i?q.lineTo(px,py):q.moveTo(px,py)}q.closePath();q.fillStyle=fill||W;q.fill()};
+ q.fillStyle=W;
+ switch(id){
+  case 0: /* تاج */
+   shld();q.fillStyle=lt;q.beginPath();q.moveTo(-r*.5,-r*.62);q.lineTo(-r*.5,-r*.16);q.lineTo(r*.5,-r*.16);q.lineTo(r*.5,-r*.62);q.closePath();q.fill();
+   q.fillStyle=W;q.beginPath();q.moveTo(-r*.6,-r*.6);q.lineTo(-r*.3,-r*.85);q.lineTo(0,-r*.58);q.lineTo(r*.3,-r*.85);q.lineTo(r*.6,-r*.6);q.closePath();q.fill();
+   q.beginPath();q.arc(0,r*.3,r*.22,0,7);q.fill();break;
+  case 1: /* خطوط رأسية */
+   shld();q.save();q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.clip();
+   q.fillStyle=W;for(let i=-2;i<=2;i++)q.fillRect(i*r*.42-r*.1,-r, r*.2, r*2);q.restore();break;
+  case 2: /* نسر */
+   disc();q.fillStyle=W;q.beginPath();q.moveTo(0,-r*.2);q.lineTo(-r*.72,-r*.55);q.lineTo(-r*.3,-r*.05);q.lineTo(-r*.62,r*.5);q.lineTo(0,r*.16);
+   q.lineTo(r*.62,r*.5);q.lineTo(r*.3,-r*.05);q.lineTo(r*.72,-r*.55);q.closePath();q.fill();break;
+  case 3: /* نجمة */
+   disc();star(0,0,r*.72,5,W);break;
+  case 4: /* درع بخط مائل */
+   shld();q.save();q.beginPath();q.moveTo(-r*.88,-r*.86);q.lineTo(r*.88,-r*.86);q.lineTo(r*.88,r*.1);q.quadraticCurveTo(r*.86,r*.86,0,r);q.quadraticCurveTo(-r*.86,r*.86,-r*.88,r*.1);q.closePath();q.clip();
+   q.fillStyle=W;q.beginPath();q.moveTo(-r,r*.35);q.lineTo(r*.55,-r);q.lineTo(r,-r);q.lineTo(-r,r*.75);q.closePath();q.fill();q.restore();break;
+  case 5: /* دايرتين */
+   disc();q.strokeStyle=W;q.lineWidth=Math.max(1.2,r*.16);q.beginPath();q.arc(0,0,r*.6,0,7);q.stroke();
+   q.fillStyle=W;q.beginPath();q.arc(0,0,r*.24,0,7);q.fill();break;
+  case 6: /* حرف V */
+   shld();q.strokeStyle=W;q.lineWidth=Math.max(1.5,r*.24);q.beginPath();q.moveTo(-r*.52,-r*.5);q.lineTo(0,r*.2);q.lineTo(r*.52,-r*.5);q.stroke();break;
+  case 7: /* شريط مائل */
+   disc();q.save();q.beginPath();q.arc(0,0,r*.98,0,7);q.clip();q.fillStyle=W;q.beginPath();
+   q.moveTo(-r,-r*.25);q.lineTo(r*.25,-r);q.lineTo(r,-r);q.lineTo(-r,r*.25);q.closePath();q.fill();q.restore();break;
+  case 8: /* معين */
+   disc();q.fillStyle=W;q.beginPath();q.moveTo(0,-r*.66);q.lineTo(r*.5,0);q.lineTo(0,r*.66);q.lineTo(-r*.5,0);q.closePath();q.fill();
+   q.fillStyle=dk;q.beginPath();q.arc(0,0,r*.16,0,7);q.fill();break;
+  case 9: /* غار + كورة */
+   disc();q.strokeStyle=W;q.lineWidth=Math.max(1,r*.14);q.beginPath();q.arc(0,0,r*.66,-Math.PI*.85,-Math.PI*.15);q.stroke();
+   q.beginPath();q.arc(0,0,r*.66,Math.PI*.15,Math.PI*.85);q.stroke();
+   q.fillStyle=W;q.beginPath();q.arc(0,r*.06,r*.26,0,7);q.fill();q.fillStyle=c;q.beginPath();q.arc(0,r*.06,r*.1,0,7);q.fill();break;
+  case 10: /* برج */
+   shld();q.fillStyle=W;q.fillRect(-r*.34,-r*.34,r*.68,r*.86);
+   for(let i=-1;i<=1;i++)q.fillRect(i*r*.34-r*.1,-r*.62,r*.2,r*.3);
+   q.fillStyle=dk;q.beginPath();q.arc(0,r*.16,r*.12,0,7);q.fill();break;
+  default: /* برق */
+   disc();q.fillStyle=W;q.beginPath();q.moveTo(r*.12,-r*.72);q.lineTo(-r*.42,r*.08);q.lineTo(-r*.02,r*.08);
+   q.lineTo(-r*.16,r*.72);q.lineTo(r*.44,-r*.12);q.lineTo(r*.04,-r*.12);q.closePath();q.fill();break;
+ }
+ q.restore();
+}
+function paintBadgeBoxes(){
+ [0,1].forEach(seat=>{const box=$('bd'+seat);if(box)[...box.children].forEach((b,k)=>{b.classList.toggle('sel',k===BADGE[seat]);
+  const c2=b.firstChild,q2=c2&&c2.getContext('2d');if(q2){q2.clearRect(0,0,c2.width,c2.height);drawBadge(c2.width/2,c2.height/2,c2.width*.44,k,TC[seat],q2)}});
+  const hb=$('hb'+seat);if(hb){const q3=hb.getContext('2d');q3.clearRect(0,0,hb.width,hb.height);drawBadge(hb.width/2,hb.height/2,hb.width*.44,BADGE[seat],TC[seat],q3)}});
+}
+function buildBadgePickers(){
+ [0,1].forEach(seat=>{const box=$('bd'+seat);if(!box||box.children.length)return;
+  for(let k=0;k<NBADGE;k++){const b=document.createElement('button');b.type='button';b.className='bdbtn';b.title='';
+   const c2=document.createElement('canvas');c2.width=c2.height=52;b.appendChild(c2);
+   b.onclick=()=>{BADGE[seat]=k;paintBadgeBoxes();try{localStorage.setItem('qf_badge'+seat,String(k))}catch(e){}};
+   box.appendChild(b)}});
+ paintBadgeBoxes();
+}
+try{BADGE[0]=parseInt(localStorage.getItem('qf_badge0')||'0',10)||0;BADGE[1]=parseInt(localStorage.getItem('qf_badge1')||'1',10)||0;}catch(e){}
+
 function applyColours(){try{document.documentElement.style.setProperty('--c0',TC[0]);document.documentElement.style.setProperty('--c1',TC[1]);
  const n0=$('n0'),n1=$('n1');if(n0)n0.style.background=TC[0];if(n1)n1.style.background=TC[1];
  const c0=$('c0'),c1=$('c1');if(c0)c0.value=TC[0];if(c1)c1.value=TC[1]}catch(e){}}
@@ -659,6 +730,9 @@ function fig(x,y,s,c,tc,num,sw,f,hd,tm,lean,arms){if(R2&&R2.fig){R2.fig(x,y,s,{c
  g.fillStyle=tc;g.font='bold 11px Tahoma';g.textAlign='center';g.fillText(num,0,-26);
  g.fillStyle='#e0ac84';g.beginPath();g.arc(0,-46,6.5,0,7);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.arc(0,-47,6.5,Math.PI,0);g.fill();
  if(hd){g.fillStyle='#ffd84a';g.beginPath();g.moveTo(0,-58);g.lineTo(-5,-67);g.lineTo(5,-67);g.fill()}g.restore()}
+function pitchBadges(){
+ [0,1].forEach(t=>{const q=Pr(t?1:0,.5),sc=Sc(.5);drawBadge(q[0],q[1]-19*sc,11*sc,BADGE[t],TC[t])});
+}
 function cornerFlags(tm){
  [[0,0],[0,1],[1,0],[1,1]].forEach(([u,v])=>{
   const q=Pr(u,v),s=Sc(v),h=27*s;
@@ -773,7 +847,7 @@ function drawShoot(tm){if(!BG2)BG2=mkBG2();if(R2&&R2.beginShoot){R2.beginShoot(S
   else if(q=='over'){Y=tY-130*kk;r=7-2.6*kk}
   else{X=tX-Math.sign(S.tx||1)*80*kk;Y=tY+70*kk*kk}}
  else{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(450,345,14,5,0,0,7);g.fill()}
- ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.5&&Math.random()<.7)sparkBurst(tX,tY,4,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';g.fillText(''+nm[S.att]+'    '+nm[k],12,28)}
+ ballAt(X,Y,r);if(SPK.length)sparkDraw();if(S.res==='goal'&&!RM&&S.rt<.5&&Math.random()<.7)sparkBurst(tX,tY,4,0);if(R2&&R2.overlay)R2.overlay();g.font='bold 18px Tahoma';g.fillStyle='#fff';g.textAlign='left';drawBadge(26,22,12,BADGE[S.att],TC[S.att]);drawBadge(196,22,12,BADGE[k],TC[k]);g.fillText(''+nm[S.att],44,28);g.fillText(''+nm[k],214,28)}
 function r2snap(tm){return{tm,H,FL,poss,bx,bu,bv,T,done,nm,msg,msgT,cap,capT,drawPlayer:(t,i)=>sprite(t,i,tm)}}
 function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2snap(tm));return}
  const cdt=Math.min(.05,Math.max(0,tm-(window.__camT||tm)));window.__camT=tm;
@@ -1291,6 +1365,7 @@ try{
   if(ls){ ls.value=getLang(); ls.onchange=()=>setLang(ls.value); }
   document.documentElement.lang=getLang();
   applyStatic();
+  try{buildBadgePickers()}catch(e){}
   try{ setMode($('md').value) }catch(e){}
   try{
     const r=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
