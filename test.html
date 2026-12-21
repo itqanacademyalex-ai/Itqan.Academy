@@ -5290,8 +5290,8 @@ body.nos #app{grid-template-columns:1fr}body.nos #side{display:none}#sdu{color:#
 /* ===== 📊 تقرير الحصة JSON =====
    بيتبعت لوحده على نقطة استقبال بتاعتنا أول ما الحصة تخلص (أو تتقفل بقاعدة الإغلاق)، عشان المتابعة تبقى من غير إيميل.
    REP_URL فاضي = التقرير بيتسجل في سجل ADG على الجهاز بس ومش بيتبعت لحاجة. */
-const REP_URL='';           /* مثال: https://itqan-reports.<account>.workers.dev/rep */
-const REP_KEY='';           /* نفس المفتاح اللي على الـ Worker (REP_KEY) */
+const REP_URL='https://itqan-hub.itqanacademy-alex.workers.dev/rep';           /* مثال: https://itqan-reports.<account>.workers.dev/rep */
+const REP_KEY='itqan-rep-7f3c1a9d2b5e';           /* نفس المفتاح اللي على الـ Worker (REP_KEY) */
 function repJson(why){
  const now=Date.now(),start=LOG.start||sessT0||now;
  const att=(LOG.att||[]).filter(x=>x&&x.n);
