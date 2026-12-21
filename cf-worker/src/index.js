@@ -14,6 +14,8 @@ const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 const TL_STALE = 60000;
 /* مفتاح طلب مسح النسخة (موجود في الصفحة زي أي ثابت تاني) — بيمنع أي حد يمسح الكاش من بره */
 const TLP_KEY = 'itqan-tlp-9f4c7b';
+/* مفتاح تقارير الحصص — بيتقارن مع x-rep-key، ولو فيه سر REP_KEY على الـ Worker بيفضل هو */
+const REP_KEY = 'itqan-rep-7f3c1a9d2b5e';
 /* توحيد كتابة اسم المعلم (نفس اللي في الصفحة والسجل): أ/ا، ى/ي، ة/ه، المسافات، «أ/» */
 const nn = s => String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^\s*(ا|م|د|الاستاذ|الاستاذه|استاذ|استاذه|مس|مستر|Mr|Ms|Mrs|Miss)(\s*[\/.]\s*|\s+)/i, '').replace(/[\/.]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let TURN_C = null, LASTE = '';
@@ -23,7 +25,7 @@ const CAP_GB = 850;
 const month = () => new Date().toISOString().slice(0, 7); /* مهلة السماح لجهاز فصل لحظة */
 
 function cors(origin) {
-  const h = { 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  const h = { 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,x-rep-key', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   if (ORIGINS.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
   return h;
 }
@@ -38,6 +40,13 @@ export default {
       return json({ ok: true, sfu: !!(env.CF_SFU_APP_ID && env.CF_SFU_TOKEN), turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_KEY_TOKEN), rb: 1, tl: 1, v: 6, month: month(), gb: Math.round(gb * 100) / 100, capGb: CAP_GB, cap: gb >= CAP_GB }, 200, origin);
     }
 
+    if (url.pathname === '/rep' || url.pathname === '/rep/one') {
+      const rk = req.headers.get('x-rep-key') || url.searchParams.get('k') || '';
+      if (rk !== (env.REP_KEY || REP_KEY)) return json({ ok: false, e: 'auth' }, 401, origin);
+      const r = await env.HUB.get(env.HUB.idFromName('reports')).fetch(req);
+      const b = await r.text();
+      return new Response(b, { status: r.status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
+    }
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ ok: false, e: 'ws' }, 426, origin);
       if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
@@ -152,6 +161,35 @@ export class Hub {
       return new Response(JSON.stringify({ ok: true, del }));
     }
     if (new URL(req.url).pathname === '/usage') { const b = (await this.state.storage.get('use:' + month())) || 0; return new Response(JSON.stringify({ gb: b / 1073741824 })); }
+    /* 📊 تقارير الحصص — نفس الـ Durable Object، ومفاتيح منفصلة تماماً (rep:) عن بيانات الغرف واللعبة */
+    if (new URL(req.url).pathname === '/rep' || new URL(req.url).pathname === '/rep/one') {
+      const u = new URL(req.url);
+      if (u.pathname === '/rep/one') {
+        const id = String(u.searchParams.get('id') || '').slice(0, 120);
+        if (req.method === 'DELETE') { await this.state.storage.delete('rep:' + id); return new Response(JSON.stringify({ ok: true })); }
+        const v = await this.state.storage.get('rep:' + id);
+        return new Response(v ? JSON.stringify(v) : JSON.stringify({ ok: false, e: 'notfound' }), { status: v ? 200 : 404 });
+      }
+      if (req.method === 'POST') {
+        const b = await req.json().catch(() => null);
+        if (!b || typeof b.room !== 'string' || !/^[a-z0-9]{3,16}$/i.test(b.room)) return new Response(JSON.stringify({ ok: false, e: 'room' }), { status: 400 });
+        const end = Date.parse(b.endedAt || b.end || '') || Date.now();
+        const id = b.room.toLowerCase() + '-' + new Date(end).toISOString().replace(/[:.]/g, '-') + '-' + Math.random().toString(36).slice(2, 7);
+        const rec = { id: id, room: b.room.toLowerCase(), end: end, closedBy: String(b.closedBy || ''), at: Date.now(), body: b };
+        const str = JSON.stringify(rec);
+        if (str.length > 110000) return new Response(JSON.stringify({ ok: false, e: 'big' }), { status: 413 });
+        await this.state.storage.put('rep:' + id, rec);
+        return new Response(JSON.stringify({ ok: true, id: id }));
+      }
+      const room = (u.searchParams.get('room') || '').toLowerCase();
+      const since = Date.parse(u.searchParams.get('since') || '') || 0;
+      const limit = Math.min(200, Math.max(1, +(u.searchParams.get('limit') || 50)));
+      const map = await this.state.storage.list({ prefix: 'rep:' });
+      const out = [];
+      for (const [, v] of map) { if (!v) continue; if (room && v.room !== room) continue; if (since && v.end < since) continue; out.push({ id: v.id, room: v.room, end: v.end, closedBy: v.closedBy }); }
+      out.sort((a, b) => b.end - a.end);
+      return new Response(JSON.stringify({ ok: true, count: Math.min(out.length, limit), reports: out.slice(0, limit) }));
+    }
     const url = new URL(req.url), id = url.searchParams.get('id'), token = String(url.searchParams.get('token') || '').slice(0, 64);
     /* الغرفة (اختياري): الأجهزة اللي في نفس الغرفة تقدر تبعت رسالة لكلهم مرة واحدة (استراحة الطلاب لما المعلم يخرج) */
     const room = /^[a-z0-9]{4,6}$/.test(url.searchParams.get('room') || '') ? url.searchParams.get('room') : '';
