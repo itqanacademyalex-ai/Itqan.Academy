@@ -401,7 +401,7 @@ body.stj #hws input[type=radio]{accent-color:var(--cl-pu);width:20px!important;h
 </style>
 </head>
 <body data-role="">
-<script>/* 🚩 مفتاح التجربة: ?fx=1 — كود الصوت الجديد بيشتغل بس لما المفتاح ده موجود، ومحدش بيوصله. */window.FX=(function(){try{return new URLSearchParams(location.search).get("fx")==="1"}catch(e){return false}})();</script>
+<script>/* 🚩 مفتاح التجربة: ?fx=1 — كود الصوت الجديد بيشتغل بس لما المفتاح ده موجود، ومحدش بيوصله. */window.FX=(function(){try{return new URLSearchParams(location.search).get("fx")==="0"?false:true}catch(e){return true}})();</script>
 <div id="splash"><img src="icons/icon-512.png" alt="Itqan Academy"><b>Itqan Academy</b></div>
 <script>/* شاشة البداية: اللوجو بيظهر بالتدريج (fade in) أول ما التطبيق يتفتح من الأيقونة — مرة واحدة لكل فتحة */
 (function(){var s=document.getElementById('splash'),app=window.itqanApp||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,seen=0;
@@ -530,7 +530,7 @@ body.stj #hws input[type=radio]{accent-color:var(--cl-pu);width:20px!important;h
 /* ===== الآيفون: أي AudioContext بيتعمل بعد انتظار (مش جوه لمسة مباشرة) بيفضل «متوقف» — فخلاط صوت المعلم كان ممكن يبعت سكوت
    للطلاب وعدّاد الصوت مايتحركش. بنسجّل كل الـ AudioContexts ونشغّلها مع أي لمسة/ضغطة على الشاشة ===== */
 window.ACS=new Set();
-(function(){const W=window,mk=B=>B&&class extends B{constructor(...a){super(...a);W.ACS.add(this);try{this.addEventListener('statechange',()=>{if(this.state=='interrupted')W.auInt=1})}catch(e){}}};
+(function(){const W=window,mk=B=>B&&class extends B{constructor(...a){super(...a);W.ACS.add(this);try{this.addEventListener('statechange',()=>{if(this.state!='interrupted')return;if(window.FX){W.acInt=1;try{this.resume().catch(()=>{})}catch(e){}}else W.auInt=1})}catch(e){}}};
  try{if(W.AudioContext)W.AudioContext=mk(W.AudioContext);if(W.webkitAudioContext)W.webkitAudioContext=mk(W.webkitAudioContext)}catch(e){}
  const un=()=>W.ACS.forEach(c=>{if(c.state=='closed')W.ACS.delete(c);else if(c.state!='running')c.resume().catch(()=>{})});W.acUnlock=un;
  ['pointerdown','touchend','click','keydown'].forEach(e=>document.addEventListener(e,un,true))})();
@@ -541,7 +541,8 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.01-x';
+const VER='2027.01.02-fx';
+if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
  const inClass=typeof role!='undefined'&&role&&(role=='t'||admitted||window.WASIN);
@@ -678,7 +679,21 @@ async function audioReset(){if(role!='t'&&role!='s')return;window.auInt=0;
  else{const t=micS;if(!t||!admitted)return;const on=t.enabled;micS=null;try{t.onended=null;t.stop()}catch(e){}const c=myCall;myCall=null;try{c&&c.close()}catch(e){}
   if(!(await prepMic(0)))return;if(on)sendMic()}
  window.acUnlock&&acUnlock();if(!window._quietReset)sys('🔄 الصوت اتظبط تاني بعد المكالمة');try{role=='t'?(H.t.reset++,hEv('📞 المعلم رجع من مكالمة/مقاطعة — الصوت اتظبط تاني')):dg('reset')}catch(e){}}
-setInterval(()=>{if(window.auInt&&!document.hidden&&(role=='t'||role=='s'&&admitted))audioReset()},3000);
+/* استرجاع المايك بالتدريج (iOS): زمان كل مقاطعة كانت بتعمل إعادة تشغيل كاملة للمايك.
+   دلوقتي: أول 2.5 ثانية إصلاح خفيف (تشغيل محرّك الصوت + تنشيط التراك)، وبعدها بس إعادة تشغيل حقيقية، وبحد أقصى مرة كل 20 ثانية. */
+setInterval(()=>{
+ if(window.FX){
+  if(document.hidden)return;if(role!='t'&&!(role=='s'&&admitted))return;
+  const t=role=='t'?(typeof micT!=='undefined'?micT:null):(typeof micS!=='undefined'?micS:null);
+  const muted=!!(t&&t.readyState=='live'&&t.muted);
+  if(!muted){window.auInt=0;window._muT=0;return}
+  if(!window._muT)window._muT=Date.now();
+  if(Date.now()-window._muT<2500){window.acUnlock&&window.acUnlock();try{t.enabled=false;t.enabled=true}catch(e){}try{if(A&&A.paused)A.play().catch(()=>{})}catch(e){}return}
+  if(Date.now()-(window._mzLast||0)<20000)return;
+  window._mzLast=Date.now();window._muT=0;window.auInt=0;audioReset();return;
+ }
+ if(window.auInt&&!document.hidden&&(role=='t'||role=='s'&&admitted))audioReset()},3000);
+
 /* 🎤 المايك منوّر بس مش بيلقط (برنامج تاني ماسكه — زووم/تيمز/واتساب — أو الجهاز اتغيّر): لو المايك مفتوح وبيسجّل صمت تام 4 ثواني
    أو مكتوم من النظام، بنشغّله من جديد لوحدنا — ولو لسه برضه بنقول للمستخدم يقفل البرنامج التاني */
 let mzFix=0,mzT=0,mzTot=0;setInterval(()=>{try{if(document.hidden)return;const t=role=='t'?(typeof micT!='undefined'?micT:null):role=='s'&&admitted?micS:null;if(!t||t.readyState!='live'||!t.enabled)return;
@@ -4379,9 +4394,27 @@ function recChip(){try{
  if(!c){c=document.createElement('div');c.id='recchip';c.setAttribute('dir','rtl');
   c.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:90;background:rgba(37,50,64,.94);color:#fff;border:1px solid rgba(227,192,141,.5);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center';document.body.appendChild(c)}
  const b=recBytes(),pct=b.tot?Math.min(99,Math.round(b.sent/b.tot*100)):0;
- c.textContent='☁️ بنرفع تسجيل حصة على Drive… '+pct+'% — سيب الصفحة مفتوحة';
+ c.textContent=(window.FX&&recHold())?'⏳ التسجيل محفوظ على الجهاز — هيرفع لوحده بعد نهاية الحصة':('☁️ بنرفع تسجيل حصة على Drive… '+pct+'% — سيب الصفحة مفتوحة');
 }catch(e){}}
 setInterval(()=>{try{recChip()}catch(e){}},3000);
+/* ⏱ قاعدة الإغلاق: لو الحصة اترجعت من tRestore ومفيش طلاب متصلين ومفيش نشاط 10 دقايق، نعتبرها خلصت
+   ونبدأ رفع التسجيل لوحده. من غيرها الرفع بيفضل مستني «إنهاء» حصة الصفحة نسيتها. */
+if(window.FX){
+ if(typeof LOG!='undefined'&&LOG.start&&!window.__lsAt)window.__lsAt=Date.now();
+ setInterval(()=>{try{
+  if(role!='t'||typeof LOG=='undefined'||!LOG.start||endDone||window.__autoClosed)return;
+  const live=Object.values(conns).some(o=>o.adm&&!o.dir);
+  if(live){window.__lastAct=Date.now();window.__lsAt=Date.now();return}
+  const base=Math.max(window.__lastAct||0,window.__lsAt||0,LOG.start||0);
+  if(Date.now()-base<600000)return;
+  window.__autoClosed=1;LOG.start=0;
+  try{setTimeout(()=>{repSend('auto')},1200)}catch(e){}
+  try{hEv('⏱ الحصة اتقفلت لوحدها — مفيش طلاب ولا نشاط 10 دقايق، ورفع التسجيل بدأ')}catch(e){}
+  try{RUPS.forEach(u=>{u.held=0;u.pump&&u.pump()})}catch(e){}
+  try{recSaveUI()}catch(e){}
+ }catch(e){}},60000);
+}
+
 function recUi(){const el=$('#recs');if(!el)return;if(role=='c'||!RUPS.length){el.hidden=true;return}
  const u=RUPS[0];el.hidden=false;el.textContent=u.err?'⚠️ تعذر رفع التسجيل — ستتم إعادة المحاولة':'☁️ جارٍ رفع التسجيل… '+recMB(u.meta.off)+' ميجا'+(recSelfEng?'':' (لا تغلق الصفحة)')}
 function recRefresh(){recUi();rcStatus();try{upChip()}catch(e){}}
@@ -5251,6 +5284,64 @@ body.nos #app{grid-template-columns:1fr}body.nos #side{display:none}#sdu{color:#
   })();
   put('boot', (typeof VER != 'undefined' ? VER : ''));
 })();
+
+</script>
+<script>
+/* ===== 📊 تقرير الحصة JSON =====
+   بيتبعت لوحده على نقطة استقبال بتاعتنا أول ما الحصة تخلص (أو تتقفل بقاعدة الإغلاق)، عشان المتابعة تبقى من غير إيميل.
+   REP_URL فاضي = التقرير بيتسجل في سجل ADG على الجهاز بس ومش بيتبعت لحاجة. */
+const REP_URL='https://itqan-hub.itqanacademy-alex.workers.dev/rep';           /* مثال: https://itqan-reports.<account>.workers.dev/rep */
+const REP_KEY='itqan-rep-7f3c1a9d2b5e';           /* نفس المفتاح اللي على الـ Worker (REP_KEY) */
+function repJson(why){
+ const now=Date.now(),start=LOG.start||sessT0||now;
+ const att=(LOG.att||[]).filter(x=>x&&x.n);
+ const stu=Object.keys(H.stu||{}).map(n=>{
+  const s=H.stu[n]||{}, ev=att.filter(x=>x.n===n);
+  const jin=(ev.find(x=>x.ev==='دخل')||{}).ts||0, out=(ev.filter(x=>x.ev==='خرج'||x.ev==='طُرد').pop()||{}).ts||0;
+  return {name:n, joinedAt:jin?new Date(jin).toISOString():null, leftAt:out?new Date(out).toISOString():null,
+   seconds:jin?Math.round(((out||now)-jin)/1000):null,
+   lossMax:s.loss||0, rttMaxMs:s.rtt?Math.round(s.rtt*1000):0, relay:s.relay||'',
+   weak:s.weak||0, recalls:s.recall||0, remic:s.remic||0, resyncs:s.reset||0, heals:s.heal||0,
+   jitterBuffer:s.jb?1:0, playBlocked:s.blk?1:0, fullReconnect:s.full||0, micIssue:s.mic||''};
+ });
+ const cf=H.t.cf||{};
+ const ups=[];
+ try{(RUPS||[]).forEach(u=>ups.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}
+ try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:0,sent:0,done:1,err:''}))}catch(e){}
+ return {
+  v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
+  minutes:Math.round((now-start)/60000), closedBy:why||'end',
+  teacher:{ name:String(name||''), ua:String(navigator.userAgent||'').slice(0,120),
+   relay:cf.relay||'', rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0, lossMax:cf.loss||0,
+   micResets:H.t.reset||0, wsDrops:H.t.peer||0, mixerStops:H.t.sus||0, heals:H.t.heal||0,
+   lite:H.t.lite||0, bwf:H.t.bwf, micIssue:H.t.mic||'' },
+  students:stu,
+  uploads:ups,
+  flow:(window.ADG&&typeof ADG.flow==='number')?ADG.flow:-1,
+  events:(H.ev||[]).slice(-60).map(e=>e.t+' '+e.m)
+ };
+}
+async function repSend(why){
+ try{
+  const j=repJson(why);
+  try{window.ADG&&ADG.put('rep',(why||'end')+' '+j.students.length+'stu '+j.minutes+'m')}catch(e){}
+  if(!REP_URL)return j;
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+  try{
+   const r=await fetch(REP_URL,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(j),signal:ac.signal});
+   const k=await r.json().catch(()=>({}));
+   try{window.ADG&&ADG.put('repsent',(k&&k.ok?'ok':'fail '+r.status))}catch(e){}
+  }catch(e){try{window.ADG&&ADG.put('repsent','net')}catch(x){}}
+  finally{clearTimeout(tm)}
+  return j;
+ }catch(e){return null}
+}
+if(window.FX){
+ /* نهاية الحصة العادية */
+ try{const _me=mailEnd;mailEnd=function(){const r=_me.apply(this,arguments);setTimeout(()=>{try{repSend('end')}catch(e){}},1500);return r}}catch(e){}
+ /* الإغلاق بالقاعدة أو إغلاق الصفحة */
+ try{const _me2=mailEndClosed;if(typeof _me2==='function'){mailEndClosed=function(){const r=_me2.apply(this,arguments);setTimeout(()=>{try{repSend('reload')}catch(e){}},1500);return r}}}catch(e){}
+}
 
 </script>
 </body>
