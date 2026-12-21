@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.02-fx';
+const VER='2027.01.03-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -5291,7 +5291,7 @@ body.nos #app{grid-template-columns:1fr}body.nos #side{display:none}#sdu{color:#
    بيتبعت لوحده على نقطة استقبال بتاعتنا أول ما الحصة تخلص (أو تتقفل بقاعدة الإغلاق)، عشان المتابعة تبقى من غير إيميل.
    REP_URL فاضي = التقرير بيتسجل في سجل ADG على الجهاز بس ومش بيتبعت لحاجة. */
 const REP_URL='https://itqan-hub.itqanacademy-alex.workers.dev/rep';           /* مثال: https://itqan-reports.<account>.workers.dev/rep */
-const REP_KEY='itqan-rep-7f3c1a9d2b5e';           /* نفس المفتاح اللي على الـ Worker (REP_KEY) */
+const REP_KEY='itqan-w-24c92216ec2253b7b4325f57';           /* نفس المفتاح اللي على الـ Worker (REP_KEY) */
 function repJson(why){
  const now=Date.now(),start=LOG.start||sessT0||now;
  const att=(LOG.att||[]).filter(x=>x&&x.n);
