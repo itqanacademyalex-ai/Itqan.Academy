@@ -19,9 +19,12 @@ const TLP_KEY = 'itqan-tlp-9f4c7b';
    - مفتاح قراءة REP_READ_KEY: مش موجود في أي صفحة ولا أي ملف بيتنشر — القراءة والمسح بس.
    على الـ Worker ممكن تحدد REP_WRITE_KEY / REP_READ_KEY كأسرار وتغلب اللي هنا. */
 const REP_WRITE_KEY = 'itqan-w-24c92216ec2253b7b4325f57';
-const REP_READ_KEY = 'itqan-r-19d8871ad5ec0a52b479818984218f72';
+/* مفتاح القراءة نفسه مش في الكود ولا في أي ملف بيتنشر — الكود فيه بصمة SHA-256 بس.
+   المفتاح الحقيقي مع الوكيل، أو يتحط كسر على الـ Worker في REP_READ_KEY ويغلب البصمة. */
+const REP_READ_SHA = '994f73ac60c50534c1c9dd72873c064a9c38638c483bc332d1b64e01ce658dc4';
 /* مدة صلاحية التقرير: ٩٠ يوم، وبعدها بيتحذف لوحده (المسح بيحصل مع أول POST أو GET بعد انتهاء المدة) */
 const REP_TTL_MS = 90 * 86400e3;
+const sha256hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))))].map(b => b.toString(16).padStart(2, '0')).join('');
 /* توحيد كتابة اسم المعلم (نفس اللي في الصفحة والسجل): أ/ا، ى/ي، ة/ه، المسافات، «أ/» */
 const nn = s => String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^\s*(ا|م|د|الاستاذ|الاستاذه|استاذ|استاذه|مس|مستر|Mr|Ms|Mrs|Miss)(\s*[\/.]\s*|\s+)/i, '').replace(/[\/.]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let TURN_C = null, LASTE = '';
@@ -50,7 +53,8 @@ export default {
       const rk = req.headers.get('x-rep-key') || url.searchParams.get('k') || '';
       /* الكتابة بمفتاح الكتابة بس، والقراءة/المسح بمفتاح القراءة بس — مفتاح الصفحة مابيقراش */
       if (req.method === 'POST') { if (rk !== (env.REP_WRITE_KEY || REP_WRITE_KEY)) return json({ ok: false, e: 'auth' }, 401, origin); }
-      else { if (rk !== (env.REP_READ_KEY || REP_READ_KEY)) return json({ ok: false, e: 'auth' }, 401, origin); }
+      else { const okR = env.REP_READ_KEY ? (rk === env.REP_READ_KEY) : !!(rk && await sha256hex(rk) === REP_READ_SHA);
+        if (!okR) return json({ ok: false, e: 'auth' }, 401, origin); }
       const r = await env.HUB.get(env.HUB.idFromName('reports')).fetch(req);
       const b = await r.text();
       return new Response(b, { status: r.status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
