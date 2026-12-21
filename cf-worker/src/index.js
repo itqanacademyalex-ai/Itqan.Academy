@@ -14,8 +14,14 @@ const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 const TL_STALE = 60000;
 /* مفتاح طلب مسح النسخة (موجود في الصفحة زي أي ثابت تاني) — بيمنع أي حد يمسح الكاش من بره */
 const TLP_KEY = 'itqan-tlp-9f4c7b';
-/* مفتاح تقارير الحصص — بيتقارن مع x-rep-key، ولو فيه سر REP_KEY على الـ Worker بيفضل هو */
-const REP_KEY = 'itqan-rep-7f3c1a9d2b5e';
+/* مفاتيح تقارير الحصص (x-rep-key أو ?k=):
+   - مفتاح كتابة REP_WRITE_KEY: موجود جوه صفحة الحصة، بيعمل POST بس — مابيقراش أي تقرير.
+   - مفتاح قراءة REP_READ_KEY: مش موجود في أي صفحة ولا أي ملف بيتنشر — القراءة والمسح بس.
+   على الـ Worker ممكن تحدد REP_WRITE_KEY / REP_READ_KEY كأسرار وتغلب اللي هنا. */
+const REP_WRITE_KEY = 'itqan-w-24c92216ec2253b7b4325f57';
+const REP_READ_KEY = 'itqan-r-19d8871ad5ec0a52b479818984218f72';
+/* مدة صلاحية التقرير: ٩٠ يوم، وبعدها بيتحذف لوحده (المسح بيحصل مع أول POST أو GET بعد انتهاء المدة) */
+const REP_TTL_MS = 90 * 86400e3;
 /* توحيد كتابة اسم المعلم (نفس اللي في الصفحة والسجل): أ/ا، ى/ي، ة/ه، المسافات، «أ/» */
 const nn = s => String(s || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^\s*(ا|م|د|الاستاذ|الاستاذه|استاذ|استاذه|مس|مستر|Mr|Ms|Mrs|Miss)(\s*[\/.]\s*|\s+)/i, '').replace(/[\/.]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let TURN_C = null, LASTE = '';
@@ -42,7 +48,9 @@ export default {
 
     if (url.pathname === '/rep' || url.pathname === '/rep/one') {
       const rk = req.headers.get('x-rep-key') || url.searchParams.get('k') || '';
-      if (rk !== (env.REP_KEY || REP_KEY)) return json({ ok: false, e: 'auth' }, 401, origin);
+      /* الكتابة بمفتاح الكتابة بس، والقراءة/المسح بمفتاح القراءة بس — مفتاح الصفحة مابيقراش */
+      if (req.method === 'POST') { if (rk !== (env.REP_WRITE_KEY || REP_WRITE_KEY)) return json({ ok: false, e: 'auth' }, 401, origin); }
+      else { if (rk !== (env.REP_READ_KEY || REP_READ_KEY)) return json({ ok: false, e: 'auth' }, 401, origin); }
       const r = await env.HUB.get(env.HUB.idFromName('reports')).fetch(req);
       const b = await r.text();
       return new Response(b, { status: r.status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
@@ -164,6 +172,11 @@ export class Hub {
     /* 📊 تقارير الحصص — نفس الـ Durable Object، ومفاتيح منفصلة تماماً (rep:) عن بيانات الغرف واللعبة */
     if (new URL(req.url).pathname === '/rep' || new URL(req.url).pathname === '/rep/one') {
       const u = new URL(req.url);
+      /* سياسة المسح: أي تقرير أقدم من ٩٠ يوم بيتحذف. بتتنفذ مع أول POST أو GET بعد ما يحين وقت حذفه. */
+      const purge = async () => { const cut = Date.now() - REP_TTL_MS; let n = 0;
+        const all = await this.state.storage.list({ prefix: 'rep:' });
+        for (const [k, v] of all) { if (v && (v.end || v.at || 0) < cut) { await this.state.storage.delete(k); n++; } }
+        return n; };
       if (u.pathname === '/rep/one') {
         const id = String(u.searchParams.get('id') || '').slice(0, 120);
         if (req.method === 'DELETE') { await this.state.storage.delete('rep:' + id); return new Response(JSON.stringify({ ok: true })); }
@@ -179,11 +192,13 @@ export class Hub {
         const str = JSON.stringify(rec);
         if (str.length > 110000) return new Response(JSON.stringify({ ok: false, e: 'big' }), { status: 413 });
         await this.state.storage.put('rep:' + id, rec);
-        return new Response(JSON.stringify({ ok: true, id: id }));
+        const purged = await purge();
+        return new Response(JSON.stringify({ ok: true, id: id, purged: purged }));
       }
       const room = (u.searchParams.get('room') || '').toLowerCase();
       const since = Date.parse(u.searchParams.get('since') || '') || 0;
       const limit = Math.min(200, Math.max(1, +(u.searchParams.get('limit') || 50)));
+      await purge();
       const map = await this.state.storage.list({ prefix: 'rep:' });
       const out = [];
       for (const [, v] of map) { if (!v) continue; if (room && v.room !== room) continue; if (since && v.end < since) continue; out.push({ id: v.id, room: v.room, end: v.end, closedBy: v.closedBy }); }
