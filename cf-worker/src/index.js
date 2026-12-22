@@ -49,7 +49,7 @@ export default {
       return json({ ok: true, sfu: !!(env.CF_SFU_APP_ID && env.CF_SFU_TOKEN), turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_KEY_TOKEN), rb: 1, tl: 1, v: 6, month: month(), gb: Math.round(gb * 100) / 100, capGb: CAP_GB, cap: gb >= CAP_GB }, 200, origin);
     }
 
-    if (url.pathname === '/rep' || url.pathname === '/rep/one') {
+    if (url.pathname === '/rep' || url.pathname === '/rep/one' || url.pathname === '/rep/live' || url.pathname === '/rep/upd') {
       const rk = req.headers.get('x-rep-key') || url.searchParams.get('k') || '';
       /* الكتابة بمفتاح الكتابة بس، والقراءة/المسح بمفتاح القراءة بس — مفتاح الصفحة مابيقراش */
       if (req.method === 'POST') { if (rk !== (env.REP_WRITE_KEY || REP_WRITE_KEY)) return json({ ok: false, e: 'auth' }, 401, origin); }
@@ -174,9 +174,41 @@ export class Hub {
     }
     if (new URL(req.url).pathname === '/usage') { const b = (await this.state.storage.get('use:' + month())) || 0; return new Response(JSON.stringify({ gb: b / 1073741824 })); }
     /* 📊 تقارير الحصص — نفس الـ Durable Object، ومفاتيح منفصلة تماماً (rep:) عن بيانات الغرف واللعبة */
-    if (new URL(req.url).pathname === '/rep' || new URL(req.url).pathname === '/rep/one') {
+    if (new URL(req.url).pathname === '/rep' || new URL(req.url).pathname === '/rep/one' || new URL(req.url).pathname === '/rep/live' || new URL(req.url).pathname === '/rep/upd') {
       const u = new URL(req.url);
       /* سياسة المسح: أي تقرير أقدم من ٩٠ يوم بيتحذف. بتتنفذ مع أول POST أو GET بعد ما يحين وقت حذفه. */
+      /* 📡 نبض الحصة الحية: لقطة كل ٤٥ ثانية لكل غرفة (مين موجود، أرقام الصوت، حالة الرفع).
+         الكتابة بمفتاح الكتابة، والقراءة بمفتاح القراءة بس. اللقطة الأقدم من ١٥ دقيقة بتتشال. */
+      if (u.pathname === '/rep/live') {
+        if (req.method === 'POST') {
+          const b = await req.json().catch(() => null);
+          if (!b || typeof b.room !== 'string' || !/^[a-z0-9]{3,16}$/i.test(b.room)) return new Response(JSON.stringify({ ok: false, e: 'room' }), { status: 400 });
+          const key = 'live:' + b.room.toLowerCase();
+          await this.state.storage.put(key, { ...b, at: Date.now() });
+          return new Response(JSON.stringify({ ok: true }));
+        }
+        const now = Date.now(), out = [];
+        const map = await this.state.storage.list({ prefix: 'live:' });
+        for (const [k, v] of map) { if (!v) continue; if (now - (v.at || 0) > 15 * 60000) { await this.state.storage.delete(k); continue; } out.push(v); }
+        out.sort((a, b) => (b.at || 0) - (a.at || 0));
+        return new Response(JSON.stringify({ ok: true, count: out.length, live: out }));
+      }
+      /* 🧾 تصحيح أرقام الرفع في تقرير محفوظ بعد ما الرفع يخلص (عشان التقرير مايفضلش 0/0) */
+      if (u.pathname === '/rep/upd') {
+        if (req.method !== 'POST') return new Response(JSON.stringify({ ok: false, e: 'method' }), { status: 405 });
+        const b = await req.json().catch(() => null);
+        if (!b || typeof b.id !== 'string' || !b.id) return new Response(JSON.stringify({ ok: false, e: 'id' }), { status: 400 });
+        const key = 'rep:' + b.id.slice(0, 120);
+        const rec = await this.state.storage.get(key);
+        if (!rec) return new Response(JSON.stringify({ ok: false, e: 'notfound' }), { status: 404 });
+        if (Array.isArray(b.uploads)) {
+          rec.body = rec.body || {};
+          rec.body.uploads = b.uploads;
+          rec.updAt = Date.now();
+          await this.state.storage.put(key, rec);
+        }
+        return new Response(JSON.stringify({ ok: true, id: rec.id }));
+      }
       const purge = async () => { const cut = Date.now() - REP_TTL_MS; let n = 0;
         const all = await this.state.storage.list({ prefix: 'rep:' });
         for (const [k, v] of all) { if (v && (v.end || v.at || 0) < cut) { await this.state.storage.delete(k); n++; } }
@@ -191,7 +223,12 @@ export class Hub {
         const b = await req.json().catch(() => null);
         if (!b || typeof b.room !== 'string' || !/^[a-z0-9]{3,16}$/i.test(b.room)) return new Response(JSON.stringify({ ok: false, e: 'room' }), { status: 400 });
         const end = Date.parse(b.endedAt || b.end || '') || Date.now();
-        const id = b.room.toLowerCase() + '-' + new Date(end).toISOString().replace(/[:.]/g, '-') + '-' + Math.random().toString(36).slice(2, 7);
+        /* معرّف ثابت لكل حصة (غرفة + وقت البداية): لو نفس الحصة بعتت تقريرها أكتر من مرة
+           (إعادة تحميل في النص، أو إرسال مؤجل بعد قفل التاب) بيتحدّث نفس السجل بدل ما يتعمل تقرير تاني. */
+        const st = Date.parse(b.startedAt || b.start || '') || 0;
+        const id = st
+          ? b.room.toLowerCase() + '-' + new Date(st).toISOString().replace(/[:.]/g, '-')
+          : b.room.toLowerCase() + '-' + new Date(end).toISOString().replace(/[:.]/g, '-') + '-' + Math.random().toString(36).slice(2, 7);
         const rec = { id: id, room: b.room.toLowerCase(), end: end, closedBy: String(b.closedBy || ''), at: Date.now(), body: b };
         const str = JSON.stringify(rec);
         if (str.length > 110000) return new Response(JSON.stringify({ ok: false, e: 'big' }), { status: 413 });
