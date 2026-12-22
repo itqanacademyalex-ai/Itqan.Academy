@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.03-fx';
+const VER='2027.01.04-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -5337,12 +5337,71 @@ async function repSend(why){
  }catch(e){return null}
 }
 if(window.FX){
- /* نهاية الحصة العادية */
- try{const _me=mailEnd;mailEnd=function(){const r=_me.apply(this,arguments);setTimeout(()=>{try{repSend('end')}catch(e){}},1500);return r}}catch(e){}
- /* الإغلاق بالقاعدة أو إغلاق الصفحة */
- try{const _me2=mailEndClosed;if(typeof _me2==='function'){mailEndClosed=function(){const r=_me2.apply(this,arguments);setTimeout(()=>{try{repSend('reload')}catch(e){}},1500);return r}}}catch(e){}
-}
+ /* ===== ١) جهاز على نسخة قديمة يحدّث نفسه =====
+    مفتاح الكتابة اتغيّر، فأي جهاز لسه على نسخة قديمة تقريره بيترفض. الحل مش قبول المفتاح القديم،
+    الحل إن الجهاز يجيب النسخة الجديدة: فحص نسخة أول ما الصفحة تفتح (بكسر كاش) + تحديث فوري لو مش في حصة،
+    وكمان تحديث بعد نهاية الحصة لو ظهرت نسخة أحدث وهو في نص الحصة. */
+ const vBust=()=>{try{const u=new URL(location.href);u.searchParams.set('v',String(Date.now()));return u.toString()}catch(e){return location.pathname+'?v='+Date.now()}};
+ const vReload=ms=>{try{const k='itqan_vr',last=+sessionStorage.getItem(k)||0;if(Date.now()-last<60000)return;sessionStorage.setItem(k,String(Date.now()));setTimeout(()=>location.replace(vBust()),ms||0)}catch(e){}};
+ const vCheck=async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text();const m=/const VER='([^']+)'/.exec(t);
+   if(!m||m[1]===VER)return;window.__newerVer=m[1];
+   const inClass=(typeof role!=='undefined'&&role&&(role=='t'||(typeof admitted!=='undefined'&&admitted)||window.WASIN));
+   if(!inClass)vReload(400);
+ }catch(e){}};
+ vCheck();setInterval(vCheck,120000);
 
+ /* ===== ٢) إرسال التقرير: فوري وقت قفل التاب، وطابور على الجهاز لو فشل =====
+    قبل كده كان الإرسال بيتأجل ١٥٠٠ مللي بعد الإغلاق، فلما المعلم يقفل التاب التايمر مايشتغلش والتقرير يضيع.
+    دلوقتي: مسار قفل الصفحة بيبعت فورًا بـ sendBeacon (بيتسلّم حتى بعد ما التاب يتقفل)، وأي فشل بيتحفظ على
+    الجهاز ويتبعت تاني أول ما الصفحة تفتح — وده بيغطي كمان التاب اللي بيتقتل من غير أي حدث إغلاق. */
+ const RQ='itqan_repq';
+ const repPost=async j=>{try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
+   const r=await fetch(REP_URL,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(j),signal:ac.signal});
+   const k=await r.json().catch(()=>({}));clearTimeout(t);if(k&&k.ok&&k.id)window.__repId=k.id;return !!(r.ok&&k&&k.ok)}catch(e){return false}};
+ const beaconRep=j=>{try{return navigator.sendBeacon(REP_URL+'?k='+encodeURIComponent(REP_KEY),new Blob([JSON.stringify(j)],{type:'application/json'}))}catch(e){return false}};
+ const savePending=j=>{try{localStorage.setItem(RQ,JSON.stringify({j:j,at:Date.now()}))}catch(e){}};
+ const clearPending=()=>{try{localStorage.removeItem(RQ)}catch(e){}};
+ const fire=async(why,immediate)=>{
+   try{ if(!REP_URL||window.__repSent)return; window.__repSent=1;
+     const j=repJson(why); savePending(j);
+     if(immediate){beaconRep(j);return}
+     const ok=await repPost(j); if(ok)clearPending(); else beaconRep(j);
+   }catch(e){}
+ };
+ try{const _me=mailEnd;mailEnd=function(keep,sum,why,closed){
+   const r=_me.apply(this,arguments);
+   if(closed)fire('reload',1); else setTimeout(()=>{fire('end',0)},1200);
+   if(window.__newerVer)setTimeout(()=>vReload(0),9000);
+   return r;
+ }}catch(e){}
+ /* تقرير كان مستني من مرة فاتت */
+ if(REP_URL)setTimeout(async()=>{try{const raw=localStorage.getItem(RQ);if(!raw)return;const o=JSON.parse(raw);if(!o||!o.j)return;
+   if(await repPost(o.j)){clearPending();try{window.ADG&&ADG.put('repq','sent')}catch(e){}}}catch(e){}},2500);
+
+ /* ===== ٣) نبض حي: كل ٤٥ ثانية لقطة صغيرة (مين في الغرفة، أرقام الصوت، حالة الرفع) على /rep/live.
+    بعد الإغلاق بيفضل يبعت لحد ما الرفع يخلص، وبعدها بيبعت أرقام الرفع النهائية على /rep/upd. ===== */
+ if(REP_URL){
+  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:0,sent:0,done:1,err:''}))}catch(e){}return a};
+  const livePost=async(path,body)=>{try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);const r=await fetch(REP_URL+path,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({}));clearTimeout(t);return j}catch(e){return null}};
+  const beat=async()=>{try{
+    if(typeof role==='undefined'||role!='t'||typeof room==='undefined'||!room)return;
+    const cf=(typeof H!=='undefined'&&H.t&&H.t.cf)||{};
+    const stu=Object.keys((typeof H!=='undefined'&&H.stu)||{}).map(n=>{const x=H.stu[n]||{};return {name:n,loss:x.loss||0,rtt:x.rtt?Math.round(x.rtt*1000):0,mic:x.mic||'',relay:x.relay||'',recall:x.recall||0}});
+    const ups=upsNow();
+    const closed=!!(typeof endDone!=='undefined'&&endDone)||!!window.__autoClosed;
+    if(closed&&!window.__closedAt)window.__closedAt=Date.now();
+    await livePost('/live',{room:String(room),at:Date.now(),closed:closed,
+      teacher:{name:String(typeof name!=='undefined'?name:''),rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0,lossMax:cf.loss||0,micResets:H.t.reset||0,wsDrops:H.t.peer||0},
+      students:stu,uploads:ups});
+    if(closed&&!window.__updSent&&ups.length){
+      const allDone=ups.every(u=>u.done||u.err||(u.size>0&&u.sent>=u.size));
+      if(allDone||Date.now()-(window.__closedAt||Date.now())>1200000){window.__updSent=1;if(window.__repId)await livePost('/upd',{id:window.__repId,uploads:ups});}
+    }
+  }catch(e){}};
+  if(!window.__beatT)window.__beatT=setInterval(beat,45000);
+  setTimeout(beat,4000);
+ }
+}
 </script>
 </body>
 </html>
