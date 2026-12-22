@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.08-fx';
+const VER='2027.01.09-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3433,7 +3433,7 @@ function regSync(now){clearTimeout(regT);regT=setTimeout(async()=>{const c=regCf
    try{const sg={};ALL.forEach(x=>{const tn=String(x.tn||'');if(!tn)return;(sg[tn]=sg[tn]||[]).push([x.room,String(x.title||''),String(x.tn||''),(x.sch||[]).map(q=>[+q.d,q.t,+q.m||60,q.date||''])])});
     const oS=jsGet('itqan_tlsig'),chg=[];Object.keys(sg).forEach(k=>{const v=JSON.stringify(sg[k]);if(oS[k]!==v){chg.push(k);oS[k]=v}});Object.keys(oS).forEach(k=>{if(!sg[k]){chg.push(k);delete oS[k]}});
     try{localStorage.setItem('itqan_tlsig',JSON.stringify(oS))}catch(e){};if(chg.length)tlPurge([...new Set(chg)])}catch(e){}}
-  regMsg=j&&j.ok?'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
+  regMsg=j&&j.ok?(j.dd?'⚠️ الحذف مااتنفذش على السجل ('+j.n+' غرفة) — توكن الحذف مش مطابق لكلمة السر: اعمل خروج ودخول بكلمة السر الحالية، ولو لسه مابيتحذفش، الإدارة تعمل delReset من المحرر — ':'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — ')+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
  const el=$('#regst');if(el)el.textContent=regMsg},now?0:1500)}
 /* ملف الجدول للموقع: السكرتارية تحمّله وترفعه على GitHub باسم schedule.json (أو تبعته) */
 function siteExport(){const R={};fxList().forEach(x=>{R[x.room]={v:fpOf(x.pub),s:(x.sch||[]).map(q=>[+q.d,q.t,+q.m||60])}});
