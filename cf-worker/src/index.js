@@ -68,13 +68,16 @@ export default {
         return txt ? { ok: true, m: m, text: txt } : { ok: false, s: 'empty' };
       };
       let last = '';
-      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash']) { const o = await call(m); if (o.ok) return json(o, 200, origin); last = m + ' ' + o.s; }
+      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) { const o = await call(m); if (o.ok) return json(o, 200, origin); last += m + ':' + o.s + ' '; }
       /* \u0644\u0648 \u0627\u0644\u0645\u0648\u062f\u064a\u0644\u0627\u062a \u0627\u062a\u063a\u064a\u0631\u062a: \u0646\u062c\u064a\u0628 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0648\u0646\u062c\u0631\u0628 \u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u0641\u064a\u0647\u0627 generateContent */
       try {
         const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(GKEY));
         const j = await r.json().catch(() => null);
-        const list = ((j && j.models) || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /flash/i.test(x.name || ''));
-        if (list.length) { const nm = String(list[0].name || '').replace(/^models\//, ''); const o = await call(nm); if (o.ok) return json(o, 200, origin); last = nm + ' ' + o.s; }
+        const gen = ((j && j.models) || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0)
+          .map(x => String(x.name || '').replace(/^models\//, ''))
+          .filter(n => /gemini/i.test(n) && /flash/i.test(n) && !/(tts|image|live|audio|embedding|vision|learnlm)/i.test(n));
+        const list = gen.filter(n => !/(preview|exp|experimental)/i.test(n)).concat(gen.filter(n => /(preview|exp|experimental)/i.test(n)));
+        for (const nm of list.slice(0, 3)) { const o = await call(nm); if (o.ok) return json(o, 200, origin); last += nm + ':' + o.s + ' '; }
       } catch (e) { last += ' | ' + String(e && e.message || e); }
       return json({ ok: false, e: 'gemini', d: last }, 502, origin);
     }
