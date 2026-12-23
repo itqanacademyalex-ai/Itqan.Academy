@@ -59,8 +59,9 @@ export default {
       let b = {}; try { b = await req.json(); } catch (e) { return json({ ok: false, e: 'json' }, 400, origin); }
       const prompt = String(b.p || '').slice(0, 60000);
       if (!prompt) return json({ ok: false, e: 'empty' }, 400, origin);
+      const tf = (u, o, ms) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms || 20000); return fetch(u, Object.assign({}, o, { signal: ac.signal })).finally(() => clearTimeout(t)); };
       const call = async (m) => {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(GKEY), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }) });
+        const r = await tf('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(GKEY), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }) });
         const j = await r.json().catch(() => null);
         if (!r.ok || !j) return { ok: false, s: r.status };
         const c = ((j.candidates || [])[0] || {}).content || {};
@@ -71,7 +72,7 @@ export default {
       for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) { const o = await call(m); if (o.ok) return json(o, 200, origin); last += m + ':' + o.s + ' '; }
       /* \u0644\u0648 \u0627\u0644\u0645\u0648\u062f\u064a\u0644\u0627\u062a \u0627\u062a\u063a\u064a\u0631\u062a: \u0646\u062c\u064a\u0628 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0648\u0646\u062c\u0631\u0628 \u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u0641\u064a\u0647\u0627 generateContent */
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(GKEY));
+        const r = await tf('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(GKEY), {}, 15000);
         const j = await r.json().catch(() => null);
         const gen = ((j && j.models) || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0)
           .map(x => String(x.name || '').replace(/^models\//, ''))
