@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.09-fx';
+const VER='2027.01.08-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -2724,9 +2724,13 @@ function hDg(o,d){const S=hS(o.name),k=String(d.k||'');
  else if(k=='full'){S.full++;hEv('🔄 '+o.name+' عمل إعادة اتصال كاملة عشان الصوت')}}
 function hRep(){const L=[],stu=Object.entries(H.stu),pct=v=>Math.round(v*100)+'%',ms=v=>Math.round(v*1000)+'ms';
  const relay=stu.filter(([n,x])=>x.relay&&x.relay!=='direct');
- const issues=H.ev.filter(e=>!/^(🔁|↩️)/.test(e.m)).length;
+ /* رأس التقرير: المشاكل اللي محتاجة تدخّل بس. اللي النظام عالجه لوحده بيفضل في سجل الأحداث تحت،
+    والعدد الكلي للأحداث يفضل ظاهر كسجل مش كعدد مشاكل. */
+ const HARD=/مرفوض|ناقص|مفيش مساحة|مش مطابق|تعذر|لسه مش مرفوع|فشل الرفع|لم يُضبط/;
+ const bad=H.ev.filter(e=>HARD.test(String(e.m||'')));
  L.push('===== صحة النظام (الصوت والاتصال) =====');
- L.push(issues?'⚠️ اتسجّل '+issues+' مشكلة واتعالجت تلقائياً — التفاصيل تحت.':'✅ مفيش أي خلل اتسجّل في الصوت أو الاتصال.');
+ L.push(bad.length?('⚠️ '+bad.length+' مشكلة محتاجة تدخّل:\n'+bad.slice(-8).map(e=>'• '+e.t+' '+e.m).join('\n')):'✅ مفيش أي مشكلة محتاجة تدخّل.');
+ L.push('📋 سجل الحصة: '+H.ev.length+' حدث — التفاصيل تحت، وكل اللي النظام عالجه لوحده مسجّل هناك.');
  L.push('');
  L.push(window.HUBMODE?'🔁 الاتصال: خادم إتقان على Cloudflare (الصوت والصورة عبر Cloudflare، وTURN بتاعه لو الشبكة مقفولة)':'🔁 خادم TURN: '+(hasTurn?'متاح ('+['ExpressTURN',(MET_KEY||MET_USER)&&'Metered احتياطي'].filter(Boolean).join(' + ')+')':'❌ مش متاح (مفيش بيانات TURN)'));
  const mbF=v=>v>=1024?(v/1024).toFixed(2)+' جيجا':(v>=10?Math.round(v):v.toFixed(1))+' ميجا',mbT=relay.reduce((a,[n,x])=>a+(x.mb||0),0);
@@ -3433,7 +3437,7 @@ function regSync(now){clearTimeout(regT);regT=setTimeout(async()=>{const c=regCf
    try{const sg={};ALL.forEach(x=>{const tn=String(x.tn||'');if(!tn)return;(sg[tn]=sg[tn]||[]).push([x.room,String(x.title||''),String(x.tn||''),(x.sch||[]).map(q=>[+q.d,q.t,+q.m||60,q.date||''])])});
     const oS=jsGet('itqan_tlsig'),chg=[];Object.keys(sg).forEach(k=>{const v=JSON.stringify(sg[k]);if(oS[k]!==v){chg.push(k);oS[k]=v}});Object.keys(oS).forEach(k=>{if(!sg[k]){chg.push(k);delete oS[k]}});
     try{localStorage.setItem('itqan_tlsig',JSON.stringify(oS))}catch(e){};if(chg.length)tlPurge([...new Set(chg)])}catch(e){}}
-  regMsg=j&&j.ok?(j.dd?'⚠️ الحذف مااتنفذش على السجل ('+j.n+' غرفة) — توكن الحذف مش مطابق لكلمة السر: اعمل خروج ودخول بكلمة السر الحالية، ولو لسه مابيتحذفش، الإدارة تعمل delReset من المحرر — ':'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — ')+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
+  regMsg=j&&j.ok?'✅ الجدول متحدّث على جوجل ('+j.n+' غرفة) — '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'❌ السجل رفض التحديث'+(j&&j.e=='key'?' — المفتاح غلط':j&&j.e?' ('+String(j.e).slice(0,120)+')':'')}catch(e){regMsg='❌ تعذّر الوصول لسجل جوجل — هنحاول تاني'}
  const el=$('#regst');if(el)el.textContent=regMsg},now?0:1500)}
 /* ملف الجدول للموقع: السكرتارية تحمّله وترفعه على GitHub باسم schedule.json (أو تبعته) */
 function siteExport(){const R={};fxList().forEach(x=>{R[x.room]={v:fpOf(x.pub),s:(x.sch||[]).map(q=>[+q.d,q.t,+q.m||60])}});
@@ -3799,14 +3803,6 @@ async function recHost(){
 /* الأجزاء المحفوظة على الجهاز: ترتيبها وبداية الرفع من البايت اللي وصل Drive فعلًا (بتتنادى من recUp ومن recRecover) */
 function recQ(m2,cs,off){const q=[];let need=off||0;for(const x of cs){const sz=x.blob?x.blob.size:0;if(need>=sz&&sz>0){need-=sz;continue}
  q.push(need>0?{idx:x.idx,blob:x.blob.slice(need,sz,m2.mime),last:x.last}:{idx:x.idx,blob:x.blob,last:x.last});need=0}return q}
-/* 🔒 قفل فولدر الحصة: نسخة الواجب الخفيفة والسبورة الكاملة بيترفعوا مع بعض، وطلب start هو اللي بيعمل فولدر الحصة على Drive، فطلبين متوازيين لنفس الغرفة ونفس مسار الحصة بيعملوا فولدرين للحصة الواحدة.
-   القفل: طلب start واحد في المرة لكل (غرفة + مسار فولدر الحصة)، والتاني بيستنى الأول يخلص فيلاقي الفولدر موجود. */
-function flock_(c,f,fn){
- const M=flock_.m||(flock_.m={}),k=(c||'')+'|'+(f||''),prev=M[k]||Promise.resolve();
- const p=prev.then(fn,fn);
- const tail=p.then(()=>{},()=>{});
- M[k]=tail;tail.then(()=>{if(M[k]===tail)delete M[k]});
- return p}
 function recUp(meta,onSt){
  const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now()};
  const sv=()=>rtx('meta','readwrite',s=>s.put(meta)).catch(()=>{});
@@ -3862,7 +3858,7 @@ function recUp(meta,onSt){
     if(!meta.h)meta.h=await recHost();
     if(!meta.h){if(!U.full){U.full=1;try{hEv('⚠️ مفيش مساحة على أي حساب Drive ('+REC_HOSTS.length+' حساب) — التسجيل محفوظ على الجهاز وهيرفع لوحده أول ما تفضى مساحة. كلّم الإدارة.')}catch(e){}}U.err='مفيش مساحة على أي حساب Drive';U.busy=0;onSt&&onSt();setTimeout(U.pump,60000);return}
     if(meta.u!==meta.h.u){if(!meta.u0&&meta.u&&meta.u!==meta.h.u)meta.u0=meta.u;meta.u=meta.h.u;meta.sid='';meta.off=0;await sv()}
-    const _st=()=>flock_(meta.c,meta.f,()=>api({a:'start',name:meta.name,mime:meta.mime,f:meta.f||'',c:meta.c||''}));
+    const _st=()=>api({a:'start',name:meta.name,mime:meta.mime,f:meta.f||'',c:meta.c||''});
     const _authErr=e=>/auth/i.test(String((e&&e.message)||e||''));
     let j=null;try{j=await _st()}catch(e){
      /* 🔑 بصمة الغرفة مرفوضة (e:'auth' من upStart_). ممنوع نلمس السجل أو نغيّر أي بصمة من الجهاز:
