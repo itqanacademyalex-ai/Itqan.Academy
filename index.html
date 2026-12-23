@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.14-fx';
+const VER='2027.01.15-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -2462,7 +2462,11 @@ function srBegin(m){if(TR_OFF||srOn||TR.on)return;if(!(window.SpeechRecognition|
  if(!m&&MOB)return;const l=$('#ai_lang').value,fx=l!='auto';
  sr=srMake(fx?l:'ar-EG',t=>{LOG.tr.push({ts:Date.now(),t,n:name});if(LOG.tr.length>6000)LOG.tr.shift();aiUi()},null,fx);srOn=1;aiSt('');aiUi()}
 function aiData(){const fm=t=>new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
- return{title:'حصة '+room,date:new Date(LOG.start||Date.now()).toLocaleDateString('ar-EG'),minutes:Math.round((Date.now()-(LOG.start||Date.now()))/60000),teacher:name,
+ /* مدة الحصة = من بداية الحصة لحد آخر لحظة فيها فعلاً. لو الحصة خلصت بنستخدم وقت الإغلاق مش وقت إنشاء الملخص،
+    وإلا التاب اللي فاضل مفتوح بعد الحصة بيطوّل المدة وكل رقم بعدها يبقى غلط. */
+ const _end=(typeof endDone!=='undefined'&&endDone&&window.__closedAt)?window.__closedAt:Date.now();
+ const _st=LOG.start||_end,_hm=t=>new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+ return{title:'حصة '+room,date:new Date(_st).toLocaleDateString('ar-EG')+' ('+_hm(_st)+'–'+_hm(_end)+')',minutes:Math.max(0,Math.round((_end-_st)/60000)),teacher:name,
   attendance:$('#ai_att').checked?LOG.att.map(a=>fm(a.ts)+' — '+a.n+' '+a.ev):[],
   chat:$('#ai_chat').checked?chat.filter(x=>!x.sys).map(x=>(x.ts?fm(x.ts)+' ':'')+x.n+': '+x.m):[],
   polls:chat.filter(x=>x.sys&&String(x.m).startsWith('نتيجة الاستفتاء')).map(x=>x.m),
@@ -5342,7 +5346,7 @@ function repJson(why){
  try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}
  return {
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
-  minutes:Math.round((now-start)/60000), closedBy:why||'end',
+  minutes:Math.max(0,Math.round(((typeof endDone!=='undefined'&&endDone&&window.__closedAt)?window.__closedAt:now)-start)/60000), closedBy:why||'end',
   teacher:{ name:String(name||''), ua:String(navigator.userAgent||'').slice(0,120),
    relay:cf.relay||'', rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0, lossMax:cf.loss||0,
    micResets:H.t.reset||0, wsDrops:H.t.peer||0, mixerStops:H.t.sus||0, heals:H.t.heal||0,
