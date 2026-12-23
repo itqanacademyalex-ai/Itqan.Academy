@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رفع بنوك الأسئلة — Quiz Football</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b1220;color:#e8eef8;font-family:Tahoma,Arial,sans-serif;padding:18px}
+h1{font-size:20px;color:#ffd84a;margin:0 0 6px}
+p{font-size:14px;line-height:1.6;opacity:.9;max-width:760px}
+label{display:block;margin:14px 0 6px;font-weight:700;font-size:14px}
+input,textarea,button{font:inherit;font-size:14px;border-radius:10px;border:1px solid #24354f;background:#0f1a2e;color:#fff;padding:10px}
+input{width:280px;direction:ltr;text-align:left}
+textarea{width:100%;height:320px;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.4}
+button{background:#2f6df0;border:0;font-weight:700;cursor:pointer;padding:10px 22px}
+button:disabled{opacity:.5;cursor:default}
+#st{margin-top:12px;font-size:14px;min-height:1.4em;line-height:1.6}
+.ok{color:#5ce08a}.bad{color:#ff8a8a}
+code{background:#0f1a2e;border:1px solid #24354f;border-radius:6px;padding:1px 6px;direction:ltr;display:inline-block}
+</style></head><body>
+<h1>رفع بنوك الأسئلة</h1>
+<p>الملف هنا هو نفسه ملف <code>quiz-data.js</code> القديم، بس من غير أول سطرين: المطلوب كائن فيه
+<code>banks</code> بس. الصفحة دي هي الطريقة الوحيدة لتغيير بنوك الأسئلة، لأن البنوك مش موجودة في
+المستودع خلاص. الصق الملف، اكتب كود الرفع، واضغط رفع. اللعبة بتاخد البنوك الجديدة على طول.</p>
+
+<label for="f">ملف البنوك (JSON)</label>
+<input type="file" id="f" accept=".json,.js,.txt" style="width:auto">
+<label for="ta">أو الصق المحتوى هنا</label>
+<textarea id="ta" spellcheck="false" placeholder='{"banks":{"prep1":{"label":"Prep 1 revision","items":[{"d":1,"q":"...","ans":"...","o":["...","...","...","..."]}]}}}'></textarea>
+<label for="k">كود الرفع</label>
+<input id="k" type="password" autocomplete="off" spellcheck="false">
+<div style="margin-top:16px"><button id="go">رفع</button></div>
+<div id="st"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function say(t,cls){ const e=$('st'); e.textContent=t; e.className=cls||''; }
+$('f').onchange=async()=>{ const f=$('f').files[0]; if(!f) return; $('ta').value=await f.text(); say('اتحمّل في الصندوق. اضغط رفع.') };
+$('go').onclick=async()=>{
+  const btn=$('go'); btn.disabled=true; say('بنرفع…');
+  try{
+    let raw=($('ta').value||'').trim();
+    if(!raw) throw new Error('مفيش محتوى');
+    /* نفس ملف quiz-data.js القديم مقبول زي ما هو: بناخد منه كائن البنوك بس */
+    if(/export\s+const\s+BANKS\s*=/.test(raw)){
+      const a=raw.indexOf('{',raw.indexOf('export const BANKS'));
+      let d=0,i=a,ins=false,esc=false;
+      for(;i<raw.length;i++){const c=raw[i];
+        if(ins){ if(esc)esc=false; else if(c==='\\')esc=true; else if(c==='"')ins=false }
+        else { if(c==='"')ins=true; else if(c==='{')d++; else if(c==='}'){d--; if(!d)break} }}
+      raw=raw.slice(a,i+1);
+    }
+    const banks=JSON.parse(raw);
+    const payload=JSON.stringify({banks});
+    const r=await fetch('/q/bank/seed',{method:'POST',headers:{'Content-Type':'application/json','x-seed':($('k').value||'').trim()},body:payload});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.ok) say('اترفعت: '+Object.keys(banks).length+' بنك · '+(j.bytes||payload.length)+' بايت. اللعبة هتستخدمها على طول.','ok');
+    else if(j&&j.e==='auth') say('كود الرفع غلط.','bad');
+    else say('الرفع فشل: '+((j&&j.e)||r.status),'bad');
+  }catch(e){ say('مشكلة في الملف: '+e.message,'bad') }
+  btn.disabled=false;
+};
+</script></body></html>
