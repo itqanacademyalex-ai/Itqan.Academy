@@ -59,6 +59,7 @@ export default {
       let b = {}; try { b = await req.json(); } catch (e) { return json({ ok: false, e: 'json' }, 400, origin); }
       const prompt = String(b.p || '').slice(0, 60000);
       if (!prompt) return json({ ok: false, e: 'empty' }, 400, origin);
+      try {
       const tf = (u, o, ms) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms || 20000); return fetch(u, Object.assign({}, o, { signal: ac.signal })).finally(() => clearTimeout(t)); };
       const call = async (m) => {
         const r = await tf('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(GKEY), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }) });
@@ -69,7 +70,7 @@ export default {
         return txt ? { ok: true, m: m, text: txt } : { ok: false, s: 'empty' };
       };
       let last = '';
-      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) { const o = await call(m); if (o.ok) return json(o, 200, origin); last += m + ':' + o.s + ' '; }
+      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) { try { const o = await call(m); if (o.ok) return json(o, 200, origin); last += m + ':' + o.s + ' '; } catch (e) { last += m + ':x '; } }
       /* \u0644\u0648 \u0627\u0644\u0645\u0648\u062f\u064a\u0644\u0627\u062a \u0627\u062a\u063a\u064a\u0631\u062a: \u0646\u062c\u064a\u0628 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0648\u0646\u062c\u0631\u0628 \u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u0641\u064a\u0647\u0627 generateContent */
       try {
         const r = await tf('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(GKEY), {}, 15000);
@@ -78,9 +79,10 @@ export default {
           .map(x => String(x.name || '').replace(/^models\//, ''))
           .filter(n => /gemini/i.test(n) && /flash/i.test(n) && !/(tts|image|live|audio|embedding|vision|learnlm)/i.test(n));
         const list = gen.filter(n => !/(preview|exp|experimental)/i.test(n)).concat(gen.filter(n => /(preview|exp|experimental)/i.test(n)));
-        for (const nm of list.slice(0, 3)) { const o = await call(nm); if (o.ok) return json(o, 200, origin); last += nm + ':' + o.s + ' '; }
+        for (const nm of list.slice(0, 3)) { try { const o = await call(nm); if (o.ok) return json(o, 200, origin); last += nm + ':' + o.s + ' '; } catch (e) { last += nm + ':x '; } }
       } catch (e) { last += ' | ' + String(e && e.message || e); }
       return json({ ok: false, e: 'gemini', d: last }, 502, origin);
+      } catch (e) { return json({ ok: false, e: 'sum', d: String(e && e.message || e).slice(0, 120) }, 500, origin); }
     }
 
     if (url.pathname === '/rep' || url.pathname === '/rep/one' || url.pathname === '/rep/live' || url.pathname === '/rep/upd') {
