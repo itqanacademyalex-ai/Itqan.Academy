@@ -1,4 +1,4 @@
-import { BANKS, ONLINE_TOPICS, TOPIC_LABEL, bankDeck, genTopic, ROUND_SECONDS } from './quiz-data.js';
+import { BANKS, onlineTopics, TOPIC_LABEL, bankDeck, genTopic, ROUND_SECONDS, loadBanks, banksReady } from './quiz-data.js';
 import { Net } from './net.js';
 import { L, pickL, t, getLang, setLang, applyStatic } from './i18n.js';
 import { qrMatrix } from './qr.js';
@@ -125,7 +125,14 @@ const dealer = { deck: {} };
 function gen(t) {
   if (t == 'pdf') { if (!deck.length) deck = shf(bank.slice()); return deck.pop(); }
   if (BANKS[t]) { if (!dealer.deck[t] || !dealer.deck[t].length) dealer.deck[t] = bankDeck(t); return dealer.deck[t].pop(); }
+  /* بنك الصف مش محمّل (أول فتحة من غير نت): بنلعب بأسئلة مولّدة بدل شاشة فاضية */
+  if (t && !/^(mix|mul|add|div|frac|gcf|lcm|pct)$/.test(t)) { bankWarn(); return genTopic('mix') }
   return genTopic(t);
+}
+let bankWarned=false;
+function bankWarn(){
+  if(bankWarned) return; bankWarned=true;
+  try{ const q=$('qinfo'); if(q) q.textContent=L('The question bank did not load, so this match uses generated questions.','بنك الأسئلة مجاش، فالماتش ده بأسئلة مولّدة.') }catch(e){}
 }
 const KEYS=[['KeyA','KeyS','KeyD','KeyF'],['KeyJ','KeyK','KeyL','Semicolon']],lab=[['A','S','D','F'],['J','K','L',';']],SH=[[-.4,.3,.9],[0,.45,.85],[.4,.3,.9],[.38,.9,.75]];
 for(let p=0;p<2;p++){$('h'+p).innerHTML=`<div class=nm id=nm${p}></div><div class=st id=st${p}></div><div class=bb id=bb${p}><i></i></div><div class=q id=q${p}></div><div class=ob id=ob${p}></div><div class=sw id=sw${p}>${L('Drag the ball to aim!','اسحب الكورة عشان تصوّب!')}<br>${L('direction = where · distance = power','الاتجاه = فين · المسافة = القوة')}</div><div class=kb id=kb${p}></div>`;
@@ -356,7 +363,22 @@ function drawPlay(){if(!BG)BG=mkBG();g.drawImage(BG,0,0);adScroll(g,52,75);pitch
  drawBall()}
 
 initTeams();
-(function(){const s=document.getElementById("tp"),f=document.createDocumentFragment();Object.keys(BANKS).forEach(function(k,i){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;if(i===0)o.selected=true;f.appendChild(o)});s.insertBefore(f,s.firstChild)})();
+/* قائمة نوع الأسئلة بتتبني من البنوك اللي وصلت من الخادم. لو لسه مجاتش، القائمة بتفضل
+   بالمواضيع الحسابية واللعبة شغالة — أول ما توصل بتتضاف من غير ما نقلب اختيار اللاعب. */
+let topicPicked=false;
+function fillTopicSelect(){
+  const s=document.getElementById("tp"); if(!s) return;
+  const keep=topicPicked?s.value:'';
+  Array.prototype.slice.call(s.querySelectorAll('option[data-bank]')).forEach(function(o){o.remove()});
+  const f=document.createDocumentFragment();
+  Object.keys(BANKS).forEach(function(k){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;o.setAttribute('data-bank','1');f.appendChild(o)});
+  s.insertBefore(f,s.firstChild);
+  if(keep&&s.querySelector('option[value="'+keep+'"]')) s.value=keep;
+  else { const b=s.querySelector('option[data-bank]'); if(b) s.value=b.value }
+}
+document.getElementById('tp').addEventListener('change',function(){topicPicked=true});
+fillTopicSelect();
+loadBanks().then(function(ok){ if(ok) fillTopicSelect(); });
 
 
 let bank=[],deck=[],deckB={},mode=2,botT=0,botD=1,botAns=false,firstQ=true,qNo=0;
@@ -1164,7 +1186,7 @@ function setOnlineUI(on){
 async function createRoom(){
   const name=($('onm').value||'').trim().slice(0,16)||L('Player 1','لاعب ١');
   initNet();host=true;
-  let topic=$('tp').value;if(ONLINE_TOPICS.indexOf(topic)<0)topic='prep1';
+  let topic=$('tp').value;if(onlineTopics().indexOf(topic)<0)topic='prep1';
   lstat(L('Creating the room…','بنعمل الغرفة…'));
   try{
     const code=await net.create({topic,goalsTo:+$('gl').value,timeLeft:+$('tl').value});
@@ -1176,12 +1198,19 @@ async function createRoom(){
   }catch(e){lstat(L('Could not create the room. Try again.','تعذّر إنشاء الغرفة. جرّب تاني.'));}
 }
 
-function joinRoom(){
+async function joinRoom(){
   const code=($('jcode').value||'').trim().toUpperCase();
   if(!/^[A-HJ-NP-Z2-9]{5}$/.test(code)){lstat(L('The code is 5 letters or digits.','الكود ٥ حروف/أرقام.'));return}
   const name=($('onm').value||'').trim().slice(0,16)||L('Player 2','لاعب ٢');
   try{ localStorage.setItem('itqan_qz_lastname',name); }catch(e){}
-  initNet();host=false;roomCode=code;
+  initNet();host=false;
+  /* الغرفة بتتفتح بكود الخادم بس: صفحة معدّلة مش بتقدر تفتح غرفة مش موجودة على الخادم */
+  lstat(L('Checking the code…','بنتأكد من الكود…'));
+  let ok=null; try{ ok=await net.check(code) }catch(e){ ok=null }
+  if(ok===null){ lstat(L('Could not reach the game server. Check the connection.','مش قادر أوصل لخادم اللعبة. اتأكد من النت.')); return }
+  if(!ok){ roomCode=''; if($('lroom'))$('lroom').style.display='none'; if($('lby'))$('lby').style.display='flex'; if($('lnm'))$('lnm').style.display='flex';
+    lstat(L('Wrong code, or the room closed.','الكود غلط أو الغرفة اتقفلت.')); return }
+  roomCode=code;
   $('lcode').textContent=code;$('lroom').style.display='flex';$('lby').style.display='none';if($('lnm'))$('lnm').style.display='none';
   renderShare();renderRoomSettings();
   $('startb').disabled=true;$('lwait').textContent=L('Joining the room…','بندخل الغرفة…');lstat('');
