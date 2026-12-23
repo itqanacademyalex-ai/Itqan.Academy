@@ -42,6 +42,15 @@ export class Net {
     return j.code;
   }
 
+  /* كود الغرفة بيتأكد من الخادم قبل ما أي غرفة تفتح على الشاشة.
+     ده الطلب الوحيد الزيادة في الفتحة: مفيش أي حاجة بتتبعت جوه اللعب. */
+  async check(code) {
+    const c = String(code || '').toUpperCase();
+    const r = await fetch(this.base + '/q/room?code=' + encodeURIComponent(c), { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    return !!(j && j.ok);
+  }
+
   open(code, name) {
     this.code = String(code || '').toUpperCase();
     this.name = name || '';
