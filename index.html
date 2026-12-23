@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.16-fx';
+const VER='2027.01.18-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3896,7 +3896,10 @@ function recUp(meta,onSt){
       else if(meta.u0&&!meta.fb&&!UPNET(e)){meta.fb=1;meta.u=meta.u0;j=await api({a:'start',name:meta.name,mime:meta.mime})}else throw e}
     }
     meta.sid=j.s;await sv()}
-   while(true){if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);break}
+   /* 🖍 السبورة/الواجب بترفع أثناء الحصة: الحجز بيوقف الفيديو بس. زمان السطر ده كان بيوقف كل حاجة،
+      فالـ PDF كان بيفتح جلسة رفع ويفضل واقف لحد ما الحصة تخلص — وده اللي المعلم كان بيشوفه. */
+   const _isV=/^video\//i.test(String(meta.mime||''))||/\.webm$/i.test(String(meta.name||''));
+   while(true){if(recHold()&&_isV){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);break}
     if(!U.q.length&&U.needDisk){const _n=await recNext();if(_n)U.q.push(_n);
      /* شبكة أمان: لو القِراءة من الجهاز رجّعت ولا حاجة وفي بايت لسه مرفوعة، نرجّع للطريقة القديمة (كل الأجزاء مرة واحدة) */
      else if(!U.diskFb&&(meta.off||0)<(meta.sz||0)){U.diskFb=1;const _a2=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
