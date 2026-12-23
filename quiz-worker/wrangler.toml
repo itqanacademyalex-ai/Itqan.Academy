@@ -12,6 +12,15 @@ run_worker_first = true
 name = "QUIZ"
 class_name = "QuizRoom"
 
+# مخزن بنوك الأسئلة: مكان واحد بس فيه البنوك، مفيش نسخة منها في المستودع ولا في الصفحة
+[[durable_objects.bindings]]
+name = "BANKS"
+class_name = "BankStore"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["QuizRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["BankStore"]
