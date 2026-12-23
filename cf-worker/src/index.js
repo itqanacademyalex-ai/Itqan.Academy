@@ -49,6 +49,36 @@ export default {
       return json({ ok: true, sfu: !!(env.CF_SFU_APP_ID && env.CF_SFU_TOKEN), turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_KEY_TOKEN), rb: 1, tl: 1, v: 6, month: month(), gb: Math.round(gb * 100) / 100, capGb: CAP_GB, cap: gb >= CAP_GB }, 200, origin);
     }
 
+    if (url.pathname === '/ai/sum') {
+      /* \u0645\u0644\u062e\u0635 \u0627\u0644\u062d\u0635\u0629 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a: \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0633\u0631 \u0639\u0644\u0649 \u0627\u0644\u0640 Worker \u0628\u0633\u060c \u0648\u0645\u0627\u064a\u0648\u0635\u0644\u0634 \u0644\u0623\u064a \u062c\u0647\u0627\u0632 */
+      if (req.method !== 'POST') return json({ ok: false, e: 'post' }, 405, origin);
+      const ak = req.headers.get('x-ai-key') || '';
+      if (ak !== (env.REP_WRITE_KEY || REP_WRITE_KEY)) return json({ ok: false, e: 'auth' }, 401, origin);
+      const GKEY = env.GEMINI_KEY || '';
+      if (!GKEY) return json({ ok: false, e: 'nokey' }, 503, origin);
+      let b = {}; try { b = await req.json(); } catch (e) { return json({ ok: false, e: 'json' }, 400, origin); }
+      const prompt = String(b.p || '').slice(0, 60000);
+      if (!prompt) return json({ ok: false, e: 'empty' }, 400, origin);
+      const call = async (m) => {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(GKEY), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }) });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) return { ok: false, s: r.status };
+        const c = ((j.candidates || [])[0] || {}).content || {};
+        const txt = ((c.parts || []).map(x => x.text || '').join('')).trim();
+        return txt ? { ok: true, m: m, text: txt } : { ok: false, s: 'empty' };
+      };
+      let last = '';
+      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash']) { const o = await call(m); if (o.ok) return json(o, 200, origin); last = m + ' ' + o.s; }
+      /* \u0644\u0648 \u0627\u0644\u0645\u0648\u062f\u064a\u0644\u0627\u062a \u0627\u062a\u063a\u064a\u0631\u062a: \u0646\u062c\u064a\u0628 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0648\u0646\u062c\u0631\u0628 \u0623\u0648\u0644 \u0648\u0627\u062d\u062f \u0641\u064a\u0647\u0627 generateContent */
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(GKEY));
+        const j = await r.json().catch(() => null);
+        const list = ((j && j.models) || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /flash/i.test(x.name || ''));
+        if (list.length) { const nm = String(list[0].name || '').replace(/^models\//, ''); const o = await call(nm); if (o.ok) return json(o, 200, origin); last = nm + ' ' + o.s; }
+      } catch (e) { last += ' | ' + String(e && e.message || e); }
+      return json({ ok: false, e: 'gemini', d: last }, 502, origin);
+    }
+
     if (url.pathname === '/rep' || url.pathname === '/rep/one' || url.pathname === '/rep/live' || url.pathname === '/rep/upd') {
       const rk = req.headers.get('x-rep-key') || url.searchParams.get('k') || '';
       /* الكتابة بمفتاح الكتابة بس، والقراءة/المسح بمفتاح القراءة بس — مفتاح الصفحة مابيقراش */
