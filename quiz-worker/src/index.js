@@ -6,11 +6,25 @@ import {
   newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused, saveAnswer,
   snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
+import { ensureBanks, BANKS, banksVersion } from './quiz-data.js';
+import { BankStore } from './bankstore.js';
+import { wmMark } from './wm.js';
+import { codeId, ANON, SEED_HASH, sha256 } from './licenses.js';
+
+export { BankStore };
+
+/* ===== حماية البنوك =====
+   بنوك الأسئلة مفيش منها نسخة في المستودع ولا في الصفحة. الخادم بيقراها من مخزن واحد
+   (BankStore) وبيبعتها لجهاز عليه كود معلّم صحيح. الكود ده بصمته في licenses.js. */
+/* لما يبقى true، مفيش بنوك ولا لعب من غير كود معلّم صحيح. سايبه false دلوقتي
+   عشان اللينك القديم اللي الطلبة معاهم يفضل شغال زي ما هو. */
+const REQUIRE_CODE = false;
 
 const ORIGINS = ['https://itqanacademyalex-ai.github.io',
   'https://itqan-quiz.itqanacademy-alex.workers.dev',
   'http://localhost:8765', 'http://127.0.0.1:8765',
-  'http://localhost:8788', 'http://127.0.0.1:8788'];
+  'http://localhost:8788', 'http://127.0.0.1:8788',
+  'http://localhost:8787', 'http://127.0.0.1:8787'];
 const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
 
 function cors(origin) {
@@ -38,6 +52,47 @@ export default {
 
     if (url.pathname === '/q/health') return json({ ok: true, v: 1 }, 200, origin);
 
+    /* ===== بنوك الأسئلة: بتتبعت للجهاز بس، ومفيش ليها ملف في الصفحة ===== */
+    if (url.pathname === '/q/banks' && req.method === 'POST') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('banks:' + ipOf(req), Date.now(), 60, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      if (+(req.headers.get('content-length') || 0) > 2048) return json({ ok: false, e: 'big' }, 413, origin);
+      let b = {};
+      try { b = await req.json(); } catch (e) {}
+      const lid = await codeId(b && b.k);
+      if (REQUIRE_CODE && !lid) return json({ ok: false, e: 'code' }, 403, origin);
+      const okBanks = await ensureBanks(env);
+      if (!okBanks) return json({ ok: false, e: 'nobanks' }, 503, origin);
+      const v = banksVersion();
+      const wm = wmMark(lid || ANON);
+      if (b && +b.have && +b.have === v) return json({ ok: true, same: true, v, wm }, 200, origin);
+      return json({ ok: true, v, wm, banks: BANKS }, 200, origin);
+    }
+
+    /* ===== رفع بنوك جديدة: بكود الرفع بس (بصمته فوق) ===== */
+    if (url.pathname === '/q/bank/seed' && req.method === 'POST') {
+      if (!rateOk('seed:' + ipOf(req), Date.now(), 10, 600000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      if (+(req.headers.get('content-length') || 0) > 4000000) return json({ ok: false, e: 'big' }, 413, origin);
+      const seed = req.headers.get('x-seed') || '';
+      if (!seed || (await sha256(seed)) !== SEED_HASH) return json({ ok: false, e: 'auth' }, 403, origin);
+      const body = await req.text();
+      const r = await env.BANKS.get(env.BANKS.idFromName('v1')).fetch('https://banks/put',
+        { method: 'POST', headers: { 'x-seed': seed, 'content-type': 'application/json' }, body });
+      const j = await r.json().catch(() => ({}));
+      return json(j, r.status, origin);
+    }
+
+    /* ===== كود الغرفة: الخادم هو اللي بيقول الغرفة موجودة ولا لأ ===== */
+    if (url.pathname === '/q/room') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('room:' + ipOf(req), Date.now(), 180, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      const code = String(url.searchParams.get('code') || '').toUpperCase();
+      if (!CODE_RE.test(code)) return json({ ok: false, e: 'code' }, 400, origin);
+      const r = await env.QUIZ.get(env.QUIZ.idFromName(code)).fetch('https://room/peek');
+      const j = await r.json().catch(() => ({ ok: false, e: 'noroom' }));
+      return json(j, 200, origin);
+    }
+
     if (url.pathname === '/q/new' && req.method === 'POST') {
       if (!ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
       if (+(req.headers.get('content-length') || 0) > 512) return json({ ok: false, e: 'big' }, 413, origin);
@@ -61,6 +116,23 @@ export default {
       if (!CODE_RE.test(code)) return json({ ok: false, e: 'code' }, 400, origin);
       return env.QUIZ.get(env.QUIZ.idFromName(code)).fetch(req);
     }
+    /* الصفحة بكود معلّم: العلامة المخفية بتتحقن في المصدر اللي بيتقدّم للجهاز ده بس */
+    if ((url.pathname === '/' || url.pathname === '/index.html') && req.method === 'GET') {
+      const k = String(url.searchParams.get('k') || '').trim().toUpperCase();
+      const lid = k ? await codeId(k) : '';
+      if (lid) {
+        const r = await env.ASSETS.fetch(new Request(new URL('/index.html', url).toString(), { method: 'GET', headers: req.headers }));
+        if (r.ok) {
+          let html = await r.text();
+          html = html.replace('<head>', '<head><meta name="qf-wm" content="' + wmMark(lid) + '">');
+          const h = new Headers(r.headers);
+          h.set('Content-Type', 'text/html; charset=utf-8');
+          h.set('Cache-Control', 'no-store');
+          return new Response(html, { status: 200, headers: h });
+        }
+      }
+    }
+
     /* أي مسار تاني: الصفحة والملفات الثابتة من نفس الخدمة */
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return json({ ok: false, e: 'notfound' }, 404, origin);
@@ -76,10 +148,16 @@ export class QuizRoom {
     this.timer = null;
     this.state.blockConcurrencyWhile(async () => {
       this.room = (await this.state.storage.get('room')) || null;
+      /* البنوك لازم تكون موجودة قبل أي سؤال: قراءة واحدة من المخزن عند فتح الغرفة، مش جوه اللعب */
+      await ensureBanks(this.env);
     });
   }
 
-  async load() { if (!this.room) this.room = (await this.state.storage.get('room')) || null; return this.room; }
+  async load() {
+    if (!this.room) this.room = (await this.state.storage.get('room')) || null;
+    if (this.room) await ensureBanks(this.env);
+    return this.room;
+  }
 
   async save() {
     if (!this.room) return;
@@ -125,6 +203,12 @@ export class QuizRoom {
   async fetch(req) {
     const url = new URL(req.url);
     await this.load();
+
+    if (url.pathname === '/peek') {
+      if (!this.room) return json({ ok: false, e: 'noroom' }, 404);
+      return json({ ok: true, status: this.room.status, cfg: this.room.cfg,
+        players: this.room.seats.map(s => s ? { name: s.name, connected: !!s.connected } : null) });
+    }
 
     if (url.pathname === '/init') {
       let body = {};
