@@ -46,9 +46,14 @@ export class Net {
      ده الطلب الوحيد الزيادة في الفتحة: مفيش أي حاجة بتتبعت جوه اللعب. */
   async check(code) {
     const c = String(code || '').toUpperCase();
-    const r = await fetch(this.base + '/q/room?code=' + encodeURIComponent(c), { cache: 'no-store' });
-    const j = await r.json().catch(() => ({}));
-    return !!(j && j.ok);
+    /* سقف للانتظار: شبكة بطيئة أو الخدمة واقعة ما تعلّقش الشاشة على "بنتأكد من الكود" */
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const r = await fetch(this.base + '/q/room?code=' + encodeURIComponent(c), { cache: 'no-store', signal: ctl.signal });
+      const j = await r.json().catch(() => ({}));
+      return !!(j && j.ok);
+    } finally { clearTimeout(tm) }
   }
 
   open(code, name) {
