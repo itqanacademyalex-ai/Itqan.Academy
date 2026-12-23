@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.10-fx';
+const VER='2027.01.12-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3842,7 +3842,10 @@ function recUp(meta,onSt){
   /* 🎙 الحصة شغالة والمعلم معاه طلاب: رفع التسجيل بيستنى لحد ما الحصة تخلص.
      كان بيرفع أجزاء كبيرة وسط الحصة، والجزء الواحد بياخد نت المعلم كله لثواني ← الصوت بيتقطع عند الكل.
      الأجزاء محفوظة على الجهاز، وبتترفع لوحدها بعد «إنهاء الحصة» (أو لو المعلم فتح الموقع تاني) */
-  if(recHold()){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);if(!U.held){U.held=1;try{hEv('🎙 رفع التسجيل هيبدأ بعد الحصة — عشان مايتقلش على صوت الحصة')}catch(e){}}return}
+  /* السبورة/الواجب (PDF وصور) صغيرة ومهمة: بترفع أثناء الحصة زي ما هي. الفيديو بس هو اللي بيستنى نهاية الحصة. */
+  const _isVid=/^video\//i.test(String(meta.mime||''))||/\.webm$/i.test(String(meta.name||''));
+  if(recHold()&&_isVid){clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);if(!U.held){U.held=1;try{hEv('🎙 رفع الفيديو هيبدأ بعد الحصة — عشان مايتقلش على صوت الحصة')}catch(e){}}return}
+  if(U.held&&!_isVid){U.held=0}
   if(U.held){U.held=0;try{hEv('🎙 رفع التسجيل كمّل')}catch(e){}}
   /* الأجزاء اللي اتحفظت على الجهاز أثناء الحصة بتتجاب من الجهاز جزء ورا جزء (مش كلها في الذاكرة مرة واحدة) */
   const recNext=async()=>{const _a=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
@@ -3913,7 +3916,7 @@ function recUp(meta,onSt){
      meta.fid=j.id||'';U.fin=1;break}
     if(!c.part){meta.n=c.idx+1;await sv()}onSt&&onSt();
     if(live){const w=sz/(window.RCAPV||RCAP)*1000-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}}
-   if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid});RDONE.length=Math.min(RDONE.length,3);recDrop(meta.id);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
+   if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid,sz:(meta.sz||0)});RDONE.length=Math.min(RDONE.length,30);recDrop(meta.id);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
   }catch(e){U.err=String(e.message||e).slice(0,100);U.fails++;
    /* 🔴 جلسة الرفع ماتت (Drive بيرجّع 404/410 بعد ساعات، أو السكربت فقد الجلسة): زمان كان التسجيل بيتلغي ويتضيع نهائيًا.
       دلوقتي بنفتح جلسة جديدة ونرفع تاني من أول الملف — الأجزاء كلها محفوظة على الجهاز، فالتسجيل مايتضيعش */
@@ -4313,7 +4316,9 @@ function hwSolve(c,d,hw){const EN=hwEn(hw),L=(a,e)=>EN?e:a;const B=hwModal('hws'
  go.classList.add('hgo');go.style.width='100%';
  B.append(go)}
 function driveUp(blob,name,mime){if(!RC||!blob||!blob.size)return false;recBase();const meta={id:'f'+Date.now()+Math.random().toString(36).slice(2,6),u:RC.u,k:RC.k,name,mime,sid:'',off:0,n:0,f:window.RF||'',c:room};
- const U=recUp(meta,()=>{try{recRefresh()}catch(e){}});RUPS.push(U);/* board/file uploads are persisted before sending, so a closed tab or a dropped connection resumes instead of losing the file */try{U.save()}catch(e){}let i=0;const CH=REC_CH*3;/* الملفات: أجزاء أكبر (4.5 ميجا) = طلبات أقل للسكربت = رفع أسرع */for(let o=0;o<blob.size;o+=CH){const end=Math.min(blob.size,o+CH);U.add({idx:i++,blob:blob.slice(o,end,mime),last:end>=blob.size?1:0})}
+ const U=recUp(meta,()=>{try{recRefresh()}catch(e){}});
+ /* أولوية: السبورة/الواجب قبل الفيديو في الطابور */
+ if(/^video\//i.test(String(mime||''))||/\.webm$/i.test(String(name||'')))RUPS.push(U);else RUPS.unshift(U);/* board/file uploads are persisted before sending, so a closed tab or a dropped connection resumes instead of losing the file */try{U.save()}catch(e){}let i=0;const CH=REC_CH*3;/* الملفات: أجزاء أكبر (4.5 ميجا) = طلبات أقل للسكربت = رفع أسرع */for(let o=0;o<blob.size;o+=CH){const end=Math.min(blob.size,o+CH);U.add({idx:i++,blob:blob.slice(o,end,mime),last:end>=blob.size?1:0})}
  try{hEv('📄 بيترفع على Drive: '+name)}catch(e){}return true}
 /* آخر الحصة: السبورة كلها PDF + الملفات اللي اتشاركت */
 async function boardToDrive(sum){if(role!='t'||!RC)return;const base=recBase();
@@ -5331,7 +5336,7 @@ function repJson(why){
  const cf=H.t.cf||{};
  const ups=[];
  try{(RUPS||[]).forEach(u=>ups.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}
- try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:0,sent:0,done:1,err:''}))}catch(e){}
+ try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}
  return {
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
   minutes:Math.round((now-start)/60000), closedBy:why||'end',
@@ -5405,7 +5410,7 @@ if(window.FX){
  /* ===== ٣) نبض حي: كل ٤٥ ثانية لقطة صغيرة (مين في الغرفة، أرقام الصوت، حالة الرفع) على /rep/live.
     بعد الإغلاق بيفضل يبعت لحد ما الرفع يخلص، وبعدها بيبعت أرقام الرفع النهائية على /rep/upd. ===== */
  if(REP_URL){
-  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:0,sent:0,done:1,err:''}))}catch(e){}return a};
+  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}return a};
   const livePost=async(path,body)=>{try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);const r=await fetch(REP_URL+path,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({}));clearTimeout(t);return j}catch(e){return null}};
   const beat=async()=>{try{
     if(typeof role==='undefined'||role!='t'||typeof room==='undefined'||!room)return;
@@ -5425,7 +5430,26 @@ if(window.FX){
       if(allDone||Date.now()-(window.__closedAt||Date.now())>1200000){window.__updSent=1;if(window.__repId)await livePost('/upd',{id:window.__repId,uploads:ups});}
     }
   }catch(e){}};
-  if(!window.__beatT)window.__beatT=setInterval(beat,45000);
+  /* 📄 السبورة بترفع أثناء الحصة (أول مرة بعد ٥ دقايق، وبعدها كل ١٥ دقيقة لو اتغيّرت) —
+    PDF خفيف بيتحفظ على Drive قبل ما الحصة تخلص، والفيديو بيفضل يستنى النهاية. */
+ let __bdT=0,__bdSig='',__bdBusy=0;
+ setInterval(async()=>{try{
+   if(__bdBusy)return;
+   if(typeof role==='undefined'||role!='t'||typeof LOG==='undefined'||!LOG.start)return;
+   if(typeof endDone!=='undefined'&&endDone)return;
+   if(typeof RC==='undefined'||!RC)return;
+   if(typeof pgPdf!=='function'||typeof driveUp!=='function')return;
+   const t0=window.__lsAt||LOG.start||0; if(!t0)return;
+   if(Date.now()-t0<300000)return;
+   if(Date.now()-(__bdT||0)<900000)return;
+   let sig=''; try{sig=JSON.stringify(((typeof WPG!=='undefined'&&WPG)||[]).map(p=>[(p.s||[]).length,(p.n||[]).length,p.bg?1:0]))+':'+(typeof SHOTS!=='undefined'?SHOTS.length:0)}catch(e){}
+   if(!sig||sig===__bdSig)return;
+   __bdBusy=1;__bdSig=sig;__bdT=Date.now();
+   try{if(typeof pgSave==='function')pgSave()}catch(e){}
+   const b=await pgPdf(1);
+   if(b){const base=(typeof recBase==='function'?recBase():('حصة_'+String(room||'')));driveUp(b,base+'_السبورة-أثناء-الحصة.pdf','application/pdf');try{hEv('📄 السبورة اترفعت على Drive أثناء الحصة')}catch(e){}}
+ }catch(e){}finally{__bdBusy=0}},60000);
+ if(!window.__beatT)window.__beatT=setInterval(beat,45000);
   setTimeout(beat,4000);
  }
 }
