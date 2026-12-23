@@ -34,7 +34,7 @@ const CAP_GB = 850;
 const month = () => new Date().toISOString().slice(0, 7); /* مهلة السماح لجهاز فصل لحظة */
 
 function cors(origin) {
-  const h = { 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,x-rep-key', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  const h = { 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,x-rep-key,x-ai-key', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   if (ORIGINS.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
   return h;
 }
