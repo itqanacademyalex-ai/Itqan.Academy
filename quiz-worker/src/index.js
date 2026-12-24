@@ -3,7 +3,7 @@
    مفيش أي وصول للسبورة أو الصوت أو التسجيلات أو سجل الحصص أو الواجبات. */
 
 import {
-  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused, saveAnswer,
+  newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused, saveAnswer, saveAck,
   snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
 import { ensureBanks, BANKS, banksVersion } from './quiz-data.js';
@@ -319,6 +319,9 @@ export class QuizRoom {
       else err = launchShot(this.room, m.tx, m.ty, m.dur, m.pw, now, ev, m.cb);
     } else if (m.t === 'save') {
       err = saveAnswer(this.room, me, m.i, now, ev, m.n);
+    } else if (m.t === 'saveack') {
+      /* الحارس بيقول إن سؤال الصد ظهر على شاشته: من هنا بتبدأ الخمس ثواني */
+      err = saveAck(this.room, me, m.n, now);
     } else if (m.t === 'pause') {
       err = setPaused(this.room, me, !!m.on, now, ev);
     } else if (m.t === 'keeper') {
@@ -327,7 +330,7 @@ export class QuizRoom {
       leave(this.room, me, now); ev.push({ e: 'presence', seat: me, connected: false });
     } else err = 'unknown';
 
-    if (err && !['closed', 'late', 'once', 'locked', 'no', 'stale', 'noplay'].includes(err)) this.send(sock.ws, { t: 'err', e: err });
+    if (err && !['closed', 'late', 'once', 'locked', 'no', 'stale', 'noplay', 'notkeeper'].includes(err)) this.send(sock.ws, { t: 'err', e: err });
     tick(this.room, now, ev);
     this.broadcast(ev);
     await this.save(); this.schedule();
