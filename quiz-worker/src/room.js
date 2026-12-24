@@ -11,6 +11,7 @@ export const NEXT_ROUND_MS = 1100;    /* بين السؤال واللي بعده
 export const REVEAL_MS = 1700;        /* الإجابة بتظهر قد إيه قبل السؤال اللي بعده */
 export const SHOT_WAIT_MS = 9000;     /* لو المهاجم ماسحّبش التسديدة */
 export const SAVE_MS = 5000;          /* سؤال الحارس: ٥ ثواني عشان ينقذ التسديدة */
+export const SAVE_GRACE_MS = 900;     /* سماحية للشبكة: إجابة اتلمست في الوقت ومحتاجة جزء من الثانية توصل */
 export const SHOT_HOLD_MS = 2700;     /* عرض نتيجة التسديدة */
 export const HALF_BREAK_MS = 3400;    /* راحة بين الشوطين */
 export const ABANDON_MS = 90000;      /* لو الخصم مارجعش */
@@ -247,7 +248,8 @@ const ready = (room, w) => w === 0 ? room.bx >= .88 : room.bx <= .12;
 function applyWin(room, w, now, ev) {
   /* الصاروخ: الكورة بتتشاط فورًا على المرمى، والخصم بيدافع بسؤال في ٥ ثواني */
   if (room.rocket === w) {
-    room.bx = w ? .88 : .12;
+    /* الكورة عند مرمى الخصم: المقعد ٠ بيهاجم ناحية ‎.88 والمقعد ١ ناحية ‎.12 */
+    room.bx = w ? .12 : .88;
     startShot(room, w, now, ev);
     const side = Math.random() < .5 ? -1 : 1;
     launchShot(room, Math.round(side * (.34 + Math.random() * .10) * 100) / 100, .93, 1, 1, now, ev);
@@ -305,6 +307,7 @@ function openSave(room, now, ev) {
     correctIdx: Math.max(0, item.o.indexOf(String(item.ans))),
     order: shuffle([0, 1, 2, 3]),
     deadline: now + SAVE_MS,
+    ackAt: 0,          /* وقت ما السؤال ظهر على جهاز الحارس: منه بتبدأ الخمس ثواني */
     res: null
   };
   ev.push({ e: 'save', seat: room.save.seat });
@@ -318,12 +321,26 @@ function finishSave(room, res, now, ev) {
   if (room.shot) resolveShot(room, res, now, ev);
 }
 
+/* الخمس ثواني بتبدأ من لحظة ظهور السؤال على جهاز الحارس، مش من لحظة الخادم:
+   كده العدّاد اللي الطالب شايفه هو نفسه اللي الخادم بيحكم بيه. بتتنادى مرة واحدة لكل تسديدة. */
+export function saveAck(room, seat, n, now) {
+  const s = room.save;
+  if (!s || s.res) return 'closed';
+  if (seat !== s.seat) return 'notkeeper';
+  if (n != null && +n !== s.n) return 'stale';
+  if (s.ackAt) return null;          /* أول تأكيد بس هو اللي بيحرّك الميعاد */
+  s.ackAt = now;
+  s.deadline = now + SAVE_MS;
+  return null;
+}
+
 export function saveAnswer(room, seat, idx, now, ev, n) {
   const s = room.save;
   if (!s || s.res) return 'closed';
   if (seat !== s.seat) return 'notkeeper';
   if (n != null && +n !== s.n) return 'stale';
-  if (now >= s.deadline) { finishSave(room, 'goal', now, ev); return 'late'; }
+  /* إجابة اتلمست قبل آخر الخمس ثواني ووصلت متأخرة بمقدار الشبكة بتتحسب في وقتها */
+  if (now >= s.deadline + SAVE_GRACE_MS) { finishSave(room, 'goal', now, ev); return 'late'; }
   idx = Math.floor(+idx);
   if (!(idx >= 0 && idx <= 3)) return 'bad';
   finishSave(room, idx === s.correctIdx ? 'save' : 'goal', now, ev);
@@ -430,7 +447,7 @@ export function tick(room, now, ev) {
       }
       else if (!sh.res) {
         /* الكورة في الهوا أو واقفة على خط المرمى لحد ما الحارس يجاوب أو الخمس ثواني تخلص */
-        if (room.save && !room.save.res && now >= room.save.deadline) { finishSave(room, 'goal', now, ev); acted = true; }
+        if (room.save && !room.save.res && now >= room.save.deadline + SAVE_GRACE_MS) { finishSave(room, 'goal', now, ev); acted = true; }
       } else if (now >= room.nextAt) { afterShot(room, now, ev); acted = true; }
     } else if (room.round) {
       const r = room.round;
@@ -558,7 +575,7 @@ export function snapshot(room, seat, now) {
       locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
       correct: r.reveal ? r.correctIdx : null
     } : null,
-    save: room.save ? { n: room.save.n, seat: room.save.seat, q: room.save.q, o: room.save.order.map(i => room.save.o[i]), order: room.save.order.slice(), left: Math.max(0, Math.round((room.save.deadline - now) / 100) / 10), done: !!room.save.res, correct: room.save.res ? room.save.correctIdx : null } : null,
+    save: room.save ? { n: room.save.n, seat: room.save.seat, q: room.save.q, o: room.save.order.map(i => room.save.o[i]), order: room.save.order.slice(), left: Math.max(0, Math.round((room.save.deadline - now) / 100) / 10), acked: !!room.save.ackAt, done: !!room.save.res, correct: room.save.res ? room.save.correctIdx : null } : null,
     shot: sh ? { att: sh.att, rocket: !!sh.rocket, launched: !!sh.launched, tx: sh.tx, ty: sh.ty, dur: sh.dur, pw: sh.pw || 0, cb: sh.cb == null ? null : sh.cb, free: !!sh.free, wallX: sh.wallX || 0, res: sh.res, kx: sh.kx, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null
   };
   return view;
@@ -567,7 +584,7 @@ export function snapshot(room, seat, now) {
 export function dueAt(room) {
   if (room.status !== 'playing') return room.status === 'ended' ? 0 : (room.updated + IDLE_MS);
   if (room.pausedAt) return 0;
-  if (room.save && !room.save.res) return room.save.deadline;
+  if (room.save && !room.save.res) return room.save.deadline + SAVE_GRACE_MS;
   if (room.shot) {
     const sh = room.shot;
     if (!sh.launched) return sh.at + SHOT_WAIT_MS;   /* مؤقت الانتظار: بعده الكورة بتتشال */
