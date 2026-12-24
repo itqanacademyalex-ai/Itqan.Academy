@@ -206,7 +206,7 @@ body[data-role=s].sw #wb{pointer-events:auto}
 .sxpin{font-size:26px;letter-spacing:6px;direction:ltr;text-align:center;background:#2b3846;border-radius:10px;padding:6px}
 #recb{position:fixed;top:8px;inset-inline-start:8px;z-index:60;background:#c0605a;color:#fff;border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700;animation:rcp 1.6s infinite}
 @keyframes rcp{50%{opacity:.55}}
-#recs{position:fixed;bottom:8px;inset-inline-start:8px;z-index:60;background:#2b3846;color:#d8bf96;border-radius:12px;padding:5px 10px;font-size:12px}
+#recs{position:fixed;bottom:8px;inset-inline-start:8px;z-index:60;background:#2b3846;color:#d8bf96;border-radius:12px;padding:5px 10px;font-size:12px;max-width:40vw;pointer-events:none;box-shadow:0 2px 8px #0004}
 #recb[hidden],#recs[hidden]{display:none}
 .sxw{background:#2b2619;color:#d8bf96;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.7}
 
@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.18-fx';
+const VER='2027.01.19-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4454,8 +4454,20 @@ if(window.FX){
  }catch(e){}},60000);
 }
 
-function recUi(){const el=$('#recs');if(!el)return;if(role=='c'||!RUPS.length){el.hidden=true;return}
- const u=RUPS[0];el.hidden=false;el.textContent=u.err?'⚠️ تعذر رفع التسجيل — ستتم إعادة المحاولة':'☁️ جارٍ رفع التسجيل… '+recMB(u.meta.off)+' ميجا'+(recSelfEng?'':' (لا تغلق الصفحة)')}
+function recUi(){
+ /* مفيش شريط عائم بيغطي السبورة: تقدم الرفع بيتكتب في سجل الحصة وفي قائمة الرفع بس.
+    اللي بيظهر على الشاشة تنبيه صغير في الركن لمدة ٨ ثواني، وبس لو الرفع اترفض فعلًا (كود الغرفة أو المساحة). */
+ const el=$('#recs');if(!el)return;
+ if(role=='c'){el.hidden=true;return}
+ const bad=RUPS.find(u=>u.err&&/auth|full|مرفوض|مساحة|رفض/i.test(String(u.err)));
+ if(!bad){el.hidden=true;el.dataset.sig='';return}
+ const sig=String(bad.err);
+ if(el.dataset.sig===sig)return;
+ el.dataset.sig=sig;
+ el.textContent=(/auth/i.test(sig)?'⚠️ الرفع محتاج كود الغرفة الصحيح — التفاصيل في سجل الحصة':'⚠️ '+(bad.err||'تعذر رفع الملف')+' — التفاصيل في سجل الحصة');
+ el.hidden=false;
+ clearTimeout(recUi._t);recUi._t=setTimeout(()=>{el.hidden=true;el.dataset.sig=''},8000);
+}
 function recRefresh(){recUi();rcStatus();try{upChip()}catch(e){}}
 setInterval(()=>{if(typeof SXS!=='undefined'&&sxAll().some(X=>X.rec))rcStatus()},1000);
 addEventListener('beforeunload',e=>{if(recBusy()&&!window.NOWARN){e.preventDefault();e.returnValue=''}});
