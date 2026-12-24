@@ -1352,6 +1352,9 @@ function handleEv(e){
   }
   else if(e.e==='miss'){if(e.res==='save')statsSave(e.keeper);
     msg=e.res==='save'?L('SAVED!','تصدي!'):e.res==='post'?L('OFF THE POST!','في القائم!'):e.res==='wide'?L('WIDE!','برّه!'):L('OVER THE BAR!','فوق العارضة!');msgT=2;
+    /* التسديدة برّه أو في القائم: مفيش سؤال للحارس خالص،
+       فالبانل بتاعه مايفضلش واقف على وعد بسؤال مش جاي */
+    if(e.res!=='save'&&S&&me!==S.att){try{hideSaveBar();$('q'+me).textContent=msg}catch(err){}}
     speak(e.res==='save'?(e.keeper===me?L('What a save!','تصدي جامد!'):L('What a save by '+nm[e.keeper]+'!','تصدي جامد من '+nm[e.keeper]+'!')):e.res==='post'?L('It hits the post!','خبطت في القائم!'):e.res==='wide'?L('Oh, just wide!','برّه بشويش!'):L('Over the bar!','فوق العارضة!'));
     bp(220,.3);swell(.28,1.4);
   }
@@ -1434,30 +1437,62 @@ function swipeOnline(p,nx,ny,sp,pwFixed,cb){
   net.send({t:'shot',tx:cl(nx*2.2,-1,1),ty:cl(ny*1.4,.06,1.15),dur:cl(1.25-sp*.5,.55,1.25),pw:S.pw,cb:cb==null?null:cl(cb,-1,1)});
 }
 
-/* سؤال الحارس: الحارس بيشوف سؤاله هو، وصاحب التسديدة بيستنى */
+/* سؤال الحارس: الحارس بيشوف سؤاله هو، وصاحب التسديدة بيستنى.
+   السؤال بيتكتب مرة واحدة لكل تسديدة، وبعد كده التحديثات بتظبط العدّاد بس —
+   عشان رسالة حالة جديدة ما تمسحش السؤال من قدام الطالب ولا تفتح له إجابة تانية. */
 function renderSave(sv){
-  curSave={n:sv.n,order:sv.order.slice(),left:sv.left,done:!!sv.done,correct:sv.correct};
   const k=1-S.att;
+  const same=!!(curSave&&curSave.n===sv.n);
+  const now=performance.now();
+  const srvLeft=cl(+sv.left||0,0,9);
+  if(!same){
+    curSave={n:sv.n,order:sv.order.slice(),left:srvLeft,done:!!sv.done,sent:false,correct:sv.correct,until:now+srvLeft*1000,sec:-1};
+  }else{
+    curSave.done=curSave.done||!!sv.done;
+    curSave.correct=sv.correct;
+    /* الخادم بس هو اللي بيقدر يمدّد الوقت (لما السؤال يظهر على الشاشة) —
+       التحديثات العادية ما بترجّعش العدّاد لورا */
+    const loc=Math.max(0,(curSave.until-now)/1000);
+    if(srvLeft-loc>0.6)curSave.until=now+srvLeft*1000;
+  }
   if(k!==me)return;
-  opts[me]=sv.o.slice();
-  $('q'+me).innerHTML=fmt(sv.q);
-  for(let i=0;i<4;i++){const b=$('b'+me+i),v=opts[me][i];
-    b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';
-    b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
-  if(sv.done&&sv.correct!=null){for(let i=0;i<4;i++)if(opts[me][i]===sv.o[sv.correct])$('b'+me+i).classList.add('ok')}
-  $('ob'+me).style.display='grid';$('kb'+me).style.display='none';$('sw'+me).style.display='none';
-  if(!sv.done)saveBar(me,cl((sv.left||0)/5,0,1));else hideSaveBar();
+  if(!same){
+    opts[me]=sv.o.slice();
+    $('q'+me).innerHTML=fmt(sv.q);
+    for(let i=0;i<4;i++){const b=$('b'+me+i),v=opts[me][i];
+      b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';
+      b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
+    $('ob'+me).style.display='grid';$('kb'+me).style.display='none';$('sw'+me).style.display='none';
+    /* الخمس ثواني بتبدأ من هنا: من لحظة ما السؤال بان على شاشة الحارس */
+    if(!sv.done&&net)net.send({t:'saveack',n:sv.n});
+  }
+  if(curSave.done&&sv.correct!=null){
+    const di=sv.order.indexOf(sv.correct);
+    if(di>=0&&di<4)$('b'+me+di).classList.add('ok');
+  }
+  if(!saveTick())hideSaveBar();
+}
+/* عدّاد الخمس ثواني بيتحرك محليًا كل فريم: الشريط والرقم اللي الطالب شايفهما
+   هما نفس اللي الخادم بيحكم بيه، مش صورة قديمة مستنية رسالة حالة */
+function saveTick(){
+  if(!curSave||curSave.done||!S)return false;
+  const left=Math.max(0,(curSave.until-performance.now())/1000);
+  curSave.left=left;
+  saveBar(me,cl(left/5,0,1));
+  const sec=Math.ceil(left);
+  if(sec!==curSave.sec){curSave.sec=sec;try{updStatusOnline()}catch(e){}}
+  return true;
 }
 function answerSave(p,i){
-  if(p!==me||!curSave||curSave.done||st!=='shoot')return;
+  if(p!==me||!curSave||curSave.done||curSave.sent||st!=='shoot')return;
   const canon=curSave.order[i];if(canon===undefined)return;
-  curSave.done=true;lastPick=i;
+  curSave.done=true;curSave.sent=true;lastPick=i;
   net.send({t:'save',i:canon,n:curSave.n});
   $('st'+me).textContent='…';
 }
 function startShootOnline(att,free,wallX,rocket){statsShot(att);
   if(st==='shoot')return;
-  st='shoot';msg='';msgT=0;
+  st='shoot';msg='';msgT=0;curSave=null;
   if(rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}   /* البانر بيظهر عند الاتنين */
   S={att,tx:0,ty:0,fly:false,u:0,dur:1,kx:0,res:null,rt:0,wait:9,sx:0,botK:false,kdir:0,kre:0,ktx:0,sent:false,free:!!free,wallX:wallX||0,rocket:!!rocket};
   hold=[0,0];
@@ -1466,7 +1501,7 @@ function startShootOnline(att,free,wallX,rocket){statsShot(att);
     $('ob'+p).style.display='none';
     $('sw'+p).style.display=(mine&&att===me)?'flex':'none';
     $('kb'+p).style.display='none';   /* مفيش أسهم للحارس: بيجاوب سؤاله */
-    $('q'+p).textContent=mine?(att===me?L('Scoring chance!','فرصة تسجيل!'):L('Save it — answer your question!','امنعها — جاوب سؤالك!')):'';
+    $('q'+p).textContent=mine?(att===me?L('Scoring chance!','فرصة تسجيل!'):L('Get ready to save!','استعد للصد!')):'';
     unlock(p);
   }
   updStatusOnline();
@@ -1502,7 +1537,7 @@ function updateOnline(dt){
  /* عدّاد التسديدة: صاحب الكورة بيشوف فاضل كام ثانية قبل ما الكورة تتشال */
  if(!S.fly&&S.att===me){S.wait=Math.max(0,(S.wait==null?9:S.wait)-dt);const left=Math.ceil(S.wait);
   if(left!==S.swLeft){S.swLeft=left;const el=$('sw'+me);if(el)el.innerHTML=L('Drag the ball to aim!','اسحب الكورة عشان تصوّب!')+'<b style="display:block;margin-top:8px;font-size:1.6em">'+left+'s</b>'}}
-  if(curSave&&!curSave.done)saveBar(me,cl((curSave.left||0)/5,0,1));else hideSaveBar();
+  if(curSave&&!curSave.done)saveTick();else hideSaveBar();
   if(!S.fly){
     if(me!==S.att){
       const nx=cl(S.kx+hold[me]*dt*KEEP_SPEED,-.42,.42);
