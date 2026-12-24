@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.21-fx';
+const VER='2027.01.22-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1460,7 +1460,7 @@ async function tReq(pin){
  /* لما المعلم يرجع للصفحة (بعد ما كان في تطبيق أو تبويب تاني) نعيد المحاولة فوراً */
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!got){if(c&&!c.open)c=null;later(300)}});
 }
-function tStart(){$('#gate').hidden=true;LOG.start=Date.now();if((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1))&&!sessionStorage.getItem('itqan_ios_tip')){try{sessionStorage.setItem('itqan_ios_tip','1')}catch(e){}setTimeout(()=>sys('📱 نصيحة: الآيفون/الآيباد بيوقف المايك وساعات بيقفل الصفحة لو خرجت منها أو جالك إشعار أو مكالمة. فعّل «عدم الإزعاج» (Do Not Disturb)، ماتخرجش من الصفحة طول الحصة، وخلّي الشاحن متوصل — والأفضل تشرح من كمبيوتر.'),1500)}try{liveOn()}catch(e){}try{wbResume();clearInterval(window.SST);window.SST=setInterval(()=>{ssTouch();wbPut();try{tSave()}catch(e){}},20000)}catch(e){}try{tabAnn()}catch(e){}{const back=tRestore();/* إيميل «المعلم فتح الحصة» بيتبعت دايماً أول ما المعلم يفتح (حتى لو الإيميلات الفورية مقفولة) */if(back){if(MAILLIVE)mailSend('↩️ عاد المعلم للغرفة '+fmtCode(roomName),'عاد المعلم ('+name+') إلى الغرفة: '+fmtCode(roomName)+' بعد إعادة تحميل الصفحة.\nالوقت: '+mailNow())}else mailTeacherIn()}sys(window._selfOpen?'✓ فتحت الحصة بكودك — أنت الآن مسؤول عن الحصة، والطلاب هيستنوا في غرفة الانتظار لحد ما تدخّلهم':'✓ اعتمدت السكرتارية دخولك — أنت الآن مسؤول عن الحصة');hubT0=Date.now();setTimeout(recPlan,12000);setTimeout(()=>{try{trBoot()||srBegin(0)}catch(e){}},2500);initT()}
+function tStart(){$('#gate').hidden=true;LOG.start=Date.now();try{lsSet(1)}catch(e){}if((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1))&&!sessionStorage.getItem('itqan_ios_tip')){try{sessionStorage.setItem('itqan_ios_tip','1')}catch(e){}setTimeout(()=>sys('📱 نصيحة: الآيفون/الآيباد بيوقف المايك وساعات بيقفل الصفحة لو خرجت منها أو جالك إشعار أو مكالمة. فعّل «عدم الإزعاج» (Do Not Disturb)، ماتخرجش من الصفحة طول الحصة، وخلّي الشاحن متوصل — والأفضل تشرح من كمبيوتر.'),1500)}try{liveOn()}catch(e){}try{wbResume();clearInterval(window.SST);window.SST=setInterval(()=>{ssTouch();wbPut();try{tSave()}catch(e){}},20000)}catch(e){}try{tabAnn()}catch(e){}{const back=tRestore();/* إيميل «المعلم فتح الحصة» بيتبعت دايماً أول ما المعلم يفتح (حتى لو الإيميلات الفورية مقفولة) */if(back){if(MAILLIVE)mailSend('↩️ عاد المعلم للغرفة '+fmtCode(roomName),'عاد المعلم ('+name+') إلى الغرفة: '+fmtCode(roomName)+' بعد إعادة تحميل الصفحة.\nالوقت: '+mailNow())}else mailTeacherIn()}sys(window._selfOpen?'✓ فتحت الحصة بكودك — أنت الآن مسؤول عن الحصة، والطلاب هيستنوا في غرفة الانتظار لحد ما تدخّلهم':'✓ اعتمدت السكرتارية دخولك — أنت الآن مسؤول عن الحصة');hubT0=Date.now();setTimeout(recPlan,12000);setTimeout(()=>{try{trBoot()||srBegin(0)}catch(e){}},2500);initT()}
 /* ---------- إثبات الهوية + المشرف المساعد (السكرتارية) ---------- */
 async function tProof(c,d){if(!TC||!TK||typeof d.n!=='string'||d.n.length>64)return;try{c.send({t:'proof',c:TC.c,s:TC.s,g:await sgn(TK.priv,'T|'+room+'|'+d.n)})}catch(e){}}
 const cohosts={};let coTm=0,coLast='';
@@ -3792,12 +3792,22 @@ async function rtx(st,mode,fn){const d=await rdb();return new Promise((res,rej)=
 const UPNET=e=>/^(timeout|net|http 5|http 429|Failed to fetch|Load failed|NetworkError)/i.test(String(e&&e.message||e));
 /* الرفع شغال مع الحصة في نفس الوقت (المعلم بيرفع نسخة واحدة بس لـ Cloudflare فالنت بيكفي).
    بيقف مؤقتًا بس لو نت المعلم اتخنق فعلًا (البرنامج نزّل الجودة) أو الحصة على الطريقة القديمة — ويكمّل لوحده لما النت يرتاح */
+/* 🔒 علامة «الحصة شغالة» محفوظة على الجهاز — الـreload كان بيمسح LOG.start لحظة، فالجزء اللي اتقفل
+   بسبب الـreload كان بيترفع وسط الحصة ويزاحم الصوت. العلامة بتفضل شغالة بعد الـreload وبتتقفل مع نهاية الحصة */
+const LSLIVE='itqan_lslive';
+function lsSet(v){try{if(v)localStorage.setItem(LSLIVE,JSON.stringify({at:Date.now(),r:roomName||''}));else localStorage.removeItem(LSLIVE)}catch(e){}}
+function lsGet(){try{const o=JSON.parse(localStorage.getItem(LSLIVE)||'null');if(!o||!o.at)return 0;
+ if(Date.now()-o.at>900000)return 0;if(o.r&&roomName&&o.r!==roomName)return 0;return o.at}catch(e){return 0}}
+/* حصة شغالة = المعلم لسه في حصة (LOG.start) أو العلامة المحفوظة لسه طرية (بعد reload مثلًا) */
+function lessonOn(){try{return role=='t'&&(!!(typeof LOG!=='undefined'&&LOG.start)||!!lsGet())}catch(e){try{return role=='t'&&!!lsGet()}catch(x){return false}}}
+/* 🚫 أثناء الحصة: مفيش أي واجهة رفع تترسم خالص (لا مودال ولا شريط ولا تنبيه) — الرفع شغال في الخلفية في صمت */
+function lessonUi(){try{return lessonOn()&&!endDone&&!endBusy}catch(e){return lessonOn()}}
 function recLive(){return role=='t'&&!!LOG.start&&!endBusy&&!endDone&&Object.values(conns).some(o=>o.adm&&!o.dir)}
 function recHold(){try{
  /* 🎙 الرفع بيبدأ بعد ما الحصة تخلص بس. أثناء الحصة رفع التسجيل بياكل نت المعلم — ونفس النت هو اللي شايل
     الصوت والصورة للطلاب، فالصوت بيتقطع والتأخير بيزيد. التسجيل بيتسجل على الجهاز زي ما هو،
     وبيترفع لوحده بعد «إنهاء الحصة» (أو أول ما الموقع يتفتح تاني لو المعلم قفل الصفحة) */
- return role=='t'&&!!LOG.start&&!endBusy&&!endDone}catch(e){return false}}
+ return lessonOn()&&!endBusy&&!endDone}catch(e){try{return role=='t'&&!!lsGet()}catch(x){return false}}}
 /* أثناء الحصة: الرفع بأجزاء 512 كيلو وبحد أقصى ~1.2 ميجابت/ثانية في الأول (وبيقل لوحده لو النت اتخنق) عشان مايزاحمش الصوت */
 const RPIECE=524288,RCAP=150000;
 /* ---- 🗄 المساحة والتنقّل بين حسابات Drive (قبل أي رفع) ---- */
@@ -4414,14 +4424,16 @@ async function rcTest(){rcMsg='⏳ جارٍ الاختبار...';rcStatus();
 function rcStatus(){const e=$('#rcst');if(!e)return;let h='';
  if(rcMsg)h+='<div>'+esc(rcMsg)+'</div>';
  if(typeof SXS!=='undefined')sxAll().filter(X=>X.rec).forEach(X=>{const s=Math.floor((Date.now()-X.rec.t0)/1000),p=n=>String(n).padStart(2,'0');h+='<div class="sxr"><span style="color:#e8a3a3">🔴 '+U(X.title||X.room)+' — '+p(Math.floor(s/60))+':'+p(s%60)+'</span><button class="sxb r" data-r="'+esc(X.room)+'" onclick="sxRecStop(this.dataset.r)">⏹ إيقاف</button></div>'});
- RUPS.forEach(u=>{const pend=u.q.reduce((a,c)=>a+c.blob.size,0);h+='<div class="sxr"><span>'+(u.err?'⚠️ تعذر الرفع ('+esc(u.err)+') — إعادة تلقائية':'☁️ جارٍ رفع '+U(u.meta.name)+' — '+recMB(u.meta.off)+' ميجا')+(pend?' • متبقي '+recMB(pend):'')+'</span></div>'});
- RDONE.forEach(d=>{h+='<div class="sxr"><span>✓ تم الحفظ: '+U(d.n)+'</span>'+(d.id?'<a class="sxb" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/file/d/'+encodeURIComponent(d.id)+'/view">فتح</a>':'')+'</div>'});
- if(RUPS.length)h+='<small style="color:#d8bf96">لا تغلقي هذه الصفحة حتى يظهر «تم الحفظ».</small>';
+ if(!lessonUi())RUPS.forEach(u=>{const pend=u.q.reduce((a,c)=>a+c.blob.size,0);h+='<div class="sxr"><span>'+(u.err?'⚠️ تعذر الرفع ('+esc(u.err)+') — إعادة تلقائية':'☁️ جارٍ رفع '+U(u.meta.name)+' — '+recMB(u.meta.off)+' ميجا')+(pend?' • متبقي '+recMB(pend):'')+'</span></div>'});
+ if(!lessonUi())RDONE.forEach(d=>{h+='<div class="sxr"><span>✓ تم الحفظ: '+U(d.n)+'</span>'+(d.id?'<a class="sxb" style="text-decoration:none" target="_blank" rel="noopener" href="https://drive.google.com/file/d/'+encodeURIComponent(d.id)+'/view">فتح</a>':'')+'</div>'});
+ if(RUPS.length&&!lessonUi())h+='<small style="color:#d8bf96">لا تغلقي هذه الصفحة حتى يظهر «تم الحفظ».</small>';
  e.innerHTML=h}
 /* ===== ⏳ بعد الحصة: شاشة بتورّي رفع التسجيل على Drive بالتقدم، وتأكيد لما يخلص ===== */
 function recBytes(){let sent=0,tot=0;RUPS.forEach(u=>{const off=+((u.meta&&u.meta.off)||0);sent+=off;tot+=Math.max(off,(u.meta&&u.meta.sz)||0)});return{sent:sent,tot:tot}}
 function recSaveUI(){
  if(role!='t')return;
+ /* 🚫 ممنوع مودال الرفع أثناء حصة شغالة */
+ if(lessonUi())return;
  let m=document.getElementById('recsave');
  if(!m){m=document.createElement('div');m.id='recsave';m.setAttribute('dir','rtl');
   m.style.cssText='position:fixed;inset:0;z-index:320;background:rgba(10,18,28,.97);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -4437,6 +4449,7 @@ function recSaveUI(){
   m.querySelector('#rsgo').onclick=()=>{window.NOWARN=1;location.href=location.pathname}}
  const e=()=>document.getElementById('recsave');
  const upd=()=>{const box=e();if(!box)return;
+  if(lessonUi()){try{box.remove()}catch(x){}clearInterval(window.RSS);return}
   const b=recBytes(),done=!RUPS.length,pct=done?100:(b.tot?Math.min(99,Math.round(b.sent/b.tot*100)):0);
   box.querySelector('#rsfill').style.width=pct+'%';
   box.querySelector('#rsnum').textContent=done?'100%':(b.tot?pct+'% — '+recMB(b.sent)+' من '+recMB(b.tot)+' ميجا':'بنجهّز الرفع…');
@@ -4452,6 +4465,7 @@ function recSaveUI(){
  upd();clearInterval(window.RSS);window.RSS=setInterval(()=>{try{upd()}catch(x){}},1000)}
 /* الموقع اتفتح وفي تسجيل لسه بيرفع من حصة فاتت: شريط صغير يقول للمعلم إن الرفع شغال ويسيبه مفتوح */
 function recChip(){try{
+ if(lessonUi()){const _c=document.getElementById('recchip');if(_c)_c.remove();return}
  let c=document.getElementById('recchip');
  if(!RUPS.length||document.getElementById('recsave')){if(c)c.remove();return}
  if(!c){c=document.createElement('div');c.id='recchip';c.setAttribute('dir','rtl');
@@ -4470,7 +4484,7 @@ if(window.FX){
   if(live){window.__lastAct=Date.now();window.__lsAt=Date.now();return}
   const base=Math.max(window.__lastAct||0,window.__lsAt||0,LOG.start||0);
   if(Date.now()-base<600000)return;
-  window.__autoClosed=1;LOG.start=0;
+  window.__autoClosed=1;LOG.start=0;try{lsSet(0)}catch(e){}
   try{setTimeout(()=>{repSend('auto')},1200)}catch(e){}
   try{hEv('⏱ الحصة اتقفلت لوحدها — مفيش طلاب ولا نشاط 10 دقايق، ورفع التسجيل بدأ')}catch(e){}
   try{RUPS.forEach(u=>{u.held=0;u.pump&&u.pump()})}catch(e){}
@@ -4478,11 +4492,15 @@ if(window.FX){
  }catch(e){}},60000);
 }
 
+/* 🔒 بنجدّد علامة «حصة شغالة» كل ٣٠ ثانية: تفضل شغالة بعد أي reload، ولو الصفحة ماتت بتقفل لوحدها بعد ربع ساعة */
+setInterval(()=>{try{if(role=='t'&&typeof LOG!=='undefined'&&LOG.start&&!endDone)lsSet(1)}catch(e){}},30000);
 function recUi(){
  /* مفيش شريط عائم بيغطي السبورة: تقدم الرفع بيتكتب في سجل الحصة وفي قائمة الرفع بس.
     اللي بيظهر على الشاشة تنبيه صغير في الركن لمدة ٨ ثواني، وبس لو الرفع اترفض فعلًا (كود الغرفة أو المساحة). */
  const el=$('#recs');if(!el)return;
  if(role=='c'){el.hidden=true;return}
+ /* 🚫 أثناء الحصة مفيش تنبيه رفع على الشاشة — بيتسجل في سجل الحصة ويتقال بعد الحصة */
+ if(lessonUi()){el.hidden=true;el.dataset.sig='';return}
  const bad=RUPS.find(u=>u.err&&/auth|full|مرفوض|مساحة|رفض/i.test(String(u.err)));
  if(!bad){el.hidden=true;el.dataset.sig='';return}
  const sig=String(bad.err);
@@ -4713,7 +4731,7 @@ async function endFlowT(forced){if(endBusy)return;endBusy=1;lastDel();try{liveOf
  try{const pin=tpGet(room),d=String(window.RF||'').split('/')[1];if(pin&&d&&regUrl()){const h=await hwH(room,pin);fetch(regUrl(),{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'hwgen',c:room,d,h})}).catch(()=>{})}}catch(e){}
  try{stream.getTracks().forEach(t=>t.stop());peer.destroy()}catch(e){}
  /* من غير نافذة الملخص: رسالة قصيرة وبعدين الرئيسية */
- endDone=1;try{recSaveUI()}catch(e){showGate('✅','انتهت الحصة — الفيديو والسبورة بيترفعوا على Drive في الخلفية');setTimeout(()=>{window.NOWARN=1;location.href=location.pathname},1500)}}
+ endDone=1;try{lsSet(0)}catch(e){}try{recSaveUI()}catch(e){showGate('✅','انتهت الحصة — الفيديو والسبورة بيترفعوا على Drive في الخلفية');setTimeout(()=>{window.NOWARN=1;location.href=location.pathname},1500)}}
 function sxDropWatch(X){clearTimeout(X.dropT);if(X.bye||!X.had||!mlOn())return;
  X.dropT=setTimeout(()=>{if(!sxLive(X)||X.hub||X.bye)return;mailSend('⚠️ انقطع اتصال المعلم عن الحصة '+(X.title||X.room),'انقطع اتصال المعلم'+(X.tn?' ('+X.tn+')':'')+' عن الحصة ('+(X.title||X.room)+') منذ حوالي دقيقة ونصف ولم يعد. قد يكون أغلق الصفحة أو انقطع الإنترنت عنده.\nالوقت: '+mailNow())},90000)}
 </script>
