@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.19-fx';
+const VER='2027.01.21-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3773,6 +3773,11 @@ const DEF_REC={u:'https://script.google.com/macros/s/AKfycby6s-kmvk3Kl5mgA0GwFfh
 if(!RCFG||!RCFG.u)RCFG={u:DEF_REC.u,k:'',on:1};
 RC=recCfgOk(DEF_REC);
 const RUPS=[],RDONE=[];
+/* ⛔ قايمة الملفات اللي وقفنا محاولة رفعها (failed) — بتتحفظ على الجهاز وبتظهر في قايمة الرفع كـ failed،
+   والأجزاء نفسها مابتتمسحش: المعلم يقدر يرفعها لو حب. */
+const RFAIL=[];
+try{(JSON.parse(localStorage.getItem('itqan_rfail')||'[]')||[]).slice(0,20).forEach(function(x){if(x&&x.n)RFAIL.push(x)})}catch(e){}
+function rfailAdd(o){try{RFAIL.unshift(o);if(RFAIL.length>20)RFAIL.length=20;localStorage.setItem('itqan_rfail',JSON.stringify(RFAIL))}catch(e){}}
 const recMB=b=>(b/1048576).toFixed(1);
 function recCfgOk(r){return r&&typeof r.u==='string'&&typeof r.k==='string'&&RE_URL.test(r.u)&&r.k.length<200?{u:r.u,k:r.k,n:String(r.n||'حصة').slice(0,60)}:null}
 function recName(t){const d=new Date(),p=n=>String(n).padStart(2,'0');return(t||'حصة')+'_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes())}
@@ -3819,7 +3824,7 @@ function flock_(c,f,fn){
  M[k]=tail;tail.then(()=>{if(M[k]===tail)delete M[k]});
  return p}
 function recUp(meta,onSt){
- const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now()};
+ const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now(),firstAt:Date.now()};
  const sv=()=>rtx('meta','readwrite',s=>s.put(meta)).catch(()=>{});
  /* كل طلب ليه مهلة دقيقتين: لو النت اتغيّر (4G ← Wi-Fi) الطلب بيعلّق للأبد — كده بيتلغى ويتعاد لوحده */
  /* 🔒 بصمة الغرفة (نفس الـ h بتاع باقي أوامر السجل) — من كود المعلم المحفوظ على الجهاز ده. لو الجهاز مامعاهوش الكود بتبعت '' والسجل بيرفض الرفع (fail closed) */
@@ -3846,6 +3851,9 @@ function recUp(meta,onSt){
   if(recHold()){U.needDisk=1;sv();clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);return}
   U.q.push(c);sv();U.pump()};
  U.pump=async()=>{if(U.busy||U.fin)return;
+  /* 🖍 السبورة/الواجب قبل الفيديو: لو فيه ملف مش فيديو لسه مستني، الفيديو بيستنى — عشان تخزينة فيديو متأخرة ماتزاحمش ملف سبورة */
+  const _isVid2=/^video\//i.test(String(meta.mime||''))||/\.webm$/i.test(String(meta.name||''));
+  if(_isVid2){try{const busyBoard=RUPS.some(function(o){return o!==U&&!o.fin&&!/^video\//i.test(String((o.meta&&o.meta.mime)||''))&&!/\.webm$/i.test(String((o.meta&&o.meta.name)||''))});if(busyBoard){clearTimeout(U.ht);U.ht=setTimeout(U.pump,20000);return}}catch(e){}}
   /* 🎙 الحصة شغالة والمعلم معاه طلاب: رفع التسجيل بيستنى لحد ما الحصة تخلص.
      كان بيرفع أجزاء كبيرة وسط الحصة، والجزء الواحد بياخد نت المعلم كله لثواني ← الصوت بيتقطع عند الكل.
      الأجزاء محفوظة على الجهاز، وبتترفع لوحدها بعد «إنهاء الحصة» (أو لو المعلم فتح الموقع تاني) */
@@ -3928,6 +3936,22 @@ function recUp(meta,onSt){
     if(live){const w=sz/(window.RCAPV||RCAP)*1000-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}}
    if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid,sz:(meta.sz||0)});RDONE.length=Math.min(RDONE.length,30);recDrop(meta.id);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
   }catch(e){U.err=String(e.message||e).slice(0,100);U.fails++;
+   /* ⛔ عدد محاولات محدود: بعدها الملف بيتشال من طابور الحصة الحالية وبيتسجل failed — بدل ما يعيد للأبد.
+      مفيش حذف لأي حاجة: الأجزاء لسه على الجهاز، والملف بيتقال للمعلم بالاسم. */
+   if(U.fails>=10||(U.firstAt&&Date.now()-U.firstAt>7*864e5)){
+     U.err='failed';U.busy=0;
+     try{const _i=RUPS.indexOf(U);if(_i>-1)RUPS.splice(_i,1)}catch(x){}
+     try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'gave up after '+U.fails+' tries',at:Date.now()})}catch(x){}
+     /* سبب مفهوم بالعربي — المعلم بيقرا السجل، و«failed» لوحدها مابتقولش حاجة */
+     var _why='الرفع فشل من غير سبب واضح';
+     try{var _e=String(U.err||'');
+      if(/auth/i.test(_e))_why='كود الغرفة على الجهاز مش مطابق للسجل';
+      else if(/session|404|410/i.test(_e))_why='جلسة الرفع عند جوجل انتهت';
+      else if(/full|مساحة|quota/i.test(_e))_why='مساحة Drive خلصت';
+      else if(/timeout|fetch|network|net|قطع/i.test(_e))_why='النت قطع أثناء الرفع';
+     }catch(x){}
+     try{hEv('⛔ وقفت محاولة رفع «'+((meta&&meta.name)||'')+'» بعد '+U.fails+' محاولات — السبب: '+_why+'. الملف لسه محفوظ على الجهاز وممكن يترفع بعدين')}catch(x){}
+     onSt&&onSt();return}
    /* 🔴 جلسة الرفع ماتت (Drive بيرجّع 404/410 بعد ساعات، أو السكربت فقد الجلسة): زمان كان التسجيل بيتلغي ويتضيع نهائيًا.
       دلوقتي بنفتح جلسة جديدة ونرفع تاني من أول الملف — الأجزاء كلها محفوظة على الجهاز، فالتسجيل مايتضيعش */
    if((/^session/.test(U.err)||/^(chunk|drive) (400|404|410)/.test(U.err))&&!U.fin){
@@ -5432,7 +5456,7 @@ if(window.FX){
  /* ===== ٣) نبض حي: كل ٤٥ ثانية لقطة صغيرة (مين في الغرفة، أرقام الصوت، حالة الرفع) على /rep/live.
     بعد الإغلاق بيفضل يبعت لحد ما الرفع يخلص، وبعدها بيبعت أرقام الرفع النهائية على /rep/upd. ===== */
  if(REP_URL){
-  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}return a};
+  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}try{(RFAIL||[]).forEach(f=>a.push({name:f.n||'',size:f.sz||0,sent:0,done:0,err:'failed'}))}catch(e){}return a};
   const livePost=async(path,body)=>{try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);const r=await fetch(REP_URL+path,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({}));clearTimeout(t);return j}catch(e){return null}};
   const beat=async()=>{try{
     if(typeof role==='undefined'||role!='t'||typeof room==='undefined'||!room)return;
