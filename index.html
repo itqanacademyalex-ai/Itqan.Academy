@@ -121,6 +121,12 @@ body[data-role=s] #wclr{display:none}
 #tb button.on{outline:2px solid #d8bf96;background:#33475a}
 #tb .sw{border-radius:50%;width:26px;height:26px;border:2px solid #ffffff55}
 #tb .sw.on{outline:3px solid #d8bf96}
+/* 🎨 شريط الألوان على الشريط نفسه: سواتشات لكل أداة، بتتسحب أفقيًا على الموبايل ومابتزحمش */
+#tb .tbsw{display:flex;gap:5px;align-items:center;flex:none;overflow-x:auto;overflow-y:hidden;max-width:min(44vw,300px);padding:2px 1px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#tb .tbsw::-webkit-scrollbar{display:none}
+#tb .tbsw .sw{flex:none;width:24px;height:24px;border-width:2px}
+#tb.tbv .tbsw{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-width:none;max-height:38vh;touch-action:pan-y}
+@media (max-width:520px){#tb .tbsw{max-width:42vw;gap:6px}#tb .tbsw .sw{width:27px;height:27px}}
 #tb .sp{width:1px;height:24px;background:#3d5468;margin:0 3px}
 #tb.tb2{flex-wrap:nowrap;max-width:96vw;overflow-x:auto;scrollbar-width:none}#tb.tb2::-webkit-scrollbar{display:none}#tb.tb2 button{flex:none}
 #tb .dd{position:relative}#tb .dd::after{content:'';position:absolute;bottom:3px;left:50%;margin-left:-3px;border:3px solid transparent;border-top-color:#d8bf96}
@@ -541,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.25-fx';
+const VER='2027.01.26-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -2213,7 +2219,7 @@ function ui(){
 /* ---------- السبورة ---------- */
 const wb=$('#wb'),cx=wb.getContext('2d',{desynchronized:true})||wb.getContext('2d'),lay=document.createElement('canvas'),lx=lay.getContext('2d');
 const lay2=document.createElement('canvas'),lx2=lay2.getContext('2d');let hcol='#ffe600',hwd=5,ewd=5;
-const LW=1600,LH=900,RL=800,RH=84,PR=300,COLS=['#1a1a2e','#c9706c','#2563eb','#16a34a','#f59e0b','#7c3aed','#facc15','#ffffff'];
+const LW=1600,LH=900,RL=800,RH=84,PR=300,COLS=['#1a1a2e','#8a1c24','#2563eb','#16a34a','#f59e0b','#7c3aed','#facc15','#ffffff'];
 let S=1,OX=0,OY=0,tool='pen',col=COLS[0],wd=5,cur=null,pv=null,hov=null,drag=null,snap=null,pend=[],lastSend=0,dirty=0,
  ins={r:{on:0,x:800,y:450,a:0},p:{on:0,x:800,y:560,a:0},c:{x:0,y:0,r:0,a:0,armed:0}};
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -2423,7 +2429,22 @@ function tbPop(btn,k){let m=$('#tbp');if(m&&!m.hidden&&m.dataset.k==k&&!m.classL
  const b=btn.getBoundingClientRect();m.hidden=false;const w=m.offsetWidth,h=m.offsetHeight;
  if(btn.closest('#tb.tbv')){m.style.left=(b.right+8+w<innerWidth?b.right+8:Math.max(6,b.left-w-8))+'px';m.style.top=Math.max(6,Math.min(b.top,innerHeight-h-6))+'px'}else{
  m.style.left=Math.max(6,Math.min(b.left+b.width/2-w/2,innerWidth-w-6))+'px';m.style.top=(b.bottom+8+h<innerHeight?b.bottom+8:Math.max(6,b.top-h-8))+'px'}}
-function refTb(){const T0=$('#tb');if(!T0)return;
+/* ===== 🎨 ألوان الأداة الحالية ظاهرة على الشريط نفسه (مش جوه خانة القلم بس) =====
+   القلم والليزر والذكي والأشكال والملاحظات = ألوان القلم، الهايلايتر = ألوانه، الممحاة = مفيش ألوان.
+   الضغط على سواتش بيغيّر لون الأداة الحالية على طول. البوب-أب القديم فضل زي ما هو للسمك والألوان كلها. */
+function tbSwCols(){try{if(tool=='hl')return HCOLS;if(tool=='era'||tool=='se')return null;return COLS}catch(e){return COLS}}
+function tbSwSet(c){try{if(tool=='hl'){hcol=c}else{col=c;if(tool=='era'||tool=='se')tool='pen'}}catch(e){}refTb()}
+function tbSw(){const t=$('#tb');if(!t)return;let w=t.querySelector('#tbsw');
+ if(!w){w=document.createElement('div');w.id='tbsw';w.className='tbsw';const pb=t.querySelector('[data-tool=pen]');if(pb&&pb.nextSibling)t.insertBefore(w,pb.nextSibling);else t.appendChild(w)}
+ const cols=tbSwCols();
+ if(!cols){w.style.display='none';return}
+ w.style.display='flex';
+ const cur=String(tool=='hl'?hcol:col||'').toLowerCase();
+ if(w.dataset.sig!==cols.join(',')+cur){w.dataset.sig=cols.join(',')+cur;w.innerHTML='';
+  cols.forEach(c=>{const b=document.createElement('button');b.className='sw'+(c.toLowerCase()==cur?' on':'');b.style.background=c;b.title='لون '+c;
+   b.onclick=e=>{e.stopPropagation();tbSwSet(c)};w.appendChild(b)})}
+}
+function refTb(){const T0=$('#tb');if(!T0)return;try{tbSw()}catch(e){}
  T0.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==tool||(b.dataset.tool=='era'&&tool=='se')));{const eb=T0.querySelector('[data-tool=era]');if(eb)eb.innerHTML=tool=='se'?'🧹':'🧽'}
  const sh=SHP.find(x=>x[0]==tool),gs=T0.querySelector('[data-grp=shp]');if(gs){gs.classList.toggle('on',!!sh);gs.innerHTML=sh?sh[1]:'▭'}
  const gi=T0.querySelector('[data-grp=ins]');if(gi)gi.classList.toggle('on',tool=='comp'||tool=='mv'||!!ins.r.on||!!ins.p.on);
