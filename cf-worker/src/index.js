@@ -248,6 +248,8 @@ export class Hub {
       const purge = async () => { const cut = Date.now() - REP_TTL_MS; let n = 0;
         const all = await this.state.storage.list({ prefix: 'rep:' });
         for (const [k, v] of all) { if (v && (v.end || v.at || 0) < cut) { await this.state.storage.delete(k); n++; } }
+        const pg = await this.state.storage.list({ prefix: 'page:' });
+        for (const [k, v] of pg) { if (v && (v.at || 0) < cut) { await this.state.storage.delete(k); n++; } }
         return n; };
       if (u.pathname === '/rep/one') {
         const id = String(u.searchParams.get('id') || '').slice(0, 120);
@@ -261,16 +263,66 @@ export class Hub {
         const end = Date.parse(b.endedAt || b.end || '') || Date.now();
         /* معرّف ثابت لكل حصة (غرفة + وقت البداية): لو نفس الحصة بعتت تقريرها أكتر من مرة
            (إعادة تحميل في النص، أو إرسال مؤجل بعد قفل التاب) بيتحدّث نفس السجل بدل ما يتعمل تقرير تاني. */
+        /* 🧮 تقرير واحد لكل حصة — القاعدة على السيرفر قبل التخزين:
+           role:'t' صفحة المعلم = حصة. role:'s' صفحة طالب/مشرف = «صفحة اتفتحت» بس.
+           من غير علامة (تاب قديم لسه مفتوح) = legacy: مايترماش، ويتحسب حصة لو جه من معلم (طلبة أو مدة ≥ ١٠ دقايق).
+           التكرار: sid من الصفحة وإلا دقيقة البداية (الميلي ثانية كانت بتعمل سجلين لنفس الحصة)، والدمج لأي تقرير لنفس الحصة خلال ١٥ دقيقة. */
         const st = Date.parse(b.startedAt || b.start || '') || 0;
-        const id = st
-          ? b.room.toLowerCase() + '-' + new Date(st).toISOString().replace(/[:.]/g, '-')
-          : b.room.toLowerCase() + '-' + new Date(end).toISOString().replace(/[:.]/g, '-') + '-' + Math.random().toString(36).slice(2, 7);
-        const rec = { id: id, room: b.room.toLowerCase(), end: end, closedBy: String(b.closedBy || ''), at: Date.now(), body: b };
+        const role = String(b.role || '');
+        const roomId = b.room.toLowerCase();
+        const stuN = Array.isArray(b.students) ? b.students.length : 0;
+        const mins = +b.minutes || 0;
+        const sid = String(b.sid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+        if (role === 's') {
+          await this.state.storage.put('page:' + roomId + ':' + Date.now(), { room: roomId, at: Date.now(), body: b });
+          return new Response(JSON.stringify({ ok: true, page: true }));
+        }
+        const legacy = role !== 't';
+        if (legacy && stuN === 0 && mins < 10) {
+          await this.state.storage.put('page:' + roomId + ':' + Date.now(), { room: roomId, at: Date.now(), legacy: true, body: b });
+          return new Response(JSON.stringify({ ok: true, page: true, legacy: true }));
+        }
+        /* legacy بلا طلبة: مش حصة لو الغرفة عندها حصة قريبة أصلًا — ده تقرير جهاز تاني لنفس الحصة */
+        if (legacy && stuN === 0) {
+          const recent = await this.state.storage.list({ prefix: 'rep:' + roomId });
+          let near = false;
+          for (const [, v] of recent) { const t = (v && (v.end || v.at)) || 0; if (Math.abs(t - (st || end)) <= 4 * 3600e3) { near = true; break; } }
+          if (near) {
+            await this.state.storage.put('page:' + roomId + ':' + Date.now(), { room: roomId, at: Date.now(), legacy: true, body: b });
+            return new Response(JSON.stringify({ ok: true, page: true, legacy: true }));
+          }
+        }
+        const PRI = { 'live-close': 4, end: 3, live: 2, reload: 1 };
+        const by = String(b.closedBy || '');
+        let prevKey = null, prev = null;
+        const roomReps = await this.state.storage.list({ prefix: 'rep:' + roomId });
+        for (const [k, v] of roomReps) {
+          if (!v || !v.body) continue;
+          const ps = Date.parse(v.body.startedAt || v.body.start || '') || v.at || 0;
+          if (Math.abs(ps - (st || end)) <= 15 * 60000) { prevKey = k; prev = v; break; }
+        }
+        if (prev) {
+          const pb = prev.body || {};
+          const prevStu = Array.isArray(pb.students) ? pb.students.length : 0;
+          const keepNew = stuN > prevStu || (stuN === prevStu && (PRI[by] || 0) >= (PRI[prev.closedBy] || 0));
+          prev.body = keepNew ? b : pb;
+          const prevSt = Date.parse(pb.startedAt || pb.start || '') || prev.at || 0;
+          prev.start = Math.min(st || prevSt, prevSt);
+          prev.end = Math.max(end, prev.end || 0);
+          prev.closedBy = (PRI[by] || 0) > (PRI[prev.closedBy] || 0) ? by : prev.closedBy;
+          prev.legacy = !!(prev.legacy && legacy);
+          prev.merged = (prev.merged || 1) + 1;
+          prev.at = Date.now();
+          await this.state.storage.put(prevKey, prev);
+          return new Response(JSON.stringify({ ok: true, id: prev.id, merged: prev.merged }));
+        }
+        const id = sid ? roomId + '-s' + sid : roomId + '-m' + Math.floor((st || end) / 60000);
+        const rec = { id: id, room: roomId, end: end, closedBy: by, at: Date.now(), legacy: legacy, body: b };
         const str = JSON.stringify(rec);
         if (str.length > 110000) return new Response(JSON.stringify({ ok: false, e: 'big' }), { status: 413 });
         await this.state.storage.put('rep:' + id, rec);
         const purged = await purge();
-        return new Response(JSON.stringify({ ok: true, id: id, purged: purged }));
+        return new Response(JSON.stringify({ ok: true, id: id, purged: purged, legacy: legacy }));
       }
       const room = (u.searchParams.get('room') || '').toLowerCase();
       const since = Date.parse(u.searchParams.get('since') || '') || 0;
