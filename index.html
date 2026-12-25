@@ -5478,7 +5478,8 @@ function repJson(why){
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
   /* علامة الدور + معرّف الحصة: السيرفر بيستخدمهم عشان يبقى تقرير واحد لكل حصة ومن جهاز المعلم بس.
      sid = جلسة الغرفة الحالية (صلاحية ساعتين) — نفس القيمة في كل تقارير الحصة، حتى بعد reload */
-  role:(role==='t'?'t':'s'),
+  /* '' = مش عارف (صفحة رئيسية مثلًا) → السيرفر يعامله كـlegacy بالاسم والمدة بدل ما يترمي */
+  role:(role==='t'?'t':(role==='s'?'s':'')),
   sid:(function(){try{const ss=ssGet();if(ss&&ss.rb)return String(ss.rb).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);
     const t0=(typeof LOG!=='undefined'&&LOG.start)||sessT0||start;return String(Math.floor(t0/60000))}catch(e){return ''}})(),
   minutes:Math.max(0,Math.floor((((typeof endDone!=='undefined'&&endDone&&window.__closedAt)?window.__closedAt:now)-start)/60000)), closedBy:why||'end',
