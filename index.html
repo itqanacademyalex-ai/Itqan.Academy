@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.22-fx';
+const VER='2027.01.23-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1707,6 +1707,32 @@ setInterval(async()=>{try{if(role!='s'||!admitted||final||!canTalk||!micS||!micS
 /* الآيفون بيوقف الصوت لو جت مكالمة أو رسالة صوتية أو اتغيّرت السماعة: نشغّله تاني على طول، ولو اترفض يظهر زرار تشغيل الصوت */
 A.addEventListener('pause',()=>{if(role=='s'&&A.srcObject)setTimeout(()=>{if(A.paused)A.play().then(()=>$('#unm').hidden=true).catch(()=>$('#unm').hidden=false)},300)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role=='s'&&A.srcObject&&A.paused)A.play().then(()=>$('#unm').hidden=true).catch(()=>$('#unm').hidden=false)});
+/* ===== 🔊 أوفرلاي «المس الشاشة لتشغيل الصوت» — جانب الطالب بس =====
+   المتصفح بيرفض تشغيل الصوت من غير لمسة، خصوصًا الموبايل بعد مكالمة أو لما التبويب يرجع من الخلفية.
+   الأوفرلاي بيظهر وقت ما صوت المعلم يتحظر (أول دخول أو أي وقت وسط الحصة)، وبيختفي من أول لمسة
+   بعد ما نتأكد إن الصوت رجع فعلًا — ولو ما رجعش بيفضل ظاهر ومكتوب إنه لسه واقف. */
+function auOvEl(){let o=document.getElementById('auov');if(o)return o;
+ o=document.createElement('div');o.id='auov';o.setAttribute('dir','rtl');
+ o.style.cssText='position:fixed;inset:0;z-index:420;background:rgba(8,16,26,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#fff;padding:24px';
+ o.innerHTML='<div style="font-size:46px;line-height:1">🔊</div>'+
+  '<div style="font-size:21px;font-weight:800">المس الشاشة لتشغيل الصوت</div>'+
+  '<div id="auovs" style="font-size:14px;color:#c4d3e0;line-height:1.9">المتصفح وقف صوت الحصة — لمسة واحدة بترجّعه</div>'+
+  '<button id="auovb" style="background:#468f85;color:#fff;border:0;border-radius:14px;padding:12px 26px;font-size:17px;font-weight:800">تشغيل الصوت</button>';
+ document.body.appendChild(o);
+ ['pointerdown','touchend','click'].forEach(ev=>o.addEventListener(ev,auOvTry,{passive:true,capture:true}));
+ return o}
+function auOvShow(on){try{const o=auOvEl();o.style.display=on?'flex':'none'}catch(e){}}
+/* الصوت محظور = طالب، وفي صوت معلم متوصل وشغال، والعنصر واقف */
+function auBlocked(){try{
+ if(role!='s'||!A||!A.srcObject)return 0;
+ const ts=A.srcObject.getAudioTracks?A.srcObject.getAudioTracks():[];
+ if(!ts.length||!ts.some(t=>t.readyState=='live'))return 0;
+ return A.paused?1:0}catch(e){return 0}}
+async function auOvTry(){try{await A.play()}catch(e){}
+ await new Promise(r=>setTimeout(r,250));
+ try{if(!A.paused){auOvShow(0);try{$('#unm').hidden=true}catch(e){}}else{const s=document.getElementById('auovs');if(s)s.textContent='الصوت لسه واقف — المس الشاشة تاني'}}catch(e){}}
+setInterval(()=>{try{if(role!='s'){if(document.getElementById('auov'))auOvShow(0);return}
+ if(auBlocked())auOvShow(1);else auOvShow(0)}catch(e){}},1000);
 function callOne(o){const old=o.call;o.call=peer.call(o.c.peer,new MediaStream([window.DAMODE?(micT&&micT.readyState=='live'?micT:null):mxBus(o.c.peer),...stream.getVideoTracks()].filter(Boolean)));/* خادم إتقان: القديمة بتتقفل بعد ما الجديدة تاخد نفس التراك المرفوع (من غير رفع جديد) */setTimeout(()=>{try{old&&old.close()}catch(e){}},old&&old._out?5000:0);setTimeout(()=>tune(o),900);setTimeout(()=>tune(o),3500)}
 function refreshSoon(){clearTimeout(rfT);rfT=setTimeout(refresh,500)}
 function attachMic(o,s){const t=s.getAudioTracks()[0];if(!t)return;if(o.au)o.au.srcObject=null;const a=auNew();a.srcObject=s;a.play().catch(()=>{if(role=='t')$('#unm').hidden=false});o.au=a;o.mt=t;if(o.adm&&o.can)mxSrc(o.c.peer,t)}
