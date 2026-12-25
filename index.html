@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.28-fx';
+const VER='2027.01.29-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -5476,6 +5476,11 @@ function repJson(why){
  try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}
  return {
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
+  /* علامة الدور + معرّف الحصة: السيرفر بيستخدمهم عشان يبقى تقرير واحد لكل حصة ومن جهاز المعلم بس.
+     sid = جلسة الغرفة الحالية (صلاحية ساعتين) — نفس القيمة في كل تقارير الحصة، حتى بعد reload */
+  role:(role==='t'?'t':'s'),
+  sid:(function(){try{const ss=ssGet();if(ss&&ss.rb)return String(ss.rb).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);
+    const t0=(typeof LOG!=='undefined'&&LOG.start)||sessT0||start;return String(Math.floor(t0/60000))}catch(e){return ''}})(),
   minutes:Math.max(0,Math.floor((((typeof endDone!=='undefined'&&endDone&&window.__closedAt)?window.__closedAt:now)-start)/60000)), closedBy:why||'end',
   teacher:{ name:String(name||''), ua:String(navigator.userAgent||'').slice(0,120),
    relay:cf.relay||'', rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0, lossMax:cf.loss||0,
