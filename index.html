@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.24-fx';
+const VER='2027.01.25-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3824,6 +3824,11 @@ const LSLIVE='itqan_lslive';
 function lsSet(v){try{if(v)localStorage.setItem(LSLIVE,JSON.stringify({at:Date.now(),r:roomName||''}));else localStorage.removeItem(LSLIVE)}catch(e){}}
 function lsGet(){try{const o=JSON.parse(localStorage.getItem(LSLIVE)||'null');if(!o||!o.at)return 0;
  if(Date.now()-o.at>900000)return 0;if(o.r&&roomName&&o.r!==roomName)return 0;return o.at}catch(e){return 0}}
+/* 🔒 نسخة على مستوى الجهاز: أي تاب على نفس المتصفح بيقرا الماركر ده من localStorage فورًا.
+   السؤال هنا «في حصة شغالة على الجهاز ده دلوقتي؟» — من غير شرط الغرفة، عشان تاب الداشبورد
+   مايرفعش تسجيل حصة شغالة في تاب تاني (ده اللي حصل 25 ديسمبر في jtfn) */
+function lsAny(){try{const o=JSON.parse(localStorage.getItem(LSLIVE)||'null');if(!o||!o.at)return 0;
+ if(Date.now()-o.at>900000)return 0;return o.at}catch(e){return 0}}
 /* حصة شغالة = المعلم لسه في حصة (LOG.start) أو العلامة المحفوظة لسه طرية (بعد reload مثلًا) */
 function lessonOn(){try{return role=='t'&&(!!(typeof LOG!=='undefined'&&LOG.start)||!!lsGet())}catch(e){try{return role=='t'&&!!lsGet()}catch(x){return false}}}
 /* 🚫 أثناء الحصة: مفيش أي واجهة رفع تترسم خالص (لا مودال ولا شريط ولا تنبيه) — الرفع شغال في الخلفية في صمت */
@@ -3832,8 +3837,13 @@ function recLive(){return role=='t'&&!!LOG.start&&!endBusy&&!endDone&&Object.val
 function recHold(){try{
  /* 🎙 الرفع بيبدأ بعد ما الحصة تخلص بس. أثناء الحصة رفع التسجيل بياكل نت المعلم — ونفس النت هو اللي شايل
     الصوت والصورة للطلاب، فالصوت بيتقطع والتأخير بيزيد. التسجيل بيتسجل على الجهاز زي ما هو،
-    وبيترفع لوحده بعد «إنهاء الحصة» (أو أول ما الموقع يتفتح تاني لو المعلم قفل الصفحة) */
- return lessonOn()&&!endBusy&&!endDone}catch(e){try{return role=='t'&&!!lsGet()}catch(x){return false}}}
+    وبيترفع لوحده بعد «إنهاء الحصة» (أو أول ما الموقع يتفتح تاني لو المعلم قفل الصفحة).
+    🚫 الحجز حقيقة على مستوى الجهاز: أي تاب على نفس المتصفح بيحجز لو فيه حصة شغالة في تاب تاني —
+    مش حكم محلي من الصفحة اللي بترفع (دلوقتي تاب الداشبورد كان بيرفع فيديو وسط الحصة). */
+ if(typeof endBusy!=='undefined'&&endBusy)return false;
+ if(typeof endDone!=='undefined'&&endDone)return false;
+ if(typeof LOG!=='undefined'&&LOG.start)return true;
+ return !!lsAny()}catch(e){try{return !!lsAny()}catch(x){return false}}}
 /* أثناء الحصة: الرفع بأجزاء 512 كيلو وبحد أقصى ~1.2 ميجابت/ثانية في الأول (وبيقل لوحده لو النت اتخنق) عشان مايزاحمش الصوت */
 const RPIECE=524288,RCAP=150000;
 /* ---- 🗄 المساحة والتنقّل بين حسابات Drive (قبل أي رفع) ---- */
@@ -5435,7 +5445,10 @@ function repJson(why){
   teacher:{ name:String(name||''), ua:String(navigator.userAgent||'').slice(0,120),
    relay:cf.relay||'', rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0, lossMax:cf.loss||0,
    micResets:H.t.reset||0, wsDrops:H.t.peer||0, mixerStops:H.t.sus||0, heals:H.t.heal||0,
-   lite:H.t.lite||0, bwf:H.t.bwf, micIssue:H.t.mic||'' },
+   lite:H.t.lite||0, bwf:H.t.bwf, micIssue:H.t.mic||'',
+   /* للتشخيص: هل الصفحة دي شايفة حصة شغالة؟ وهل الحجز شغال عليها؟ (يفرّق «الحجز فشل» من «الصفحة ملهاش حصة») */
+   live:((typeof LOG!=='undefined'&&LOG.start)?1:0), hold:(function(){try{return recHold()?1:0}catch(e){return -1}})(),
+   lsAny:(function(){try{return lsAny()?1:0}catch(e){return -1}})() },
   students:stu,
   uploads:ups,
   flow:(window.ADG&&typeof ADG.flow==='number')?ADG.flow:-1,
