@@ -541,7 +541,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.23-fx';
+const VER='2027.01.24-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4507,7 +4507,9 @@ if(window.FX){
  setInterval(()=>{try{
   if(role!='t'||typeof LOG=='undefined'||!LOG.start||endDone||window.__autoClosed)return;
   const live=Object.values(conns).some(o=>o.adm&&!o.dir);
-  if(live){window.__lastAct=Date.now();window.__lsAt=Date.now();return}
+  /* ⚠️ ممنوع نلمس __lsAt هنا: حلقة نسخة السبورة بتستخدمه كمرجع بداية الحصة، وتحديثه كل دقيقة
+     كان بيخلي شرط «بعد دقيقتين من بداية الحصة» يفشل طول ما فيه طالب متصل — فالسبورة ماكانتش تترفع أثناء الحصة */
+  if(live){window.__lastAct=Date.now();return}
   const base=Math.max(window.__lastAct||0,window.__lsAt||0,LOG.start||0);
   if(Date.now()-base<600000)return;
   window.__autoClosed=1;LOG.start=0;try{lsSet(0)}catch(e){}
@@ -5547,6 +5549,7 @@ if(window.FX){
    if(!sig||sig===__bdSig)return;
    __bdBusy=1;__bdSig=sig;__bdT=Date.now();
    const b=await bdSnap();
+   if(!b){try{if(!window.__bdFail){window.__bdFail=1;hEv('⚠️ نسخة السبورة مااتعملتش — السبورة مش مفتوحة على الشاشة أو الرسم لسه بيتحمّل')}}catch(e){}}
    if(b){const base=(typeof recBase==='function'?recBase():('حصة_'+String(room||'')));driveUp(b,base+'_السبورة-أثناء-الحصة.pdf','application/pdf');try{hEv('📄 السبورة اترفعت على Drive أثناء الحصة')}catch(e){}}
  }catch(e){}finally{__bdBusy=0}},60000);
  if(!window.__beatT)window.__beatT=setInterval(beat,45000);
