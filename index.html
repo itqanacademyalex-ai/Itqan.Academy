@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.30-fx';
+const VER='2027.01.31-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3947,6 +3947,11 @@ function recUp(meta,onSt){
  /* 🔁 الأجزاء بتفضل على الجهاز لحد ما الملف يخلص رفع فعلًا. لو جلسة الرفع ماتت (Drive بيرجّع 404 بعد ساعات)
     بنفتح جلسة جديدة ونرفع من أول الملف بدل ما التسجيل يتلغي ويتضيع (ده اللي كان بيضيّع فيديوهات الحصص) */
  const recDrop=async id=>{try{const a=await rtx('chunks','readwrite',s=>s.getAll());for(const x of (a||[]))if(x.id===id)rtx('chunks','readwrite',s=>s.delete(x.key)).catch(()=>{})}catch(e){}};
+ /* 🧮 01.31: كام بايت لسه موجود على الجهاز بعد اللي اترفع — صفر يعني الملف مستحيل يكمل.
+    أي شك بيرجّع ١ (يعني منمسحش) */
+ const recLeft=async m=>{try{const _a=await rtx('chunks','readonly',s=>s.getAll());
+  const _all=(_a||[]).filter(x=>x.id===m.id).concat(((U.mem)||[]).filter(x=>x.id===m.id));
+  return _all.filter(x=>(((typeof x.off0=='number')?x.off0:0)+(x.blob?x.blob.size:0))>((m.off)||0)).length}catch(e){return 1}};
  U.save=sv;
  /* جلسة رفع جديدة من أول الملف — الأجزاء اللي على الجهاز بترجع للطابور */
  const resetSess=async()=>{meta.sid='';meta.off=0;meta.fid='';
@@ -4043,7 +4048,18 @@ function recUp(meta,onSt){
     /* الأجزاء بتفضل محفوظة على الجهاز لحد ما الملف كله يخلص (كانت بتتمسح هنا فضاع التسجيل لما الجلسة تموت) */
     if(c.last||j.done){
      /* ✅ مش بنعلن إن الفيديو اترفع غير لو كل بايتات التسجيل وصلت فعلًا */
-     if((meta.off||0)<(meta.sz||0)){U.err='التسجيل ناقص — وصل '+(meta.off||0)+' من '+(meta.sz||0);U.busy=0;onSt&&onSt();break}
+     if((meta.off||0)<(meta.sz||0)){
+      /* 🧹 01.31: اترفع كل اللي على الجهاز ومفيش ولا جزء تاني فيه بايتات — الملف مستحيل يكمل،
+         فبيخرج من الطابور ومعلم بيشوف السبب، بدل ما يفضل يعرض حجم كبير وميخلصش أبدًا */
+      if(!(await recLeft(meta))){
+       U.err='التسجيل ناقص — جزء مش موجود على الجهاز ('+(meta.off||0)+' من '+(meta.sz||0)+')';
+       try{hEv('⛔ ملف تسجيل مش هيكمل — اتمسح من الطابور: '+(meta.name||'')+' ('+Math.round((meta.off||0)/1048576)+' من '+Math.round((meta.sz||0)/1048576)+' ميجا)')}catch(e){}
+       try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'التسجيل ناقص — جزء مش موجود على الجهاز',at:Date.now()})}catch(e){}
+       try{await recDrop(meta.id)}catch(e){}
+       try{await rtx('meta','readwrite',s=>s.delete(meta.id))}catch(e){}
+       try{const _k=RUPS.indexOf(U);if(_k>-1)RUPS.splice(_k,1)}catch(e){}
+       U.busy=0;U.fin=1;onSt&&onSt();break}
+      U.err='التسجيل ناقص — وصل '+(meta.off||0)+' من '+(meta.sz||0);U.busy=0;onSt&&onSt();break}
      meta.fid=j.id||'';U.fin=1;break}
     if(!c.part){meta.n=c.idx+1;await sv()}onSt&&onSt();
     if(live){const w=sz/(window.RCAPV||RCAP)*1000-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}}
