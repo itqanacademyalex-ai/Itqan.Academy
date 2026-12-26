@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.29-fx';
+const VER='2027.01.30-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -670,7 +670,7 @@ async function micHeal(){const t=role=='t'?micT:micS;if(!t||t.readyState!='live'
  if(role=='t'){try{stream.removeTrack(t)}catch(e){}mxSrcDel('T');micT=null;const ok=await tGrabMic();if(ok&&!on){micT.enabled=false;st.mic=0;bst();ui()}}
  else{micS=null;const c=myCall;myCall=null;try{c&&c.close()}catch(e){}if(await prepMic(0)&&on)sendMic()}
  const n=role=='t'?micT:micS;
- if(n&&n.muted){if(++mhN>=2){window.MERR='ended';mbarUpd()}}else if(n){mhN=0;sys('🎤 الميكروفون كان متوقف من الجهاز — اتشغّل تاني');try{role=='t'?(H.t.heal++,hEv('🎤 مايك المعلم كان مكتوم من الجهاز — اتفتح تاني')):dg('heal')}catch(e){}}}
+ if(n&&n.muted){if(++mhN>=2){window.MERR='ended';mbarUpd()}}else if(n){mhN=0;if(role=='t')sys('🎤 الميكروفون كان متوقف من الجهاز — اتشغّل تاني');try{role=='t'?(H.t.heal++,hEv('🎤 مايك المعلم كان مكتوم من الجهاز — اتفتح تاني')):dg('heal')}catch(e){}}}
 setInterval(micHeal,3000);
 /* 🎧 وصل/فصل سماعة أو تبديل المايك الافتراضي: التراك القديم بيفضل «شغّال» وهو مش بيلقط، فالصوت يقطع 4-12 ثانية لحد ما كاشف الصفر يشتغل.
    بنعيد تشغيل المايك فورًا أول ما الأجهزة تتغير. */
@@ -684,7 +684,7 @@ async function audioReset(){if(role!='t'&&role!='s')return;window.auInt=0;
   const ok=await tGrabMic();if(ok&&!on){micT.enabled=false;st.mic=0;bst();ui()}if(!ok)return}
  else{const t=micS;if(!t||!admitted)return;const on=t.enabled;micS=null;try{t.onended=null;t.stop()}catch(e){}const c=myCall;myCall=null;try{c&&c.close()}catch(e){}
   if(!(await prepMic(0)))return;if(on)sendMic()}
- window.acUnlock&&acUnlock();if(!window._quietReset)sys('🔄 الصوت اتظبط تاني بعد المكالمة');try{role=='t'?(H.t.reset++,hEv('📞 المعلم رجع من مكالمة/مقاطعة — الصوت اتظبط تاني')):dg('reset')}catch(e){}}
+ window.acUnlock&&acUnlock();if(!window._quietReset)if(role=='t')sys('🔄 الصوت اتظبط تاني بعد المكالمة');try{role=='t'?(H.t.reset++,hEv('📞 المعلم رجع من مكالمة/مقاطعة — الصوت اتظبط تاني')):dg('reset')}catch(e){}}
 /* استرجاع المايك بالتدريج (iOS): زمان كل مقاطعة كانت بتعمل إعادة تشغيل كاملة للمايك.
    دلوقتي: أول 2.5 ثانية إصلاح خفيف (تشغيل محرّك الصوت + تنشيط التراك)، وبعدها بس إعادة تشغيل حقيقية، وبحد أقصى مرة كل 20 ثانية. */
 setInterval(()=>{
@@ -705,15 +705,59 @@ setInterval(()=>{
 let mzFix=0,mzT=0,mzTot=0;setInterval(()=>{try{if(document.hidden)return;const t=role=='t'?(typeof micT!='undefined'?micT:null):role=='s'&&admitted?micS:null;if(!t||t.readyState!='live'||!t.enabled)return;
  const gz=window.MICGATE&&window.MZR==='zero',dead=t.muted||((window.MZ||0)>=4&&!gz);if(!dead){if(mzFix&&Date.now()-mzT>20000)mzFix=0;return}if(Date.now()-mzT<15000)return;mzT=Date.now();window.mzLast=mzT;
  const why=(t.muted?'مكتوم من النظام':window.MZR==='ctx'?'محرّك الصوت وقف':'صفر تام')+(t.label?' — '+String(t.label).slice(0,40):'');
- if(mzFix<2&&mzTot<4&&(mzTot<2||Date.now()-(window.mzR||0)>180000)){mzFix++;mzTot++;window.mzR=Date.now();window._quietReset=1;toast('🎤','المايك مكانش بيلقط صوت — بنشغّله من جديد…');try{role=='t'?hEv('🎤 مايك المعلم كان صامت تمامًا ('+why+') — اتشغّل من جديد'):dg('mic','silent')}catch(e){}audioReset().finally(()=>{window._quietReset=0})}
+ if(mzFix<2&&mzTot<4&&(mzTot<2||Date.now()-(window.mzR||0)>180000)){mzFix++;mzTot++;window.mzR=Date.now();window._quietReset=1;if(role=='t')toast('🎤','المايك مكانش بيلقط صوت — بنشغّله من جديد…');try{role=='t'?hEv('🎤 مايك المعلم كان صامت تمامًا ('+why+') — اتشغّل من جديد'):dg('mic','silent')}catch(e){}audioReset().finally(()=>{window._quietReset=0})}
  else if(mzFix>=2&&!window._mzAlert){window._mzAlert=1;mzFix=0;alert('🎤 المايك مش بيلقط صوت.\n\nغالبًا برنامج تاني ماسك المايك (زووم، تيمز، واتساب، مسجّل صوت، مكالمة).\nاقفل البرنامج ده خالص، وبعدين دوس 🎤 مرتين (اقفله وافتحه).\n\nلو بتستخدم سماعة بلوتوث أو مايك خارجي: اتأكد إنه متوصّل.')}}catch(e){}},3000);
 /* الآيفون بيقفل المايك خالص لما المعلم/الطالب يخرج من التطبيق (مفيش مايك في الخلفية لتطبيقات الويب) —
    لو كان فاتح المايك قبل ما يخرج، نرجّعه لوحده أول ما يرجع، من غير ما يدوس 🎤 */
 let mwT=0;
 async function micBack(){if(!window.micWant||document.hidden||final||Date.now()-mwT<5000)return;
- if(role=='t'){if(micT&&micT.readyState=='live'){window.micWant=0;return}mwT=Date.now();if(await tGrabMic()){window.micWant=0;window.acUnlock&&acUnlock();sys('🎤 المايك رجع لوحده بعد ما رجعت للتطبيق');try{H.t.heal++;hEv('📱 المعلم خرج من التطبيق والمايك اتقفل — رجع لوحده لما رجع')}catch(e){}}}
- else if(role=='s'&&admitted&&canTalk){if(micS&&micS.readyState=='live'){window.micWant=0;return}mwT=Date.now();if(await prepMic(0)){window.micWant=0;sendMic();sys('🎤 المايك رجع لوحده بعد ما رجعت للتطبيق');dg('heal')}}}
+ if(role=='t'){if(micT&&micT.readyState=='live'){window.micWant=0;return}mwT=Date.now();if(await tGrabMic()){window.micWant=0;window.acUnlock&&acUnlock();if(role=='t')sys('🎤 المايك رجع لوحده بعد ما رجعت للتطبيق');try{H.t.heal++;hEv('📱 المعلم خرج من التطبيق والمايك اتقفل — رجع لوحده لما رجع')}catch(e){}}}
+ else if(role=='s'&&admitted&&canTalk){if(micS&&micS.readyState=='live'){window.micWant=0;return}mwT=Date.now();if(await prepMic(0)){window.micWant=0;sendMic();if(role=='t')sys('🎤 المايك رجع لوحده بعد ما رجعت للتطبيق');dg('heal')}}}
 setInterval(micBack,2500);
+/* ===== 🔊 استرجاع تلقائي صامت (01.30): الصوت يرجع لوحده بعد مكالمة/إشعار/رجوع من الخلفية،
+   والطالب مايشوفش أي رسالة — المعلم بس اللي بيتنبه لو الاسترجاع فشل ===== */
+window.RQ={n:0,last:0,bytes:0,t:0,fail:0};
+function rqTell(k){try{role=='t'?hEv(k):dg('rec',k)}catch(e){}}
+/* 1) الرجوع من الخلفية أو من bfcache: نعيد المايك ومحرّك الصوت من غير أي لمسة */
+addEventListener('pageshow',e=>{try{
+ if(final||!room||document.hidden)return;
+ window.RQ.n++;
+ window.acUnlock&&acUnlock();
+ try{if(typeof A!=='undefined'&&A&&A.paused)A.play().catch(()=>{})}catch(x){}
+ const t=role=='t'?(typeof micT!=='undefined'?micT:null):(role=='s'?micS:null);
+ if(!t||t.readyState!='live'||t.muted){setTimeout(()=>{try{audioReset()}catch(x){}},250)}
+ else if(role=='s'){try{sendMic()}catch(x){}}
+ if(role=='s')setTimeout(()=>{try{sResync(0)}catch(x){}},800);
+}catch(x){}});
+/* 2) محرّك الصوت بيتوقف (interruption) من غير ما الصفحة تبان: نرجّعه في صمت */
+setInterval(()=>{try{
+ if(document.hidden||final||!room)return;
+ if(role=='t'&&typeof MX!=='undefined'&&MX.ac&&MX.ac.state!='running'&&MX.ac.state!='closed'){MX.ac.resume&&MX.ac.resume().catch(()=>{});}
+ const t=role=='t'?(typeof micT!=='undefined'?micT:null):(role=='s'?micS:null);
+ if(t&&t.readyState=='live'&&t.muted&&Date.now()-(window.RQ.last||0)>8000){window.RQ.last=Date.now();try{audioReset()}catch(e){}}
+}catch(e){}},4000);
+/* 3) الطالب: صوت المعلم واقف (مفيش بايتات داخلة) → نعيد المكالمة لوحدنا، صامت، وبحد أقصى ٣ محاولات */
+setInterval(async()=>{try{
+ if(role!='s'||!admitted||final||document.hidden||!myCall||!myCall.peerConnection)return;
+ const pc=myCall.peerConnection;if(!pc.getStats)return;
+ const st=await pc.getStats();let inb=0;st.forEach(r=>{if(r.type=='inbound-rtp'&&r.kind=='audio')inb=r.bytesReceived||0});
+ if(!inb){return}
+ if(inb>window.RQ.bytes){window.RQ.bytes=inb;window.RQ.t=Date.now();window.RQ.fail=0;return}
+ if(Date.now()-(window.RQ.t||Date.now())<25000)return;
+ window.RQ.t=Date.now();
+ if(window.RQ.fail>=3){rqTell('⚠️ صوت المعلم واقف عند طالب — ٣ محاولات استرجاع فشلت');window.RQ.fail=0;return}
+ window.RQ.fail++;const c=myCall;myCall=null;try{c.close()}catch(e){}try{sendMic()}catch(e){}
+}catch(e){}},12000);
+/* 4) المعلم: مسار الصوت لطالب واقف (failed/disconnected) → إعادة اتصال تلقائية صامتة */
+setInterval(()=>{try{
+ if(role!='t'||final||document.hidden)return;
+ Object.entries(conns).forEach(([k,o])=>{if(!o||!o.adm||!o.call)return;const pc=o.call.peerConnection;if(!pc)return;
+  const q=pc.iceConnectionState;if(q!='failed'&&q!='disconnected'&&q!='closed')return;
+  const n=(o._rqn=(o._rqn||0)+1);if(Date.now()-(o._rqt||0)<15000)return;o._rqt=Date.now();
+  if(n>4){hEv('⚠️ تعذر إرجاع صوت '+o.name+' تلقائيًا بعد ٤ محاولات');return}
+  try{callOne(o)}catch(e){}
+ });}catch(e){}},6000);
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(micBack,700)});
 /* لما يرجع: رسالة واضحة إن الآيفون كان قافل الصوت وهو برّه */
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
