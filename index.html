@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.29-fx';
+const VER='2027.01.26-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3811,9 +3811,7 @@ function sxDetail(X){const r=X.room,tl=sxLink(X,'t'),sl=sxLink(X,'s'),sn=X.snap,
 </script>
 <script>
 /* ================= تسجيل الحصص → Google Drive ================= */
-const REC_CH=1572864;
-/* bitrate: starts 180k, watchdog drops to 100k if the lesson would exceed the 60 MB/hour budget */
-let REC_VB=180000; /* 6 × 256KiB (شرط Drive لأجزاء الرفع) */
+const REC_CH=1572864; /* 6 × 256KiB (شرط Drive لأجزاء الرفع) */
 const RE_URL=/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 let RC=null,recOwner=null,recOn=0,recStopped=0,recWait=0,recSelfEng=null,hubT0=0,_hc=null,_hcT=null,rcEd=0,rcMsg='';
 let RCFG=null;try{RCFG=JSON.parse(localStorage.getItem('itqan_rc'))}catch(e){}
@@ -3830,7 +3828,7 @@ function rfailAdd(o){try{RFAIL.unshift(o);if(RFAIL.length>20)RFAIL.length=20;loc
 const recMB=b=>(b/1048576).toFixed(1);
 function recCfgOk(r){return r&&typeof r.u==='string'&&typeof r.k==='string'&&RE_URL.test(r.u)&&r.k.length<200?{u:r.u,k:r.k,n:String(r.n||'حصة').slice(0,60)}:null}
 function recName(t){const d=new Date(),p=n=>String(n).padStart(2,'0');return(t||'حصة')+'_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes())}
-function recMime(){for(const m of ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return'video/webm'}
+function recMime(){for(const m of ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4']){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return'video/webm'}
 function recBusy(){return RUPS.length>0||!!recSelfEng||(typeof SXS!=='undefined'&&sxAll().some(X=>!!X.rec))}
 /* ---- تخزين مؤقت في المتصفح (للاستعادة بعد الانقطاع) ---- */
 let _db=null;
@@ -4032,7 +4030,7 @@ function recUp(meta,onSt){
   U.busy=0;onSt&&onSt();if(U.q.length&&!U.fin)U.pump()};
  return U}
 /* ---- المحرك: يرسم الفيديو على canvas ويدمج الأصوات ويسجل ---- */
-function recEngine(src,mime,sink,vb){
+function recEngine(src,mime,sink){
  const W=1280,H=720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const AC=window.AudioContext||window.webkitAudioContext,direct=src.audioTrack&&src.audioTrack(),ext=!direct&&src.ac&&src.ac(),ac=direct?null:(ext||new AC({sampleRate:48000,latencyHint:'interactive'})),dest=ac&&ac.createMediaStreamDestination(),nodes=new Map();
  const syncA=()=>{if(!ac)return;if(ac.state!='running')ac.resume().catch(()=>{});const ts=(src.audio()||[]).filter(t=>t.readyState=='live'),ids=new Set(ts.map(t=>t.id));
@@ -4046,11 +4044,8 @@ function recEngine(src,mime,sink,vb){
     وساعتها الـ MediaRecorder بيسكت تمامًا (لا صوت ولا صورة) والتسجيل بيقف عند اللحظة دي.
     عشان كده: مسار الصوت بيدخل التسجيل بس لو الـ context شغّال فعلًا، وفيه حارس بيرجّعه ولو سكت التسجيل بيكمّل جزء جديد */
  const aTrack=direct||((ac&&ac.state=='running')?dest.stream.getAudioTracks()[0]:null);
- /* 📦 حجم الحصة: ساعة الحصة لازم تطلع تحت ٦٠ ميجا. كان 700 كيلو فيديو + 48 كيلو صوت = حوالي ١٠٤ ميجا للساعة.
-     180k video + 24k audio, 6 fps, VP9: measured 41.3 MB/hour on a handwriting scene.
-     If the content is heavy (screen share/video) the watchdog drops video to 100k automatically. */
- const ms=new MediaStream(aTrack?[cv.captureStream(6).getVideoTracks()[0],aTrack]:[cv.captureStream(6).getVideoTracks()[0]]);
- const rec=new MediaRecorder(ms,{mimeType:mime,videoBitsPerSecond:(vb||REC_VB),audioBitsPerSecond:24e3});
+ const ms=new MediaStream(aTrack?[cv.captureStream(10).getVideoTracks()[0],aTrack]:[cv.captureStream(10).getVideoTracks()[0]]);
+ const rec=new MediaRecorder(ms,{mimeType:mime,videoBitsPerSecond:7e5,audioBitsPerSecond:48e3});
  let n=0,stopT=()=>{},res,lastData=Date.now(),stopping=0;const fin=new Promise(r=>res=r);
  const tick=()=>{try{draw();if(++n%5==1)syncA()}catch(e){}};
  rec.ondataavailable=e=>{if(e.data&&e.data.size){lastData=Date.now();sink.push(e.data)}};
@@ -4071,19 +4066,10 @@ function recEngine(src,mime,sink,vb){
 function recStart(o,src,u,k,onSt){
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  const mime=recMime(),meta={id:'r'+Date.now()+Math.random().toString(36).slice(2,6),u,k,name:o.name+(mime.indexOf('mp4')>-1?'.mp4':'.webm'),mime,sid:'',off:0,n:0,f:o.f||'',c:o.c||''};
- const U=recUp(meta,onSt);let buf=[],bs=0,idx=0,tot=0,split=0;
- const VCAP=55*1048576;let rateCut=0;const RB={b:0,t0:0};   /* أي جزء يوصل ٥٥ ميجا بيقفل ويفتح جزء جديد — الحماية دي تضمن إن ملف واحد مايكبرش بلا حدود */
+ const U=recUp(meta,onSt);let buf=[],bs=0,idx=0;
  const eng=recEngine(src,mime,{
-  push:b=>{buf.push(b);bs+=b.size;tot+=b.size;
-   /* size budget: real average since lesson start; over 58 MB/h -> drop video to 100k and continue in a new part */
-   if(!RB.t0)RB.t0=Date.now();RB.b+=b.size;
-   if(!rateCut&&REC_VB>1e5){const hrs=(Date.now()-RB.t0)/3600000;
-    if(hrs>0.05&&RB.b/1048576/hrs>58){rateCut=1;REC_VB=1e5;
-     try{hEv('⬇️ حجم التسجيل بيزيد بسرعة — نزّلت جودة الفيديو تلقائيًا عشان الحصة تفضل تحت ٦٠ ميجا')}catch(e){}
-     setTimeout(()=>{try{eng.stop()}catch(e){}setTimeout(()=>{try{src.onstall&&src.onstall()}catch(e){}},400)},0)}}
-   if(!split&&tot>VCAP){split=1;try{hEv('✂️ التسجيل وصل '+Math.round(tot/1048576)+' ميجا — بيكمّل في جزء جديد عشان حجم الملف مايكبرش')}catch(e){}
-    setTimeout(()=>{try{eng.stop()}catch(e){}setTimeout(()=>{try{src.onstall&&src.onstall()}catch(e){}},400)},0)}while(bs>=REC_CH){const all=new Blob(buf,{type:mime});U.add({idx:idx++,blob:all.slice(0,REC_CH,mime),last:0});const rest=all.slice(REC_CH,all.size,mime);buf=[rest];bs=rest.size}},
-  done:()=>{U.add({idx:idx++,blob:new Blob(buf,{type:mime}),last:1});buf=[];bs=0}},REC_VB);
+  push:b=>{buf.push(b);bs+=b.size;while(bs>=REC_CH){const all=new Blob(buf,{type:mime});U.add({idx:idx++,blob:all.slice(0,REC_CH,mime),last:0});const rest=all.slice(REC_CH,all.size,mime);buf=[rest];bs=rest.size}},
+  done:()=>{U.add({idx:idx++,blob:new Blob(buf,{type:mime}),last:1});buf=[];bs=0}});
  RUPS.push(U);U.save();
  return{U,t0:Date.now(),stop:()=>eng.stop()}}
 async function recRecover(onSt){try{
@@ -5476,12 +5462,6 @@ function repJson(why){
  try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}
  return {
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
-  /* علامة الدور + معرّف الحصة: السيرفر بيستخدمهم عشان يبقى تقرير واحد لكل حصة ومن جهاز المعلم بس.
-     sid = جلسة الغرفة الحالية (صلاحية ساعتين) — نفس القيمة في كل تقارير الحصة، حتى بعد reload */
-  /* '' = مش عارف (صفحة رئيسية مثلًا) → السيرفر يعامله كـlegacy بالاسم والمدة بدل ما يترمي */
-  role:(role==='t'?'t':(role==='s'?'s':'')),
-  sid:(function(){try{const ss=ssGet();if(ss&&ss.rb)return String(ss.rb).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);
-    const t0=(typeof LOG!=='undefined'&&LOG.start)||sessT0||start;return String(Math.floor(t0/60000))}catch(e){return ''}})(),
   minutes:Math.max(0,Math.floor((((typeof endDone!=='undefined'&&endDone&&window.__closedAt)?window.__closedAt:now)-start)/60000)), closedBy:why||'end',
   teacher:{ name:String(name||''), ua:String(navigator.userAgent||'').slice(0,120),
    relay:cf.relay||'', rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0, lossMax:cf.loss||0,
