@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.31-fx';
+const VER='2027.01.32-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -3969,6 +3969,16 @@ function recUp(meta,onSt){
   if(recHold()){U.needDisk=1;sv();clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);return}
   U.q.push(c);sv();U.pump()};
  U.pump=async()=>{if(U.busy||U.fin)return;
+  /* 🧹 01.32: ملف مستحيل يكمل (اترفع منه كل اللي على الجهاز ومفيش بايت متبقي) بيخرج من الطابور
+     قبل ما نرفع منه ولا بايت — بدل ما يعيد رفع الموجود كله على الفاضي */
+  if((meta.off||0)<(meta.sz||0)&&!(await recLeft(meta))){
+   U.err='التسجيل ناقص — جزء مش موجود على الجهاز ('+(meta.off||0)+' من '+(meta.sz||0)+')';
+   try{hEv('⛔ ملف تسجيل مش هيكمل — اتمسح من الطابور: '+(meta.name||'')+' ('+Math.round((meta.off||0)/1048576)+' من '+Math.round((meta.sz||0)/1048576)+' ميجا)')}catch(e){}
+   try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'التسجيل ناقص — جزء مش موجود على الجهاز',at:Date.now()})}catch(e){}
+   try{await recDrop(meta.id)}catch(e){}
+   try{await rtx('meta','readwrite',s=>s.delete(meta.id))}catch(e){}
+   try{const _k=RUPS.indexOf(U);if(_k>-1)RUPS.splice(_k,1)}catch(e){}
+   U.busy=0;U.fin=1;onSt&&onSt();return}
   /* 🖍 السبورة/الواجب قبل الفيديو: لو فيه ملف مش فيديو لسه مستني، الفيديو بيستنى — عشان تخزينة فيديو متأخرة ماتزاحمش ملف سبورة */
   const _isVid2=/^video\//i.test(String(meta.mime||''))||/\.webm$/i.test(String(meta.name||''));
   if(_isVid2){try{const busyBoard=RUPS.some(function(o){return o!==U&&!o.fin&&!/^video\//i.test(String((o.meta&&o.meta.mime)||''))&&!/\.webm$/i.test(String((o.meta&&o.meta.name)||''))});if(busyBoard){clearTimeout(U.ht);U.ht=setTimeout(U.pump,20000);return}}catch(e){}}
