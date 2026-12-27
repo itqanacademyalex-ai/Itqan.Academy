@@ -191,7 +191,7 @@ export class QuizRoom {
     this.socks = new Set();
     this.timer = null;
     this.lastPush = 0;
-    this.lastStatus = '';
+    this.lastSig = '';
     this.state.blockConcurrencyWhile(async () => {
       this.room = (await this.state.storage.get('room')) || null;
       /* البنوك لازم تكون موجودة قبل أي سؤال: قراءة واحدة من المخزن عند فتح الغرفة، مش جوه اللعب */
@@ -219,10 +219,12 @@ export class QuizRoom {
   async presence() {
     if (!this.room) return;
     const now = Date.now();
-    const st = this.room.status;
-    if (st === this.lastStatus && now - this.lastPush < 15000) return;
-    this.lastPush = now; this.lastStatus = st;
     const r = this.room;
+    /* أي تغيير في الحالة أو اللاعبين أو النتيجة بيتبعت على طول؛ النبض العادي كل ١٥ ثانية */
+    const sig = r.status + '|' + r.score.join('-') + '|' +
+      r.seats.map(x => x ? (x.name + (x.connected ? '1' : '0')) : '-').join(',');
+    if (sig === this.lastSig && now - this.lastPush < 15000) return;
+    this.lastPush = now; this.lastSig = sig;
     await regCall(this.env, '/room', {
       code: r.code, status: r.status, created: r.created, updated: r.updated, score: r.score,
       bank: (r.cfg && r.cfg.topic) || '', goalsTo: (r.cfg && r.cfg.goalsTo) || 0, timeLeft: (r.cfg && r.cfg.timeLeft) || 0,
