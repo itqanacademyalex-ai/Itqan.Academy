@@ -61,7 +61,14 @@ export default {
     const url = new URL(req.url), origin = req.headers.get('Origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
 
-    if (url.pathname === '/q/health') return json({ ok: true, v: 1, dash: 1 }, 200, origin);
+    if (url.pathname === '/q/health') {
+      /* ?diag=1: بيقول هل سجل اللوحة شغال وكام غرفة شغالة دلوقتي — أرقام مجمّعة بس، مفيش أسماء */
+      if (url.searchParams.get('diag')) {
+        const j = await regCall(env, '/diag', {});
+        return json({ ok: true, v: 1, dash: 1, reg: !!j.ok, rooms: j.rooms || 0 }, 200, origin);
+      }
+      return json({ ok: true, v: 1, dash: 1 }, 200, origin);
+    }
 
     /* ===== عدّادات اللوحة =====
        الزيارة واللعبة المحلية بتيجي من الصفحة كحدث واحد لكل فتحة/ماتش، والخادم هو اللي بيعد.
