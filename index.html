@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.37-fx';
+const VER='2027.01.38-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -857,7 +857,7 @@ function dirOpen(){let m=$('#dirm');if(!m){m=document.createElement('div');m.id=
    row.append(nm,hwBtn('📝 الواجبات','#468f85',()=>hwPanel([{c:x.c,t:x.n||fmtCode(x.c),h,dir:1}])),hwBtn('📚 السبورات والفيديوهات','#33475a',()=>libOpen(x.c,x.n||fmtCode(x.c))));box.append(row)})};
   q.oninput=draw;draw();setTimeout(()=>q.focus(),50)};$('#dcd').addEventListener('keydown',e=>{if(e.key=='Enter')go()});
  /* لو المدير استرجع ملف الغرف الثابتة على جهازه: أزرار دخول سريعة لكل غرفة */
- const L=fxList();if(L.length)$('#dfx').innerHTML='<small style="color:#8f9cab">الغرف الثابتة:</small>'+L.map(x=>'<button class="w" style="background:#33475a;text-align:start" data-c="'+x.room+'">👁 '+esc(x.title||'غرفة')+(x.tn?' — '+esc(x.tn):'')+' <small style="direction:ltr">('+fmtCode(x.room)+')</small></button>').join('');
+ fxDraw();
  $('#dfx').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c));setTimeout(()=>$('#dpw').value?$('#dcd').focus():$('#dpw').focus(),50);
  $('#dout').onclick=()=>{if(!confirm('تمسح كلمة سر Academic Supervisor من الجهاز ده؟'))return;dirOut();window.DIROK=0;m.hidden=true;$('#dpw').value='';$('#dlv').innerHTML='';toast('🚪','اتمسحت من الجهاز ده')};
  /* 🟢 الحصص المفتوحة دلوقتي — بتتحدّث كل 15 ثانية وانت فاتح الشاشة، ودوسة واحدة تدخلك أي حصة */
@@ -882,7 +882,7 @@ function dirOpen(){let m=$('#dirm');if(!m){m=document.createElement('div');m.id=
    setTimeout(()=>{PRN=codes.length;merge()},9500);
    codes.forEach(c=>{let cn;try{cn=DPR.connect('itqan-'+c,{reliable:true})}catch(e){return}if(!cn)return;const t=setTimeout(()=>{try{cn.close()}catch(e){}},9000);
     cn.on('open',()=>{try{cn.send({t:'pk?'})}catch(e){}});cn.on('data',d=>{if(d&&d.t=='pk'&&/^[A-Za-z0-9_-]{86,88}$/.test(d.k||'')){clearTimeout(t);DKN[c]=d.k;PR[c]={c,at:Date.now()};merge();setTimeout(()=>{try{cn.close()}catch(e){}},300)}})})}catch(e){}};
- const draw=(L,old)=>{lv.innerHTML='<small style="color:#9fe0c9;font-weight:700">🟢 الحصص المفتوحة دلوقتي ('+L.length+')'+(old?' <span style="color:#8f9cab;font-weight:400">· بيتحدّث…</span>':'')+'</small>'+(L.length?L.map(x=>'<button class="w" style="background:linear-gradient(135deg,#4e9a8f,#3f8279);text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px" data-c="'+x.c+'"><span style="display:flex;flex-direction:column;line-height:1.5"><b>'+esc(x.n||'حصة')+'</b><small style="color:#d6f5ee">'+(x.t?'👩‍🏫 '+esc(x.t)+' · ':'')+fmtCode(x.c)+'</small></span><b style="flex:none">👁 ادخل</b></button>').join(''):'<small style="color:#8f9cab;line-height:1.8">مفيش حصص مفتوحة دلوقتي'+(PRN?' (اتأكدنا من '+PRN+' غرفة)':'')+' — القايمة بتتحدّث لوحدها، وأول ما معلم يفتح هتظهر هنا.</small>');
+ const draw=(L0,old)=>{window.LASTL=L0;window.LASTO=old;const L=dqF(L0);lv.innerHTML='<small style="color:#9fe0c9;font-weight:700">🟢 الحصص المفتوحة دلوقتي ('+L.length+(L.length!==L0.length?' من '+L0.length:'')+')'+(old?' <span style="color:#8f9cab;font-weight:400">· بيتحدّث…</span>':'')+'</small>'+(L.length?L.map(x=>'<button class="w" style="background:linear-gradient(135deg,#4e9a8f,#3f8279);text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px" data-c="'+x.c+'"><span style="display:flex;flex-direction:column;line-height:1.5"><b>'+esc(x.n||'حصة')+'</b><small style="color:#d6f5ee">'+(x.t?'👩‍🏫 '+esc(x.t)+' · ':'')+fmtCode(x.c)+'</small></span><b style="flex:none">👁 ادخل</b></button>').join(''):'<small style="color:#8f9cab;line-height:1.8">'+(L0.length?'مفيش حصة مطابقة للبحث':'مفيش حصص مفتوحة دلوقتي'+(PRN?' (اتأكدنا من '+PRN+' غرفة)':'')+' — القايمة بتتحدّث لوحدها، وأول ما معلم يفتح هتظهر هنا.')+'</small>');
   lv.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c))};
  /* آخر قايمة بتظهر على طول (من الجهاز)، والجديدة بتتجاب في الخلفية */
  try{const c=JSON.parse(localStorage.getItem('itqan_dlv')||'null');if(c&&Date.now()-c.at<6*3600e3&&dpwGet())draw(c.L.filter(x=>Date.now()-x.at<150000+(Date.now()-c.at)),1)}catch(e){}
@@ -903,7 +903,29 @@ function dirOpen(){let m=$('#dirm');if(!m){m=document.createElement('div');m.id=
  if(!lv.innerHTML&&dpwGet())lv.innerHTML='<small style="color:#8f9cab">⏳ بندوّر على الحصص المفتوحة…</small>';
  clearInterval(m._lv);clearInterval(m._pr);load();m._lv=setInterval(load,15000);if(dpwGet()){probe();m._pr=setInterval(probe,45000)}/* أول ما كلمة السر تتكتب القايمة بتتجاب على طول (مش لما تسيب الخانة أو بعد 15 ثانية) */
  let dt=0;const re=()=>{DIRK=null;delete lv.dataset.ok;clearTimeout(dt);dt=setTimeout(()=>{if($('#dpw').value.length>=4){lv.innerHTML='<small style="color:#8f9cab">⏳ بندوّر على الحصص المفتوحة…</small>';load();if(!m._pr){probe();m._pr=setInterval(probe,45000)}}},500)};
- $('#dpw').addEventListener('input',re);$('#dpw').addEventListener('keydown',e=>{if(e.key=='Enter'){clearTimeout(dt);DIRK=null;load()}})}
+ $('#dpw').addEventListener('input',re);$('#dpw').addEventListener('keydown',e=>{if(e.key=='Enter'){clearTimeout(dt);DIRK=null;load()}}) /* 🔎 سيرش المشرف (باسم المعلم أو اسم الحصة أو الكود) + زرار تحديث بيجيب الغرف الشغالة دلوقتي */
+ function normT(x){return String(x==null?'':x).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+ function dqQ(){const e=$('#dq');return e?normT(e.value):''}
+ function dqHit(n,t,c){return normT((n||'')+' '+(t||'')+' '+(c||'')).includes(dqQ())}
+ function dqF(L){const q=dqQ();return q?(L||[]).filter(x=>dqHit(x.n,x.t,x.c)):(L||[])}
+ function fxDraw(){const L=fxList(),q=dqQ(),F=q?L.filter(x=>dqHit(x.title,x.tn,x.room)):L,el=$('#dfx');if(!L.length){el.innerHTML='';return}
+  el.innerHTML='<small style="color:#8f9cab">'+(q?'الغرف الثابتة ('+F.length+' من '+L.length+')':'الغرف الثابتة:')+'</small>'+(F.length?F.map(x=>'<button class="w" style="background:#33475a;text-align:start" data-c="'+x.room+'">👁 '+esc(x.title||'غرفة')+(x.tn?' — '+esc(x.tn):'')+' <small style="direction:ltr">('+fmtCode(x.room)+')</small></button>').join(''):'<small style="color:#8f9cab;line-height:1.8">مفيش غرفة ثابتة مطابقة للبحث</small>');
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c))}
+ {const row=document.createElement('div');row.id='dfind';row.style.cssText='display:flex;gap:6px;align-items:stretch';
+  row.innerHTML='<input id="dq" type="search" placeholder="🔎 دوّر باسم المعلم أو اسم الحصة أو الكود" autocomplete="off" style="flex:1;min-width:0"><button class="w" id="dref" title="تحديث قايمة الغرف الشغالة دلوقتي" style="flex:none;background:#33475a;font-weight:700;padding:0 14px">🔄</button>';
+  lv.before(row);
+  $('#dq').addEventListener('input',()=>{fxDraw();if(window.LASTL)draw(window.LASTL,window.LASTO)});
+  $('#dref').onclick=async()=>{const b=$('#dref');if(b.dataset.busy)return;b.dataset.busy=1;b.textContent='⏳';
+   try{localStorage.removeItem('itqan_dlv')}catch(e){}
+   SRV=null;PR={};PRN=0;window.PRT=0;
+   if(!$('#dpw').value)lv.innerHTML='<small style="color:#e8a3a3;line-height:1.8">اكتب كلمة سر Academic Supervisor الأول عشان القايمة تتحمّل.</small>';
+   else{busy=0;const keep=window.LASTL||[];delete lv.dataset.ok;
+    if(keep.length)draw(keep,1);else lv.innerHTML='<small style="color:#8f9cab;line-height:1.8">⏳ بنجيب الغرف الشغالة دلوقتي…</small>';
+    try{await load()}catch(e){}
+    try{probe()}catch(e){}
+    if(lv.dataset.ok)try{toast('🔄','قايمة الغرف الشغالة اتحدّثت')}catch(e){}}
+   delete b.dataset.busy;b.textContent='🔄'}}
+}
 /* ===== مفتاح الغرفة الثابتة من «كود الحصة + كود المعلم» =====
    أي جهاز عليه الكودين بيطلّع نفس المفتاح بالظبط ← المعلم يفتح حصته بالكودين بس من أي جهاز، من غير لينك خاص ومن غير السكرتارية.
    (حساب المفتاح العام من الخاص على منحنى P-256 لأن WebCrypto محتاج الاتنين) */
