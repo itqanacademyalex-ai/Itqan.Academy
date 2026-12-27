@@ -6,8 +6,9 @@
    text is ordered by unicode-bidi:plaintext on the text elements themselves. */
 
 const KEY = 'qf_lang';
-let lang = 'en';
-try { const v = localStorage.getItem(KEY); if (v === 'ar') lang = 'ar'; } catch (e) {}
+/* الواجهة عربي افتراضيًا (المعلم وطلابه عرب) — والاختيار اللي بيتحفظ هو اللي بيمشي */
+let lang = 'ar';
+try { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'ar') lang = v; } catch (e) {}
 
 export const LANGS = ['en', 'ar'];
 export function getLang() { return lang; }
@@ -133,7 +134,21 @@ const DICT = {
   /* language switch */
   lang: { en: 'Language', ar: 'اللغة' },
   lang_en: { en: 'English', ar: 'English' },
-  lang_ar: { en: 'العربية', ar: 'العربية' }
+  lang_ar: { en: 'العربية', ar: 'العربية' },
+  /* ===== شاشة البداية ===== */
+  hero_title: { en: 'Quiz Football', ar: 'لعبة الكورة' },
+  hero_sub: { en: 'Pick the stage, the subject, the term and the lesson, then start the match.', ar: 'اختار المرحلة والمادة والفصل الدراسي والدرس، وبعدين ابدأ الماتش.' },
+  hero_t1: { en: 'Ready question banks', ar: 'بنوك أسئلة جاهزة' },
+  hero_t2: { en: 'Play vs the computer', ar: 'لاعب ضد الكمبيوتر' },
+  hero_t3: { en: 'Or two players with a room code', ar: 'أو اتنين بكود غرفة' },
+  pick_title: { en: 'Question bank', ar: 'بنك الأسئلة' },
+  pick_pdf: { en: 'Your PDF', ar: 'ملفك (PDF)' },
+  s_stage: { en: 'Stage', ar: 'المرحلة' },
+  s_subject: { en: 'Subject', ar: 'المادة' },
+  s_term: { en: 'Term', ar: 'الفصل الدراسي' },
+  s_lesson: { en: 'Lesson', ar: 'الدرس' },
+  more: { en: 'More settings', ar: 'إعدادات إضافية' },
+  pick_file: { en: 'Choose file', ar: 'اختار ملف' }
 };
 
 export function t(key) {

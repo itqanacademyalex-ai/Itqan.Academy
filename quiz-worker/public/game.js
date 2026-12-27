@@ -16,6 +16,8 @@ let dragAim=null,ballScr=null,lastShotType='',msgCol='#ffd84a',lastPick=-1,onlin
     lastKeeper=0,onlineStatus='';
 let htT=0;
 let half=1,halfLen=120,halfDone=false,offPitch=0,koT=0,koTeam=0,halfT=0,halfSwapped=false;
+/* ضربة البداية: اتنين من الفريق اللي بيبدأ واقفين في دايرة النص، واحد بيلعبها للتاني */
+let koA=2,koB=3,koPass=0,koFrom=[[.5,.5],[.5,.5]],msgY=0;
 let st='menu',nm=['Player 1','Player 2'],score=[0,0],poss=-1,bx=.5,bF=.5,bTo=.5,bT=1,cur,opts=[[],[]],done=false,qT=0,nextQ=0,timeLeft=240,goalsTo=3,topic='mix',msg='',msgT=0,cap='',capT=0,talk=true,S={},hold=[0,0],tk=[0,0],BG2=null;
 let AC;function bp(f,d,t){try{AC=AC||new AudioContext();const o=AC.createOscillator(),n=AC.createGain();o.type=t||'sine';o.frequency.value=f;n.gain.value=.08;o.connect(n);n.connect(AC.destination);o.start();n.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
 function roar(d){if(!talk)return;try{AC=AC||new AudioContext();const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++){const x=i/n;a[i]=(Math.random()*2-1)*(x<.15?x/.15:1-(x-.15)/.85)}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),n2=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900;n2.gain.value=.9;s.connect(f);f.connect(n2);n2.connect(AC.destination);s.start()}catch(e){}}
@@ -366,6 +368,8 @@ initTeams();
 /* قائمة نوع الأسئلة بتتبني من البنوك اللي وصلت من الخادم. لو لسه مجاتش، القائمة بتفضل
    بالمواضيع الحسابية واللعبة شغالة — أول ما توصل بتتضاف من غير ما نقلب اختيار اللاعب. */
 let topicPicked=false;
+/* تغيير موضوع الأسئلة من شاشة البداية الجديدة (أو من ملف الطالب) بيبلّغ الشاشة عشان تعرض الاختيار الصح */
+function tpSet(v){const s=document.getElementById('tp');if(!s)return;s.value=v;topicPicked=true;try{dispatchEvent(new Event('qf-tp'))}catch(e){}}
 function fillTopicSelect(){
   const s=document.getElementById("tp"); if(!s) return;
   const keep=topicPicked?s.value:'';
@@ -374,7 +378,8 @@ function fillTopicSelect(){
   Object.keys(BANKS).forEach(function(k){const o=document.createElement("option");o.value=k;o.textContent=BANKS[k].label;o.setAttribute('data-bank','1');f.appendChild(o)});
   s.insertBefore(f,s.firstChild);
   if(keep&&s.querySelector('option[value="'+keep+'"]')) s.value=keep;
-  else { const b=s.querySelector('option[data-bank]'); if(b) s.value=b.value }
+  else if(!document.getElementById('pickflow')) { const b=s.querySelector('option[data-bank]'); if(b) s.value=b.value }
+  try{dispatchEvent(new Event('qf-banks'))}catch(e){}
 }
 document.getElementById('tp').addEventListener('change',function(){topicPicked=true});
 fillTopicSelect();
@@ -410,7 +415,7 @@ function parseQs(text){text=text.replace(/\r/g,'').replace(/[\u200e\u200f]/g,'')
 $('qf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const inf=$('qinfo');inf.textContent=L('Reading '+f.name+' …','بنقرا '+f.name+' …');
  try{const txt=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text(),r=parseQs(txt);
   if(r.qs.length<2){inf.textContent=L('No questions found','مفيش أسئلة في الملف')+(txt.trim().length<20?L(' (no selectable text – scanned PDFs are not supported)',' (مفيش نص مقروء – ملفات PDF المصوّرة مش مدعومة)'):'')+L('. Check the format with "Sample format".','. شوف الشكل من "شكل الملف".');return}
-  bank=r.qs;deck=[];pfSkipped=r.skipped||0;const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');if($('pfr'))$('pfr').style.display='';$('tp').value='pdf';inf.textContent=L(''+bank.length+' questions loaded',''+bank.length+' أسئلة اتحمّلت')+(bank.length>300?L(' · over the 300 limit for an online room',' · أكتر من حد ٣٠٠ في غرفة أونلاين'):'')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
+  bank=r.qs;deck=[];pfSkipped=r.skipped||0;const o=$('opdf');o.disabled=false;o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')');if($('pfr'))$('pfr').style.display='';tpSet('pdf');inf.textContent=L(''+bank.length+' questions loaded',''+bank.length+' أسئلة اتحمّلت')+(bank.length>300?L(' · over the 300 limit for an online room',' · أكتر من حد ٣٠٠ في غرفة أونلاين'):'')+(r.skipped?L(' ('+r.skipped+' skipped – no answer found)',' ('+r.skipped+' اتخطّوا – مفيش إجابة)'):'')}
  catch(err){inf.textContent=L('Could not read this file.','مش قادرين نقرا الملف ده.')}};
 $('smp').onclick=()=>{const mc='1. What is 6 × 7?\nA) 40\nB) 42\nC) 45\nD) 48\nAnswer: B\n\n2. Which planet is called the Red Planet?\nA) Venus\nB) Mars\nC) Jupiter\nD) Saturn\nAnswer: B\n',oa='3. 15 + 27 = ?\nAnswer: 42\n';const o=$('smpov');if(o){$('smptext').textContent=mc;$('smptext2').textContent=oa;o.style.display='flex'}};
 /* ===== مراجعة الأسئلة المرفوعة: عدد، معاينة، تحذيرات، تعديل/مسح/خلط ===== */
@@ -457,14 +462,14 @@ function pfOpen(){ if($('pfov')){ $('pfov').style.display='flex'; pfRender() } }
   $('pfdone').onclick=function(){ ov.style.display='none' };
   ov.addEventListener('click',function(e){ if(e.target===ov) ov.style.display='none' });
   $('pfshuf').onclick=function(){ for(let i=bank.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bank[i],bank[j]]=[bank[j],bank[i]]} deck=[]; pfRender() };
-  $('pfclear').onclick=function(){ bank=[];deck=[];pfSkipped=0;pfRender(); $('pfr').style.display='none'; const o=$('opdf'); o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')$('tp').value='mix'; if($('qinfo'))$('qinfo').textContent=L('Your questions were cleared.','أسئلتك اتشالت.') };
+  $('pfclear').onclick=function(){ bank=[];deck=[];pfSkipped=0;pfRender(); $('pfr').style.display='none'; const o=$('opdf'); o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')tpSet('mix'); if($('qinfo'))$('qinfo').textContent=L('Your questions were cleared.','أسئلتك اتشالت.') };
   $('pflist').addEventListener('click',function(e){
     const btn=e.target.closest('button[data-act]'); if(!btn) return;
     const row=e.target.closest('.pfi'); const i=+row.dataset.i; const act=btn.dataset.act;
     if(act==='edit') pfEdit(i);
     else if(act==='save') pfSave(i);
     else if(act==='cancel') pfRender();
-    else if(act==='del'){ bank.splice(i,1); deck=[]; pfRender(); const o=$('opdf'); o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(!bank.length){$('pfr').style.display='none'; o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')$('tp').value='mix'} }
+    else if(act==='del'){ bank.splice(i,1); deck=[]; pfRender(); const o=$('opdf'); o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(!bank.length){$('pfr').style.display='none'; o.disabled=true; o.textContent=L('My questions (PDF)','أسئلتي (PDF)'); if($('tp').value==='pdf')tpSet('mix')} }
   });
 })();
 
@@ -889,14 +894,32 @@ addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
 addEventListener('keyup',e=>{for(let p=0;p<2;p++){const i=KEYS[p].indexOf(e.code);if((i==0&&hold[p]==-1)||(i==2&&hold[p]==1))hold[p]=0}});
 function startKickoff(team){st='kickoff';koT=0;koTeam=team;offPitch=0;poss=-1;bx=bF=bTo=.5;bT=1;kickoff();initTeams();
- try{const kp=T[team][2];if(kp){kp.u=.5;kp.v=.5;kp.ph=0;kp.sp=0}}catch(e){}
- msg=team?L('KICK OFF - '+nm[1],'ضربة البداية - '+nm[1]):L('KICK OFF - '+nm[0],'ضربة البداية - '+nm[0]);msgT=1.5;
+ koPass=0;koA=2;koB=3;
+ try{const d=dirOf(team),A=T[team][koA],B=T[team][koB];
+  if(A&&B){koFrom=[[A.u,A.v],[B.u,B.v]];
+   A.u=.5-d*.030;A.v=.5;A.ph=0;A.sp=0;A.f=d;
+   B.u=.5-d*.075;B.v=.5+.055;B.ph=1.7;B.sp=0;B.f=d}}catch(e){}
+ msg=team?L('KICK OFF - '+nm[1],'ضربة البداية - '+nm[1]):L('KICK OFF - '+nm[0],'ضربة البداية - '+nm[0]);msgT=1.5;msgY=-118;
  try{speak(L('Kick off!','ضربة البداية!'),.6)}catch(e){}}
 function startHalfTime(){st='halftime';halfT=0;halfSwapped=false;msg=L('HALF TIME','راحة بين الشوطين');msgT=2.6;
  for(let p=0;p<2;p++)try{$('h'+p).classList.add('closed')}catch(e){}
  try{speak(L('Half time. '+nm[0]+' '+score[0]+', '+nm[1]+' '+score[1]+'.','راحة بين الشوطين. '+nm[0]+' '+score[0]+'، '+nm[1]+' '+score[1]+'.'),.7)}catch(e){}}
 function update(dt){ if(paused)return;if(online)return updateOnline(dt);if(st=='menu'||st=='end')return;
- if(st==='kickoff'){koT+=dt;if(koT>=1.5){st='play';backUI();newQ()}return}
+ if(st==='kickoff'){koT+=dt;msgT=Math.max(0,msgT-dt);
+  const kA=T[koTeam]&&T[koTeam][koA],kB=T[koTeam]&&T[koTeam][koB];
+  if(kA&&kB){const kd=dirOf(koTeam),e=Math.min(1,koT/.55),k=1-(1-e)*(1-e);
+   kA.u=koFrom[0][0]+((.5-kd*.030)-koFrom[0][0])*k;kA.v=koFrom[0][1]+(.5-koFrom[0][1])*k;
+   kB.u=koFrom[1][0]+((.5-kd*.075)-koFrom[1][0])*k;kB.v=koFrom[1][1]+((.5+.055)-koFrom[1][1])*k;
+   if(!koPass&&koT>=1.0){koPass=1;try{bp(300,.1,'triangle')}catch(e){}}
+   if(koPass){const p=Math.min(1,(koT-1.0)/.32);
+    bu=.5+(kB.u-.5)*p;bv=.5+(kB.v-.5)*p;
+    if(p>=1)H={t:koTeam,i:koB}}}
+  /* وقت السنترة: كل فريق واقف في أرضه، محدش بيعدّي خط النص */
+  for(let t=0;t<2;t++){const dd=dirOf(t);
+   for(let i=0;i<TEAM_N;i++){const p=T[t][i];if(!p)continue;
+    if(dd>0){if(p.u>.5-.02){p.u=1-p.u;if(p.u>.5-.02)p.u=.5-.02;if(p.u<.03)p.u=.03}}
+    else{if(p.u<.5+.02){p.u=1-p.u;if(p.u<.5+.02)p.u=.5+.02;if(p.u>.97)p.u=.97}}}}
+  if(koT>=1.5){st='play';msgY=0;backUI();newQ()}return}
  if(st==='halftime'){halfT+=dt;
   offPitch=halfT<0.8?halfT/0.8:(halfT<1.9?1:(halfT<2.7?1-(halfT-1.9)/0.8:0));
   if(halfT>2.1&&!halfSwapped){halfSwapped=true;half=2;initTeams()}
@@ -1082,10 +1105,10 @@ function draw(){const tm=performance.now()/1000;if(R2&&st!='shoot'){R2.play(r2sn
  if(msgT>0){let big=msg.length>11?40:54;
   if(msgPop){const ag=performance.now()-msgPop;if(ag<420)big*=.55+.62*Math.min(1,ag/360);else msgPop=0}
   g.textAlign='center';g.direction=dirOfText(msg);g.font='900 '+big+'px '+FONT;
-  const mw=g.measureText(msg).width+44,rx=CW/2-mw/2,ry=CH/2-big/2-10,rh=big+26,rr=14;
+  const mw=g.measureText(msg).width+44,rx=CW/2-mw/2,ry=CH/2-big/2-10+msgY,rh=big+26,rr=14;
   g.fillStyle='rgba(4,8,18,.78)';g.beginPath();g.moveTo(rx+rr,ry);g.arcTo(rx+mw,ry,rx+mw,ry+rh,rr);g.arcTo(rx+mw,ry+rh,rx,ry+rh,rr);g.arcTo(rx,ry+rh,rx,ry,rr);g.arcTo(rx,ry,rx+mw,ry,rr);g.fill();
   g.strokeStyle=msgCol||'#ffd84a';g.lineWidth=3;g.stroke();
-  g.fillStyle=msgCol||'#ffd84a';g.fillText(msg,CW/2,CH/2+big/2-2)}
+  g.fillStyle=msgCol||'#ffd84a';g.fillText(msg,CW/2,CH/2+big/2-2+msgY)}
  if(capT>0&&cap){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,CH-30,CW,30);g.fillStyle='#fff';g.font='italic 17px '+FONT;g.textAlign='center';g.direction=dirOfText(cap);g.fillText(''+cap,CW/2,CH-9)}g.direction='ltr'}
 let last=0;(function loop(ms){const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;update(dt);draw();requestAnimationFrame(loop)})(0);
 
@@ -1175,7 +1198,7 @@ function setOnlineUI(on){
   /* صاحب الغرفة اللي حمّل ملف أسئلة يقدر يختار أسئلته في الأونلاين كمان */
   try{
     const o=$('opdf');
-    if(o){ o.disabled=!(bank.length); if(bank.length){ o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(on&&host)$('tp').value='pdf'; } }
+    if(o){ o.disabled=!(bank.length); if(bank.length){ o.textContent=L('My questions ('+bank.length+')','أسئلتي ('+bank.length+')'); if(on&&host)tpSet('pdf'); } }
   }catch(e){}
   if($('l0'))$('l0').style.display=on?'none':'';
   if($('l1'))$('l1').style.display=on?'none':(mode===1?'none':'');

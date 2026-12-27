@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Quiz Football</title>
+<meta charset="utf-8">
 <script>try{if(new URLSearchParams(location.search).get('rv')==='2')document.documentElement.className+=' rv2'}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -153,29 +153,199 @@ html[lang=ar] #smpbox{text-align:right}
 html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 /* the sample is a file layout: always left-to-right, whatever the interface language */
 #smpbox pre{direction:ltr;text-align:left;unicode-bidi:isolate}
+
+/* ===== خط كايرو (نفس خط الموقع الكبير) ===== */
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(cairo-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(cairo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{font-family:Cairo,'Segoe UI',Tahoma,Arial,sans-serif}
+
+/* ===== شاشة البداية ===== */
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:16px;text-align:start;
+ background:radial-gradient(1100px 640px at 88% -14%,#153a6b 0%,rgba(21,58,107,0) 62%),radial-gradient(820px 560px at -8% 108%,#0c2f36 0%,rgba(12,47,54,0) 58%),#050a14}
+#mw{direction:rtl;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;width:100%;max-width:1200px;align-items:stretch;min-height:0}
+html[lang=en] #mw{direction:ltr}
+
+/* الصورة الرئيسية: الكاس + اللاعبين شفافين */
+#hero{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,#0a1526 0%,#0a1a18 60%,#060f0c 100%);min-height:470px;box-shadow:0 30px 70px -40px #000}
+#hero .hglow{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:120%;height:52%;background:radial-gradient(ellipse 46% 62% at 50% 58%,rgba(255,186,60,.20),rgba(255,186,60,0) 72%),radial-gradient(closest-side,rgba(90,200,150,.22),rgba(90,200,150,0) 72%);pointer-events:none}
+#hero .hp{position:absolute;bottom:46px;height:58%;width:auto;opacity:1;filter:drop-shadow(0 14px 28px rgba(0,0,0,.6));
+ -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 6%,#000 18%);
+ mask-image:linear-gradient(to top,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 6%,#000 18%)}
+#hero .hp.p1{left:-2%}
+#hero .hp.p2{right:-7%}
+#hero .hbgm{display:block;position:absolute;left:50%;bottom:46px;transform:translateX(-50%);height:47%;width:auto;max-width:none;filter:drop-shadow(0 10px 26px rgba(0,0,0,.6));pointer-events:none;
+ -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,0) 0%,rgba(0,0,0,.45) 2.5%,rgba(0,0,0,.92) 6.5%,#000 11%);
+ mask-image:linear-gradient(to top,rgba(0,0,0,0) 0%,rgba(0,0,0,.45) 2.5%,rgba(0,0,0,.92) 6.5%,#000 11%)}
+#hero .hbrand{display:flex;align-items:center;gap:14px;margin-bottom:2px}
+#hero .hlogo{width:62px;height:62px;border-radius:50%;flex:none;background:#0a1526;
+ box-shadow:0 10px 26px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.16),0 0 34px rgba(90,200,150,.35)}
+#hero .hbg{display:none}
+#hero .hscrim{position:absolute;inset:0;background:
+ linear-gradient(to bottom,rgba(5,10,20,.92) 0%,rgba(5,10,20,.62) 18%,rgba(5,10,20,.05) 38%,rgba(5,10,20,.12) 58%,rgba(5,10,20,.62) 80%,rgba(5,10,20,.94) 100%)}
+#hero .htxt{position:absolute;inset:0 0 auto 0;padding:16px 20px 0;display:flex;flex-direction:column;gap:4px}
+#hero .hfoot{position:absolute;inset:auto 0 0 0;height:52px;display:flex;align-items:center;justify-content:center;padding:0 12px;background:linear-gradient(to top,rgba(3,9,8,.97) 0%,rgba(4,11,10,.94) 58%,rgba(5,13,11,.55) 82%,rgba(5,13,11,0) 100%)}
+#hero .kick{font-size:13px;font-weight:800;letter-spacing:.14em;color:#ffd84a}
+#hero h1{margin:0;font-size:clamp(25px,2.5vw,34px);font-weight:900;color:#fff;line-height:1.15;text-shadow:0 6px 24px rgba(0,0,0,.65)}
+#hero .hsub{margin:2px 0 0;font-size:12.5px;line-height:1.55;color:#d8e6f8;max-width:31ch;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+#hero .htags{display:flex;flex-wrap:nowrap;gap:6px;margin:0;justify-content:center}
+#hero .htags span{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);color:#dfe9f8}
+
+/* لوحة الاختيار */
+#panel{display:flex;flex-direction:column;gap:9px;min-width:0}
+#pickflow{background:linear-gradient(180deg,rgba(15,27,49,.95),rgba(9,19,35,.97));border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:12px 15px 11px;display:flex;flex-direction:column;gap:8px;box-shadow:0 24px 60px -42px #000}
+.pfTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pfTop h2{margin:0;font-size:14.5px;font-weight:800;color:#ffd84a}
+.pfStats{font-size:11px;font-weight:700;color:#7f97b8;margin-inline-start:auto}
+.pfPdf{display:none;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:#2f6df0;color:#fff}
+.pfPdf.on{display:inline-flex}
+.step{display:grid;grid-template-columns:86px minmax(0,1fr);gap:9px;align-items:center;transition:opacity .18s}
+.step.off{opacity:.4}
+.step .sl{font-size:12px;font-weight:800;color:#8fa8c8;line-height:1.25}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:0;flex:1;min-width:0}
+.chips .hint{font-size:12px;color:#6f87a6;font-weight:700}
+.sv{display:none}
+#pickflow .picksel{font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;width:100%;min-width:0;height:30px;padding:0 10px;padding-inline-end:28px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background-color:rgba(255,255,255,.06);color:#e9f0fb;cursor:pointer;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.2 4.6 6 8.4l3.8-3.8' fill='none' stroke='%23a8bdd8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 9px center;transition:background-color .15s,border-color .15s}
+#pickflow .picksel:hover{border-color:rgba(255,255,255,.3);background-color:rgba(255,255,255,.11)}
+#pickflow .picksel.has{border-color:rgba(255,216,74,.8);background-color:rgba(255,216,74,.10);color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.2 4.6 6 8.4l3.8-3.8' fill='none' stroke='%23ffd84a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#pickflow .picksel:disabled{opacity:.5;cursor:default;background-color:rgba(255,255,255,.03)}
+#pickflow .picksel:focus-visible{outline:2px solid #2f6df0;outline-offset:1px}
+#pickflow .picksel option{background:#0e1b30;color:#e9f0fb;font-weight:700}
+html[lang="en"] #pickflow .picksel{background-position:right 9px center}
+.pfSum{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:#c6d7ee;border-top:1px dashed rgba(255,255,255,.13);padding-top:8px;min-height:19px}
+.pfSum b{color:#ffd84a;font-weight:800}
+.pfSum .ok{color:#5ce08a;font-weight:900}
+.pfSum .dim{opacity:.72}
+
+/* إعدادات المباراة */
+#cfg{display:grid;grid-template-columns:1.05fr .88fr 1.45fr .78fr auto;gap:7px 8px;background:rgba(11,21,38,.86);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:9px 11px;align-items:end}
+html[lang="ar"] .hsub,html[lang="ar"] .htags span,html[lang="ar"] .hfoot .hsub,html[lang="ar"] [data-i18n]{unicode-bidi:plaintext;direction:rtl}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:#8fa8c8;min-width:0}
+.fld select,.fld input:not([type=color]):not([type=file]){font:inherit;font-size:11.5px;font-weight:700;color:#fff;background:#132238;border:1px solid #24354f;border-radius:9px;padding:6px 6px;width:100%;min-width:0;text-overflow:ellipsis}
+.fld select:focus,.fld input:focus{outline:2px solid #2f6df0;outline-offset:1px}
+.chk{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#c6d7ee;padding-bottom:8px}
+.chk input{width:16px;height:16px;accent-color:#ffd84a}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:7px 9px;background:rgba(11,21,38,.86);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:9px 11px}
+.ni{display:flex;gap:6px;align-items:center}
+.ni input:not([type=color]){flex:1;min-width:0}
+.ni input[type=color]{flex:0 0 34px;width:34px;height:32px;padding:0;border:1px solid #24354f;border-radius:9px;background:#132238;cursor:pointer}
+#cmsg{grid-column:1/-1;color:#ffd84a;font-size:11.5px;min-height:1em}
+.pdfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(11,21,38,.86);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:8px 11px}
+.pdfrow .plabel{font-size:11px;font-weight:800;color:#8fa8c8}
+.filewrap{position:relative;display:inline-flex;align-items:center}
+.filewrap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.filebtn{font-size:11.5px;font-weight:800;border-radius:999px;padding:7px 14px;background:#2f6df0;color:#fff;cursor:pointer}
+.fname{font-size:11.5px;color:#9fb3d1;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfrow button{font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:999px;padding:7px 13px;background:#2f6df0;color:#fff;cursor:pointer}
+.pdfrow button#smp{background:rgba(255,255,255,.16)}
+#qinfo{font-size:11.5px;color:#c6d7ee;min-height:0}
+.aux{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:start}
+details.more,details#rules{background:rgba(11,21,38,.86);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:0 12px}
+details.more>summary,details#rules>summary{list-style:none;cursor:pointer;padding:9px 0;font-size:11.5px;font-weight:800;color:#a9c0dd;display:flex;align-items:center;gap:6px}
+details.more>summary::-webkit-details-marker,details#rules>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:'+';color:#ffd84a;font-weight:900}
+details.more[open]>summary::before{content:'−'}
+details.more .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 0 9px;font-size:11.5px;color:#8fa8c8;font-weight:800}
+details#rules ol{margin:0 0 10px;padding-inline-start:17px;display:flex;flex-direction:column;gap:4px}
+details#rules li{font-size:12px;line-height:1.45;color:#dbe6f7}
+#go{align-self:stretch;font:inherit;font-weight:900;font-size:18px;padding:11px 26px;border:0;border-radius:14px;cursor:pointer;color:#14181f;
+ background:linear-gradient(180deg,#ffe071,#f2b201);box-shadow:0 16px 34px -18px rgba(255,200,40,.75)}
+#go:active{transform:translateY(1px)}
+
+@media (max-width:940px){
+ #menu{padding:9px;align-items:flex-start}
+ #mw{grid-template-columns:1fr;gap:9px;max-width:620px}
+ #hero{min-height:0;height:252px;border-radius:18px}
+ #hero .hp{height:52%;bottom:0}
+ #hero .hp.p1{left:0%}
+ #hero .hp.p2{right:1%}
+ #hero .hlogo{width:40px;height:40px}
+ #hero .hbrand{gap:10px;margin-bottom:2px;justify-content:center}
+ #hero .hbg{display:none}
+ #hero .hbgm{display:block;position:absolute;left:50%;bottom:1%;transform:translateX(-50%);height:44%;width:auto;max-width:none;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.55));pointer-events:none}
+ #hero .hscrim{background:linear-gradient(to bottom,rgba(5,10,20,.92) 0%,rgba(5,10,20,.66) 38%,rgba(5,10,20,.10) 72%,rgba(5,10,20,.35) 100%)}
+ #hero .htxt{inset:0 0 auto 0;padding:12px 14px 0;gap:3px;align-items:center;text-align:center}
+ #hero .hfoot{display:none}
+ #hero h1{font-size:22px}
+ #hero .kick{font-size:11px;letter-spacing:.12em}
+ #hero .hsub{font-size:11px;line-height:1.45;max-width:30ch;margin-top:3px;text-align:center}
+ html[lang=en] #hero .hbg{left:auto;right:0;
+  -webkit-mask-image:linear-gradient(to left,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 26%,rgba(0,0,0,1) 100%);
+  mask-image:linear-gradient(to left,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 26%,rgba(0,0,0,1) 100%)}
+ html[lang=en] #hero .hscrim{background:linear-gradient(to left,rgba(5,10,20,0) 34%,rgba(5,10,20,.55) 58%,rgba(5,10,20,.88) 100%)}
+ #hero .htags{display:none}
+ .step{grid-template-columns:1fr;gap:4px}
+ .step .sl{font-size:11px}
+ #pickflow .picksel{height:32px;font-size:12.5px}
+ #cfg{grid-template-columns:1fr 1fr}
+ .names{grid-template-columns:1fr}
+ .aux{grid-template-columns:1fr}
+}
 </style></head><body>
 <div id="hud"><span class="tm" id="n0" style="background:#2f6df0"></span><b id="sc">0 - 0</b><span class="tm" id="n1" style="background:#e03a3a"></span><i id="tm">4:00</i><button id="pauseb" data-i18n-title="hud_pause" title="Pause">II</button><button id="snd" data-i18n-title="hud_snd" title="Commentary on/off">&#9834;</button></div>
 <canvas id="cv"></canvas>
 <div id="hv"><section class="h" id="h0"></section><section class="h" id="h1"></section></div>
-<div id="menu"><h1>Quiz Football</h1>
-<div id="rules"><h2 data-i18n="rules">How to play</h2><ol>
+<div id="menu"><div id="mw">
+<aside id="hero">
+ <div class="hglow"></div>
+ <div class="hscrim"></div>
+ <img class="hbgm" src="trophy-cut.png" alt="">
+ <img class="hp p1" src="p1-dembele.png" alt="">
+ <img class="hp p2" src="p2-yamal.png" alt="">
+ <div class="htxt">
+  <div class="hbrand"><img class="hlogo" src="icon-192.png" alt="Itqan Academy"><span class="kick">ITQAN FOOTBALL QUIZ</span></div>
+  <h1 data-i18n="hero_title">لعبة الكورة</h1>
+  <p class="hsub" data-i18n="hero_sub">أسئلة المراجعة في ماتش كورة — اختار المرحلة والمادة والدرس وابدأ.</p>
+ </div>
+ <div class="hfoot">
+  <div class="htags"><span data-i18n="hero_t1">بنوك أسئلة جاهزة</span><span data-i18n="hero_t2">لاعب ضد الكمبيوتر</span><span data-i18n="hero_t3">أونلاين بكود غرفة</span></div>
+ </div>
+</aside>
+<main id="panel">
+<section id="pickflow">
+ <div class="pfTop"><h2 data-i18n="pick_title">بنك الأسئلة</h2><span id="pfStats" class="pfStats"></span><span id="pfPdf" class="pfPdf" data-i18n="pick_pdf">ملفك (PDF)</span></div>
+ <div class="step"><div class="sl" data-i18n="s_stage">المرحلة</div><div class="srow"><div class="chips" id="chStage"></div><i class="sv" id="vStage"></i></div></div>
+ <div class="step"><div class="sl" data-i18n="s_subject">المادة</div><div class="srow"><div class="chips" id="chSubject"></div><i class="sv" id="vSubject"></i></div></div>
+ <div class="step"><div class="sl" data-i18n="s_term">الفصل الدراسي</div><div class="srow"><div class="chips" id="chTerm"></div><i class="sv" id="vTerm"></i></div></div>
+ <div class="step"><div class="sl" data-i18n="s_lesson">الدرس</div><div class="srow"><div class="chips" id="chLesson"></div><i class="sv" id="vLesson"></i></div></div>
+ <div id="pfSum" class="pfSum"></div>
+</section>
+<section id="cfg">
+ <label class="fld"><span data-i18n="mode">الوضع</span><select id="md"><option value="2" selected data-i18n="m2">2 Players</option><option value="1" data-i18n="m1">1 Player (vs computer)</option><option value="online" data-i18n="monline">Online — 2 devices</option></select></label>
+ <label class="fld" id="cdrow" style="display:none"><span data-i18n="comp">Computer</span><select id="cd"><option value="easy" data-i18n="easy">Easy</option><option value="med" selected data-i18n="medium">Medium</option><option value="hard" data-i18n="hard">Hard</option></select></label>
+ <label class="fld"><span data-i18n="firstto">First to</span><select id="gl"><option value="2" data-i18n="g2">2 goals</option><option value="3" selected data-i18n="g3">3 goals</option><option value="5" data-i18n="g5">5 goals</option></select></label>
+ <label class="fld"><span data-i18n="time">Time</span><select id="tl"><option value="120" data-i18n="t2">2 min</option><option value="240" selected data-i18n="t4">4 min</option><option value="360" data-i18n="t6">6 min</option></select></label>
+ <label class="fld"><span data-i18n="lang">Language</span><select id="lang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+ <label class="chk"><input type="checkbox" id="cm" checked> <span data-i18n="voice">Voice commentary</span></label>
+</section>
+<section class="names">
+ <label class="fld" id="l0"><span id="lb0" data-i18n="blue">Blue</span><div class="ni"><input id="i0" value="Player 1"><input type="color" id="c0" value="#2f6df0" title="Shirt colour"></div></label>
+ <label class="fld" id="l1"><span id="lb1" data-i18n="red">Red</span><div class="ni"><input id="i1" value="Player 2"><input type="color" id="c1" value="#e03a3a" title="Shirt colour"></div></label>
+ <span id="cmsg"></span>
+</section>
+<section class="pdfrow" id="pdfrow">
+ <span class="plabel" data-i18n="yourqs">Your questions</span>
+ <label class="filewrap"><span class="filebtn" data-i18n="pick_file">اختار ملف</span><input type="file" id="qf" accept=".pdf,.txt,.csv"></label>
+ <span id="qfname" class="fname"></span>
+ <button id="pfr" type="button" style="display:none" data-i18n="pf_review">Review</button>
+ <button id="smp" type="button" data-i18n="sample">Sample format</button>
+</section>
+<div id="qinfo"></div>
+<div class="aux"><details class="more">
+ <summary data-i18n="more">More settings</summary>
+ <div class="mrow"><span id="lbx0" data-i18n="badge">Badge</span><span class="bds" id="bd0"></span></div>
+ <div class="mrow"><span id="lbx1" data-i18n="badge">Badge</span><span class="bds" id="bd1"></span></div>
+ <div class="mrow" id="qtrow"><label class="fld"><span data-i18n="quality">Quality</span><select id="qt"><option value="auto" selected data-i18n="qauto">Auto</option><option value="low" data-i18n="qlow">Low</option><option value="med" data-i18n="qmed">Medium</option><option value="high" data-i18n="qhigh">High</option></select></label></div>
+</details>
+<details id="rules"><summary data-i18n="rules">How to play</summary><ol>
 <li data-i18n="r1">Answer first to win the ball.</li>
 <li data-i18n="r2">Keep answering correctly to pass up the pitch.</li>
 <li data-i18n="r3">Drag the ball toward the goal to shoot.</li>
 <li data-i18n="r4">A correct answer in under 5 seconds with the ball past halfway fires a rocket.</li>
 <li data-i18n="r5">Two wrong answers in a row is a foul: free kick for the opponent.</li>
 <li data-i18n="r6">The keeper answers a question to save: right is a save, wrong or 5 seconds is a goal.</li>
-</ol></div>
-<p id="mt">One player against the computer, two students on one screen, or <b>online</b>: each student on their own device with a room code. Answer first to win the ball. Keep answering correctly to pass up the pitch, then <b>drag the ball</b> toward the goal to shoot! The other player (or the computer) is the goalkeeper. You can also load your own questions from a PDF.<br>Keyboard: Blue A S D F · Red J K L ; &nbsp;|&nbsp; Shoot: drag the ball toward the goal (or press your keys) &nbsp;|&nbsp; Keeper: answer the keeper question</p>
-<div class="row"><label><span data-i18n="mode">Mode</span> <select id="md"><option value="2" selected data-i18n="m2">2 Players</option><option value="1" data-i18n="m1">1 Player (vs computer)</option><option value="online" data-i18n="monline">Online — 2 devices</option></select></label><label id="cdrow" style="display:none"><span data-i18n="comp">Computer</span> <select id="cd"><option value="easy" data-i18n="easy">Easy</option><option value="med" selected data-i18n="medium">Medium</option><option value="hard" data-i18n="hard">Hard</option></select></label><label id="l0"><span id="lb0" data-i18n="blue">Blue</span> <input id="i0" value="Player 1"> <input type="color" id="c0" value="#2f6df0" title="Shirt colour"></label><label id="l1"><span id="lb1" data-i18n="red">Red</span> <input id="i1" value="Player 2"> <input type="color" id="c1" value="#e03a3a" title="Shirt colour"></label><span id="cmsg" style="color:#ffd84a;font-size:13px;min-height:1em"></span><label><span data-i18n="lang">Language</span> <select id="lang"><option value="en">English</option><option value="ar">العربية</option></select></label></div>
-<div class="row bdrow"><span id="lbx0" data-i18n="badge">Badge</span><span class="bds" id="bd0"></span></div>
-<div class="row bdrow"><span id="lbx1" data-i18n="badge">Badge</span><span class="bds" id="bd1"></span></div>
-<div class="row"><label><span data-i18n="questions">Questions</span> <select id="tp"><option value="mix" data-i18n="topic_mix">Mixed</option><option value="mul" data-i18n="topic_mul">Multiplication</option><option value="add" data-i18n="topic_add">Add &amp; Subtract</option><option value="div" data-i18n="topic_div">Division</option><option value="frac" data-i18n="topic_frac">Fractions</option><option value="gcf" data-i18n="topic_gcf">GCF</option><option value="lcm" data-i18n="topic_lcm">LCM</option><option value="pct" data-i18n="topic_pct">Percentages</option><option value="pdf" id="opdf" disabled data-i18n="topic_pdf">My questions (PDF)</option></select></label>
-<label><span data-i18n="firstto">First to</span> <select id="gl"><option value="2" data-i18n="g2">2 goals</option><option value="3" selected data-i18n="g3">3 goals</option><option value="5" data-i18n="g5">5 goals</option></select></label>
-<label><span data-i18n="time">Time</span> <select id="tl"><option value="120" data-i18n="t2">2 min</option><option value="240" selected data-i18n="t4">4 min</option><option value="360" data-i18n="t6">6 min</option></select></label>
-<label><input type="checkbox" id="cm" checked> <span data-i18n="voice">Voice commentary</span></label></div>
-<div class="row" id="qtrow"><label><span data-i18n="quality">Quality</span> <select id="qt"><option value="auto" selected data-i18n="qauto">Auto</option><option value="low" data-i18n="qlow">Low</option><option value="med" data-i18n="qmed">Medium</option><option value="high" data-i18n="qhigh">High</option></select></label></div>
-<div class="row" id="pdfrow"><label><span data-i18n="yourqs">Your questions</span> <input type="file" id="qf" accept=".pdf,.txt,.csv"></label><button id="pfr" type="button" style="display:none;font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#2f6df0;color:#fff;cursor:pointer" data-i18n="pf_review">Review</button><button id="smp" type="button" style="font:inherit;font-size:14px;border:0;border-radius:20px;padding:8px 16px;background:#ffffff33;color:#fff;cursor:pointer" data-i18n="sample">Sample format</button></div><div id="qinfo" style="min-height:1.3em;font-size:15px;max-width:640px"></div>
+</ol></details></div>
+<p id="mt"></p>
 <div id="lobby">
  <div id="lsum"></div>
  <div class="lrow" id="lnm"><label><span data-i18n="yourname">Your name</span> <input id="onm" maxlength="16" data-i18n-ph="yourname" placeholder="Your name" value=""></label></div>
@@ -188,8 +358,12 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
    <canvas id="lqr" width="200" height="200"></canvas></div>
   <div class="lrow"><button id="readyb" type="button">Ready</button><button id="startb" type="button" disabled data-i18n="start">Start match</button><button id="leaveb" type="button" class="alt" data-i18n="leave">Leave room</button></div></div>
 </div>
-<button id="go" data-i18n="start">Start match</button></div>
-</div>
+<select id="tp" hidden aria-hidden="true" tabindex="-1">
+<option value="mix" data-i18n="topic_mix">Mixed</option><option value="mul" data-i18n="topic_mul">Multiplication</option><option value="add" data-i18n="topic_add">Add &amp; Subtract</option><option value="div" data-i18n="topic_div">Division</option><option value="frac" data-i18n="topic_frac">Fractions</option><option value="gcf" data-i18n="topic_gcf">GCF</option><option value="lcm" data-i18n="topic_lcm">LCM</option><option value="pct" data-i18n="topic_pct">Percentages</option><option value="pdf" id="opdf" disabled data-i18n="topic_pdf">My questions (PDF)</option>
+</select>
+<button id="go" data-i18n="start">Start match</button>
+</main>
+</div></div>
 <div id="conn"></div>
 <div id="smpov"><div id="smpbox"><h3 data-i18n="smptitle">Questions file format</h3>
 <h4 data-i18n="smpmc">Multiple choice &mdash; one option per line, then the answer letter</h4><pre id="smptext"></pre>
@@ -227,4 +401,5 @@ html[lang=ar] #smpbox h3,html[lang=ar] #smpbox .prow{text-align:center}
 <script>document.getElementById("smpclose").onclick=function(){document.getElementById("smpov").style.display="none"};document.getElementById("smpov").addEventListener("click",function(e){if(e.target&&e.target.id==="smpov")this.style.display="none"});</script>
 <script src="pdf.min.js"></script>
 <script type="module" src="game.js"></script>
+<script type="module" src="picker.js"></script>
 </body></html>
