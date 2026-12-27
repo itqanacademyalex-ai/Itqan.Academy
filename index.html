@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.33-fx';
+const VER='2027.01.34-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1619,9 +1619,9 @@ async function tData(c,d){
  if(d.t=='hello'){
   if(conns[c.peer])return;
   if(d.dv&&typeof d.dv.g=='string'&&Math.abs(Date.now()-d.dv.ts)<10*60000){const ok=await vfy(DIR_PUB,'D|'+room+'|'+c.peer+'|'+d.dv.ts,d.dv.g);
-   if(ok){const o=conns[c.peer]={c,name:'Academic Supervisor',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);sys('Academic Supervisor دخل الحصة للإشراف');try{hEv('Academic Supervisor دخل الحصة للإشراف')}catch(e){}return}}
+   if(ok){const o=conns[c.peer]={c,name:'Academic Supervisor',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);/* 01.34: دخول المشرف مايظهرش عند المعلم — لا سطر ولا حدث في التقرير */return}}
   /* 🗂 السكرتارية داخلة تتابع: توقيع بمفتاح الغرفة نفسه (اللي على جهازها) */
-  if(d.sv&&typeof d.sv.g=='string'&&Math.abs(Date.now()-d.sv.ts)<10*60000&&await vfy(LK.k,'S|'+room+'|'+c.peer+'|'+d.sv.ts,d.sv.g)){conns[c.peer]={c,name:'🗂 السكرتارية',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);sys('🗂 السكرتارية دخلت تتابع الحصة');try{hEv('🗂 السكرتارية دخلت تتابع الحصة')}catch(e){}return}
+  if(d.sv&&typeof d.sv.g=='string'&&Math.abs(Date.now()-d.sv.ts)<10*60000&&await vfy(LK.k,'S|'+room+'|'+c.peer+'|'+d.sv.ts,d.sv.g)){conns[c.peer]={c,name:'🗂 السكرتارية',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);/* 01.34: دخول السكرتارية مايظهرش عند المعلم */return}
   const sd=typeof d.id=='string'&&/^[A-Za-z0-9_-]{16,32}$/.test(d.id)?d.id:'',back=!!sd&&SEEN.has(sd);
   if(gm==2&&!back){c.send({t:'denied',m:'الغرفة مقفلة حالياً'});setTimeout(()=>{try{c.close()}catch(e){}},300);return}
   /* نفس الطالب فتح الحصة في تبويب/جهاز تاني: القديم بيتقاله «اتفتحت في مكان تاني» ويقف (بدل ما الاتنين يفضلوا يطردوا بعض) */
@@ -1641,7 +1641,7 @@ async function tData(c,d){
 }
 function mxAdmit(o){try{if(window.FX&&o&&o.mt&&o.mt.readyState=='live'&&o.adm&&o.can)mxSrc(o.c.peer,o.mt)}catch(e){}}
 function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
- if(!o.dir&&!(o.sid&&SEEN.has(o.sid)))mailStu(o.name);if(o.sid)SEEN.add(o.sid);if(TR.on)try{o.c.send({t:'trapi',on:1})}catch(e){}if(st.tm)st.tm.now=Date.now();if(WPG&&WPG[pi].bg)setTimeout(()=>{pbgTo(o,WPG[pi].bg);pbgPre()},300);if(WPG&&(WPG[pi].n||[]).length)setTimeout(()=>{try{o.c.send({t:'notes',n:WPG[pi].n.map(({id,x,y,w,h,t,c})=>({id,x,y,w,h,t,c}))})}catch(e){}},400);o.c.send({t:'init',chat:chat.filter(x=>!x.sys),st,strokes,ins,can:o.can});if(!o.can)o.c.send({t:'mic',on:0});if(!o.dir)LOG.att.push({ts:Date.now(),n:o.name,ev:'دخل'});sdNote('🎓 '+o.name+' دخل الحصة');callOne(o);callCam(o);if(!o.cp)o.c.send({t:'cam',on:0});roster2()}
+ if(!o.dir&&!(o.sid&&SEEN.has(o.sid)))mailStu(o.name);if(o.sid)SEEN.add(o.sid);if(TR.on)try{o.c.send({t:'trapi',on:1})}catch(e){}if(st.tm)st.tm.now=Date.now();if(WPG&&WPG[pi].bg)setTimeout(()=>{pbgTo(o,WPG[pi].bg);pbgPre()},300);if(WPG&&(WPG[pi].n||[]).length)setTimeout(()=>{try{o.c.send({t:'notes',n:WPG[pi].n.map(({id,x,y,w,h,t,c})=>({id,x,y,w,h,t,c}))})}catch(e){}},400);o.c.send({t:'init',chat:chat.filter(x=>!x.sys),st,strokes,ins,can:o.can});if(!o.can)o.c.send({t:'mic',on:0});if(!o.dir)LOG.att.push({ts:Date.now(),n:o.name,ev:'دخل'});if(!o.dir)sdNote('🎓 '+o.name+' دخل الحصة');callOne(o);callCam(o);if(!o.cp)o.c.send({t:'cam',on:0});roster2()}
 function admitAll(){Object.keys(conns).forEach(admit)}
 function deny(k,kick){const o=conns[k];if(!o||o.dir)return;if(kick&&o.sid)SEEN.delete(o.sid);if(o.adm)LOG.att.push({ts:Date.now(),n:o.name,ev:kick?'طُرد':'خرج'});try{o.c.send({t:kick?'kicked':'denied'})}catch(e){}dropMic(o);ssDrop(k);mxBusDel(k);delete conns[k];hands.delete(k);hideCam('s:'+k);setTimeout(()=>{try{o.c.close()}catch(e){}},300);roster2()}
 function camAllow(k){const o=conns[k];if(!o||!o.adm)return;o.cp=o.cp?0:1;o.c.send({t:'cam',on:o.cp});if(!o.cp){try{o.sc&&o.sc.close()}catch(e){}hideCam('s:'+k)}render()}
@@ -2205,7 +2205,7 @@ function stuHTML(){const B=c=>'style="background:'+c+';border-radius:10px;paddin
   '<button class="m" style="background:#468f85;color:#fff;text-align:center" onclick="tMuteAll()">'+(allMuted?'🎤 إلغاء كتم الجميع':'🔇 كتم صوت جميع الطلاب')+'</button>'+
   '<button class="m" style="background:#2a7fa6;color:#fff;text-align:center" onclick="resyncAll()">🔄 تحديث صوت كل الطلاب</button>'+
   '<button class="m" style="background:#33475a;color:#fff;text-align:center" onclick="tCamBan()">'+(camBanAll?'📷 السماح بكاميرات الطلاب':'🚫 منع كاميرات الطلاب')+'</button>'+
-  (A.map(([k,x])=>x.dir?row('',x.name,'<small style="color:#d8bf96">للإشراف</small>'+ib('#468f85','💬'+(pmU[k]?'<b class="bd">'+pmU[k]+'</b>':''),'رسايل Academic Supervisor','pmOpen(\''+k+'\')')):row(stIc(x)+(x.wk?'<span title="النت عند الطالب ده ضعيف — الصوت ممكن يتقطّع عنده">📶⚠️ </span>':''),x.name,
+  (A.map(([k,x])=>x.dir?'':row(stIc(x)+(x.wk?'<span title="النت عند الطالب ده ضعيف — الصوت ممكن يتقطّع عنده">📶⚠️ </span>':''),x.name,
   ib(x.can?'#d8bf96':'#c9706c',x.can?'🔇':'🎙️',x.can?'كتم':'إلغاء الكتم','allow(\''+k+'\')')+
   ib(x.cp?'#3d5468':'#c9706c',x.cp?'📷':'📵','كاميرا الطالب','camAllow(\''+k+'\')')+
   ib(MORE.has(k)?'#468f85':'#3d5468','⋯'+(pmU[k]?'<b class="bd">'+pmU[k]+'</b>':''),'باقي الأدوات','stuMore(\''+k+'\')')+'<div class="mx" data-mx="'+k+'"'+(MORE.has(k)?'':' hidden')+'>'+
@@ -2807,7 +2807,7 @@ const RCL={};function tUpBad(o){if(!window.HUBMODE)return false;const now=Date.n
  if(typeof micT=='undefined'||!micT||micT.readyState!='live'||micT.muted||!micT.enabled){if(now-(window.RCLm||0)>60000){window.RCLm=now;try{hEv('🎤 مايك المعلم موقوف من الجهاز — الطلاب مش هيسمعوا لحد ما يرجع (مش هنعيد الاتصال على الفاضي)')}catch(e){}}return true}
  const up=C.curT&&now-C.curT<15000&&(C.cur||0)>.08,many=Object.entries(RCL).filter(([k,t])=>k!==o.c.peer&&now-t<15000).length>0;
  if(!(up||many))return false;if(now-(window.RCLog||0)>60000){window.RCLog=now;try{hEv('🔊 الطلاب مش سامعين كويس بسبب نت المعلم ('+(up?'صوت المعلم بيضيع في الرفع '+Math.round(C.cur*100)+'%':'أكتر من طالب في نفس الوقت')+') — مش هنعيد الاتصال على الفاضي')}catch(e){}}return true}
-function hPc(o,stats,dir,pc){if(window.HUBMODE)return hSelf(stats);try{const S=hS(o.name);let pair=null;
+function hPc(o,stats,dir,pc){if(o&&o.dir)return;if(window.HUBMODE)return hSelf(stats);try{const S=hS(o.name);let pair=null;
  stats.forEach(x=>{if(x.type=='transport'&&x.selectedCandidatePairId)pair=stats.get(x.selectedCandidatePairId)});
  if(!pair)stats.forEach(x=>{if(x.type=='candidate-pair'&&x.nominated&&x.state=='succeeded')pair=x});
  if(pair){const lc=stats.get(pair.localCandidateId),rc=stats.get(pair.remoteCandidateId);
