@@ -8,10 +8,12 @@ import {
 } from './room.js';
 import { ensureBanks, BANKS, banksVersion } from './quiz-data.js';
 import { BankStore } from './bankstore.js';
+import { Registry } from './registry.js';
+import { ADMIN_PATH, handleAdmin, adminShell } from './admin.js';
 import { wmMark } from './wm.js';
 import { codeId, ANON, SEED_HASH, sha256 } from './licenses.js';
 
-export { BankStore };
+export { BankStore, Registry };
 
 /* ===== حماية البنوك =====
    بنوك الأسئلة مفيش منها نسخة في المستودع ولا في الصفحة. الخادم بيقراها من مخزن واحد
@@ -45,12 +47,41 @@ function rateOk(key, now, max, winMs) {
 const ipOf = req => req.headers.get('CF-Connecting-IP') || 'unknown';
 const json = (o, s, origin) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(origin) } });
 
+/* كل تواصل مع سجل اللوحة من مكان واحد: لو السجل وقع، اللعبة ما تتأثرش */
+async function regCall(env, path, body) {
+  try {
+    const id = env.REGISTRY.idFromName('v1');
+    const r = await env.REGISTRY.get(id).fetch('https://reg' + path, { method: 'POST', body: JSON.stringify(body || {}) });
+    return await r.json().catch(() => ({}));
+  } catch (e) { return {} }
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get('Origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
 
-    if (url.pathname === '/q/health') return json({ ok: true, v: 1 }, 200, origin);
+    if (url.pathname === '/q/health') return json({ ok: true, v: 1, dash: 1 }, 200, origin);
+
+    /* ===== عدّادات اللوحة =====
+       الزيارة واللعبة المحلية بتيجي من الصفحة كحدث واحد لكل فتحة/ماتش، والخادم هو اللي بيعد.
+       مفيش أرقام بتتحسب في المتصفح، ومفيش أي حاجة بترجع للصفحة غير ok. */
+    if (url.pathname === '/q/hit' && req.method === 'POST') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('hit:' + ipOf(req), Date.now(), 60, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      let b = {}; try { b = await req.json() } catch (e) {}
+      await regCall(env, '/hit', { v: String(b.v || '').slice(0, 64), p: String(b.p || '').slice(0, 20) });
+      return json({ ok: true }, 200, origin);
+    }
+
+    if (url.pathname === '/q/play' && req.method === 'POST') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('play:' + ipOf(req), Date.now(), 40, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      if (+(req.headers.get('content-length') || 0) > 512) return json({ ok: false, e: 'big' }, 413, origin);
+      let b = {}; try { b = await req.json() } catch (e) {}
+      await regCall(env, '/play', { bank: String(b.bank || '').slice(0, 40), mode: String(b.mode || '').slice(0, 10) });
+      return json({ ok: true }, 200, origin);
+    }
 
     /* ===== بنوك الأسئلة: بتتبعت للجهاز بس، ومفيش ليها ملف في الصفحة ===== */
     if (url.pathname === '/q/banks' && req.method === 'POST') {
@@ -133,6 +164,12 @@ export default {
       }
     }
 
+    /* ===== لوحة المعلم: لينك لوحده + كلمة سر ===== */
+    if (url.pathname === ADMIN_PATH && req.method === 'GET') return adminShell(env, req);
+    if (url.pathname.indexOf('/q/admin/') === 0) return handleAdmin(req, env, url, origin);
+    /* ملف اللوحة نفسه مش بيتقدّم على أي مسار تاني: اللينك اللي فوق بس */
+    if (url.pathname === '/adm.html') return json({ ok: false, e: 'notfound' }, 404, origin);
+
     /* أي مسار تاني: الصفحة والملفات الثابتة من نفس الخدمة */
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return json({ ok: false, e: 'notfound' }, 404, origin);
@@ -146,6 +183,8 @@ export class QuizRoom {
     this.room = null;
     this.socks = new Set();
     this.timer = null;
+    this.lastPush = 0;
+    this.lastStatus = '';
     this.state.blockConcurrencyWhile(async () => {
       this.room = (await this.state.storage.get('room')) || null;
       /* البنوك لازم تكون موجودة قبل أي سؤال: قراءة واحدة من المخزن عند فتح الغرفة، مش جوه اللعب */
@@ -163,8 +202,25 @@ export class QuizRoom {
     if (!this.room) return;
     this.room.updated = Date.now();
     await this.state.storage.put('room', this.room);
+    await this.presence();
     const at = dueAt(this.room);
     if (at && at > 0) { try { await this.state.storage.setAlarm(Math.max(Date.now() + 100, at)); } catch (e) {} }
+  }
+
+  /* نبض الغرفة للسجل: اللوحة بتشوف الغرف الشغالة من غير ما تفتحها واحدة واحدة.
+     النبض بيتلمّع كل ١٥ ثانية، وأي تغيير في حالة الماتش بيتبعت على طول. */
+  async presence() {
+    if (!this.room) return;
+    const now = Date.now();
+    const st = this.room.status;
+    if (st === this.lastStatus && now - this.lastPush < 15000) return;
+    this.lastPush = now; this.lastStatus = st;
+    const r = this.room;
+    await regCall(this.env, '/room', {
+      code: r.code, status: r.status, created: r.created, updated: r.updated, score: r.score,
+      bank: (r.cfg && r.cfg.topic) || '', goalsTo: (r.cfg && r.cfg.goalsTo) || 0, timeLeft: (r.cfg && r.cfg.timeLeft) || 0,
+      players: r.seats.map(x => x ? { name: x.name, connected: !!x.connected } : null)
+    });
   }
 
   schedule() {
@@ -267,13 +323,14 @@ export class QuizRoom {
     if (!this.room) return;
     const now = Date.now();
     const ev = [];
-    let err = null;
+    let err = null, started = false;
 
     /* نبض الحياة: بيرجّع الحالة الحالية للمقعد من غير ما يقدّم الوقت أو يحفظ.
        كده أي جهاز ضايع في الحالة بيتظبط خلال ٤ ثواني، والغرفة مش بتستنى حد يبعت. */
     if (m.t === 'ping') {
       this.send(sock.ws, { t: 'pong', now });
       if (sock.seat >= 0) this.send(sock.ws, { t: 's', s: snapshot(this.room, sock.seat, now), ev: [] });
+      await this.presence();
       return;
     }
 
@@ -299,7 +356,7 @@ export class QuizRoom {
     if (m.t === 'start' || m.t === 'again') {
       if (me !== 0) err = 'host';
       else if (this.room.status === 'playing') err = 'playing';
-      else { err = startMatch(this.room, now, ev); if (!err) ev.push({ e: 'start' }); }
+      else { err = startMatch(this.room, now, ev); if (!err) { ev.push({ e: 'start' }); started = true } }
     } else if (m.t === 'ready') {
       err = setReady(this.room, me, !!m.on, now, ev);
     } else if (m.t === 'setq') {
@@ -310,7 +367,7 @@ export class QuizRoom {
       if (me !== 0) err = 'host';
       else {
         err = setQuestions(this.room, m.list, now, ev);
-        if (!err) { err = startMatch(this.room, now, ev); if (!err) ev.push({ e: 'start' }); }
+        if (!err) { err = startMatch(this.room, now, ev); if (!err) { ev.push({ e: 'start' }); started = true } }
       }
     } else if (m.t === 'ans') {
       err = answer(this.room, me, m.i, now, ev, m.n);
@@ -330,6 +387,8 @@ export class QuizRoom {
       leave(this.room, me, now); ev.push({ e: 'presence', seat: me, connected: false });
     } else err = 'unknown';
 
+    /* الماتش بدأ فعلاً على الخادم: ده اللي بيتحسب في «مرات اللعب» وإقبال المواد */
+    if (started) await regCall(this.env, '/play', { bank: this.room.cfg.topic, mode: 'online' });
     if (err && !['closed', 'late', 'once', 'locked', 'no', 'stale', 'noplay', 'notkeeper'].includes(err)) this.send(sock.ws, { t: 'err', e: err });
     tick(this.room, now, ev);
     this.broadcast(ev);
@@ -342,8 +401,10 @@ export class QuizRoom {
     const now = Date.now();
     /* سقف عمر الغرفة: ٣ ساعات، حتى لو حد سايب التاب مفتوح */
     if (idle(this.room, now) || now - this.room.created > 3 * 3600e3) {
+      const goneCode = this.room.code;
       for (const s of this.socks) { try { s.ws.close(); } catch (e) {} }
       this.socks.clear();
+      await regCall(this.env, '/gone', { code: goneCode });
       await this.state.storage.deleteAll(); this.room = null; return;
     }
     const ev = [];
