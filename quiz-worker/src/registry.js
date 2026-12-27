@@ -204,6 +204,10 @@ export class Registry {
       return out({ ok: true, subj: k });
     }
 
+    if (p === '/diag') {
+      return out({ ok: true, rooms: liveRooms(this.rooms, now).length });
+    }
+
     if (p === '/live') {
       const rooms = liveRooms(this.rooms, now);
       return out({ ok: true, rooms, stats: publicStats(this.s, now), now });
