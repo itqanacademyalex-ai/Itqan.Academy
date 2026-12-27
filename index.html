@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.35-fx';
+const VER='2027.01.36-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4605,6 +4605,9 @@ function rcStatus(){const e=$('#rcst');if(!e)return;let h='';
 /* ===== ⏳ بعد الحصة: شاشة بتورّي رفع التسجيل على Drive بالتقدم، وتأكيد لما يخلص ===== */
 function recBytes(){let sent=0,tot=0;RUPS.forEach(u=>{const off=+((u.meta&&u.meta.off)||0);sent+=off;tot+=Math.max(off,(u.meta&&u.meta.sz)||0)});return{sent:sent,tot:tot}}
 function recSaveUI(){
+ /* 01.36: طلب محمد — مفيش أي مستطيل/شريط رفع في الواجهة. الرفع نفسه زي ما هو. */
+ try{const _m=document.getElementById('recsave');if(_m)_m.remove()}catch(e){}
+ return;
  if(role!='t')return;
  /* 🚫 ممنوع مودال الرفع أثناء حصة شغالة */
  if(lessonUi())return;
@@ -4639,6 +4642,7 @@ function recSaveUI(){
  upd();clearInterval(window.RSS);window.RSS=setInterval(()=>{try{upd()}catch(x){}},1000)}
 /* الموقع اتفتح وفي تسجيل لسه بيرفع من حصة فاتت: شريط صغير يقول للمعلم إن الرفع شغال ويسيبه مفتوح */
 function recChip(){try{
+ {const _c=document.getElementById('recchip');if(_c)_c.remove();return}
  if(lessonUi()){const _c=document.getElementById('recchip');if(_c)_c.remove();return}
  let c=document.getElementById('recchip');
  if(!RUPS.length||document.getElementById('recsave')){if(c)c.remove();return}
