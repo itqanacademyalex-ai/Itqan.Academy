@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.34-fx';
+const VER='2027.01.35-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1739,6 +1739,32 @@ setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
   o.mb=bad?(o.mb||0)+1:0;{const au=o.mb>=2?0:1;if(o.auS!==au){o.auS=au;try{render()}catch(e){}}}
   if(!bad&&o.mrN&&Date.now()-(o.mrT||0)>60000)o.mrN=0;
   if(o.mb>=3&&Date.now()-(o.mrT||0)>[12,25,45,60][Math.min(o.mrN||0,3)]*1000){o.mb=0;o.mrT=Date.now();o.mrN=(o.mrN||0)+1;hS(o.name).remic++;hEv('🎤 صوت '+o.name+' مش واصل للمعلم — اتطلب منه يبعته تاني');try{o.c.send({t:'remic'})}catch(e){}}}},5000);
+/* 🎤 01.35: الطالب بيصلّح مايكه لوحده — مش بيستنى المعلم يطلب.
+   الحالتين اللي بنتحرك فيهم حالتين نظام مؤكدتين، مش تخمين على الصمت:
+   (١) التراك مات/اتقفل (readyState مش live) — بيحصل بعد مكالمة أو لما النظام يسحب المايك.
+   (٢) التراك حي بس muted من النظام لأكتر من ٦ ثواني — ده اللي بيحصل على الموبايل لما تطبيق تاني ياخد المايك.
+   في الحالتين بنعيد فتح المايك ونبعته تاني من غير أي تدخّل من الطالب ولا من المعلم. */
+window.SMH={last:0,n:0,win:0};
+setInterval(()=>{try{
+ if(role!='s'||!admitted||final||document.hidden||!canTalk||!window.micUser)return;
+ const t=micS,now=Date.now();
+ if(!t||t.readyState!='live'){
+  if(now-(window.SMH.last||0)<10000)return;
+  window.SMH.last=now;window.SMH.n++;
+  try{sys('🎤 بنشغّل المايك تاني…')}catch(e){}
+  try{micResend()}catch(e){}
+  return}
+ if(t.muted){
+  window.SMH.mt=window.SMH.mt||now;
+  if(now-window.SMH.mt<6000)return;
+  if(now-(window.SMH.last||0)<15000)return;
+  if(window.SMH.n>=4)return;                       /* سقف: ٤ محاولات، بعدها نسيبه للمعلم */
+  window.SMH.last=now;window.SMH.n++;window.SMH.mt=0;
+  try{sys('🎤 المايك مكتوم من النظام — بنشغّله تاني')}catch(e){}
+  try{micResend()}catch(e){}
+  return}
+ window.SMH.mt=0;
+}catch(e){}},5000);
 setInterval(()=>{if(role!='s'||!admitted||final||!micS||!micS.enabled||!canTalk)return;let q=pcSt(myCall);
  /* «واقف لحظة» مش فشل: بنديله ~6 ثواني يرجع لوحده قبل أي إعادة بعت — والجودة الضعيفة لوحدها مابتقطعش المكالمة أبدًا (بتتظبط بالبتريت تحت) */
  if(q=='disconnected'){window._mdT=window._mdT||Date.now();if(Date.now()-window._mdT<6000)return;q='failed'}else window._mdT=0;
