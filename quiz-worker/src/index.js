@@ -65,7 +65,7 @@ export default {
       /* ?diag=1: بيقول هل سجل اللوحة شغال وكام غرفة شغالة دلوقتي — أرقام مجمّعة بس، مفيش أسماء */
       if (url.searchParams.get('diag')) {
         const j = await regCall(env, '/diag', {});
-        return json({ ok: true, v: 1, dash: 1, reg: !!j.ok, rooms: j.rooms || 0 }, 200, origin);
+        return json({ ok: true, v: 1, dash: 1, reg: !!j.ok, rooms: j.rooms || 0, since: j.since || 0 }, 200, origin);
       }
       return json({ ok: true, v: 1, dash: 1 }, 200, origin);
     }
