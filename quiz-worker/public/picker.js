@@ -227,7 +227,7 @@ function syncTp() {
 
 /* ---------- الرسم ---------- */
 const PH = {
-  branch:  () => L('Pick the language', 'اختار اللغة'),
+  branch:  () => L('Pick the study type', 'اختار نوع الدراسة'),
   stage:   () => L('Pick the stage', 'اختار المرحلة'),
   subject: () => L('Pick the subject', 'اختار المادة'),
   lesson:  () => L('Pick the lesson', 'اختار الدرس')
@@ -274,7 +274,7 @@ function render() {
 
   fillSelect('chBranch', 'branch', model.map(b => ({ id: b.id, label: b.label })), S.branch);
   fillSelect('chStage', 'stage', br ? br.stages.map(s => ({ id: s.id, label: s.label })) : [], S.stage,
-    L('Pick the language first', 'اختار اللغة الأول'));
+    L('Pick the study type first', 'اختار نوع الدراسة الأول'));
   fillSelect('chSubject', 'subject', st ? st.subjects.map(s => ({ id: s.id, label: s.label })) : [], S.subject,
     !st ? L('Pick the stage first', 'اختار المرحلة الأول') : L('No banks for this stage yet', 'مفيش بنوك للمرحلة دي لسه'));
   fillSelect('chLesson', 'lesson', ls.map(l => ({

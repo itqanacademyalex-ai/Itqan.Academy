@@ -143,7 +143,7 @@ const DICT = {
   hero_t3: { en: 'Or two players with a room code', ar: 'أو اتنين بكود غرفة' },
   pick_title: { en: 'Question bank', ar: 'بنك الأسئلة' },
   pick_pdf: { en: 'Your PDF', ar: 'ملفك (PDF)' },
-  s_branch: { en: 'Language', ar: 'اللغة' },
+  s_branch: { en: 'Study type', ar: 'نوع الدراسة' },
   s_stage: { en: 'Stage', ar: 'المرحلة' },
   s_subject: { en: 'Subject', ar: 'المادة' },
   s_term: { en: 'Term', ar: 'الفصل الدراسي' },
