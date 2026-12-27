@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة المتابعة — Quiz Football</title>
+<style>
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(/cairo-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(/cairo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 520px at 88% -10%,#153a6b 0%,rgba(21,58,107,0) 60%),radial-gradient(700px 480px at -10% 108%,#0c2f36 0%,rgba(12,47,54,0) 58%),#050a14;color:#e8eef8;font-family:Cairo,'Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+a{color:#8fb7ff}
+.hidden{display:none!important}
+
+/* ===== شاشة الدخول ===== */
+.gate{max-width:420px;margin:8vh auto 0;background:#0b1424;border:1px solid #1c2b45;border-radius:18px;padding:24px}
+.gate h1{font-size:22px;margin:0 0 6px;color:#ffd84a}
+.gate p{font-size:14px;line-height:1.7;color:#a9bbd4;margin:0 0 16px}
+.gate label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:#c9d8ee}
+.gate input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #24354f;background:#0f1a2e;color:#fff;font:inherit;font-size:15px}
+.gate button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#2f6df0;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.gate button:disabled{opacity:.6;cursor:default}
+.msg{margin-top:12px;font-size:13.5px;line-height:1.6;min-height:1.2em}
+.bad{color:#ff8a8a}.ok{color:#5ce08a}
+
+/* ===== الهيدر ===== */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.top .sub{font-size:12.5px;color:#8fa3bf;margin-top:2px}
+.spacer{flex:1}
+.btn{padding:9px 14px;border-radius:11px;border:1px solid #24354f;background:#0f1a2e;color:#dce8f8;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn:hover{background:#14233c}
+.btn.gold{background:#ffd84a;color:#20180a;border-color:#ffd84a}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#0f1a2e;border:1px solid #24354f;font-size:12.5px;color:#b8cbe4}
+.dot{width:8px;height:8px;border-radius:50%;background:#1aa35a;box-shadow:0 0 0 4px rgba(26,163,90,.16)}
+.dot.grey{background:#5d6f88;box-shadow:0 0 0 4px rgba(93,111,136,.16)}
+
+/* ===== الكروت ===== */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#0d1728,#0a1220);border:1px solid #1c2b45;border-radius:16px;padding:14px 16px}
+.card .k{font-size:12.5px;color:#8fa3bf;margin-bottom:8px}
+.card .v{font-size:30px;font-weight:900;line-height:1;letter-spacing:-1px}
+.card .s{font-size:12px;color:#7d90ab;margin-top:8px}
+.card.hot .v{color:#ffd84a}
+.card.live .v{color:#5ce08a}
+
+h2{font-size:16.5px;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+h2 .count{font-size:12px;font-weight:700;color:#0b1220;background:#ffd84a;border-radius:999px;padding:2px 9px}
+.empty{background:#0a1220;border:1px dashed #24354f;border-radius:14px;padding:22px;text-align:center;color:#7d90ab;font-size:14px}
+
+/* ===== مباريات ===== */
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.room{background:#0b1424;border:1px solid #1c2b45;border-radius:16px;padding:14px}
+.room.playing{border-color:#1d5c3c;box-shadow:inset 0 0 0 1px rgba(26,163,90,.16)}
+.room .rh{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#132238;border:1px solid #24354f;color:#b8cbe4}
+.chip.play{background:rgba(26,163,90,.16);border-color:#1d5c3c;color:#7be0a5}
+.chip.wait{background:rgba(255,216,74,.13);border-color:#5c4c14;color:#ffd84a}
+.chip.pause{background:rgba(255,138,138,.13);border-color:#5c2020;color:#ff9d9d}
+.room .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#8fa3bf;letter-spacing:1px;margin-inline-start:auto}
+.pl{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:14.5px}
+.pl .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .sc{font-weight:900;font-size:17px;color:#ffd84a;min-width:20px;text-align:center}
+.pl .who{font-size:11.5px;color:#7d90ab}
+.pl.off .n{color:#7d90ab}
+.room .rf{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#7d90ab;margin-top:10px;border-top:1px solid #16233a;padding-top:10px}
+
+/* ===== مواد ===== */
+.subj{background:#0b1424;border:1px solid #1c2b45;border-radius:16px;padding:16px}
+.bar{margin:12px 0}
+.bar .bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.bar .bl b{font-weight:800}
+.bar .bl span{color:#8fa3bf;font-size:12px}
+.track{height:10px;border-radius:999px;background:#0f1a2e;overflow:hidden}
+.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2f6df0,#5ce08a)}
+.fill.ar{background:linear-gradient(90deg,#ffd84a,#ff9d3d)}
+.fill.soc{background:linear-gradient(90deg,#9b6bff,#5b8cff)}
+.fill.other{background:linear-gradient(90deg,#5d6f88,#8fa3bf)}
+
+table{width:100%;border-collapse:collapse;font-size:13px;background:#0b1424;border:1px solid #1c2b45;border-radius:14px;overflow:hidden}
+th,td{padding:9px 12px;text-align:start;border-bottom:1px solid #16233a}
+th{font-size:12px;color:#8fa3bf;font-weight:700;background:#0d1728}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums}
+.muted{color:#7d90ab;font-size:12.5px}
+.foot{margin-top:26px;font-size:11.5px;color:#5d6f88;line-height:1.7}
+
+/* مودال كلمة السر */
+.modal{position:fixed;inset:0;background:rgba(3,7,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .box{background:#0b1424;border:1px solid #1c2b45;border-radius:18px;padding:20px;width:100%;max-width:400px}
+.modal h3{margin:0 0 12px;font-size:17px}
+.modal input{width:100%;padding:11px 13px;border-radius:11px;border:1px solid #24354f;background:#0f1a2e;color:#fff;font:inherit;font-size:14px;margin-bottom:10px}
+.modal .row{display:flex;gap:8px;margin-top:6px}
+.modal .row button{flex:1}
+@media(max-width:560px){.card .v{font-size:25px}.top h1{font-size:19px}.card{padding:12px 13px}.card .k{font-size:11.5px;line-height:1.4}.card .s{font-size:11px}}
+</style>
+</head><body>
+
+<!-- ===== الدخول / أول مرة ===== -->
+<div id="gate" class="gate hidden">
+  <h1 id="gt">لوحة المتابعة</h1>
+  <p id="gp">اللوحة دي للمعلم بس: أسماء الطلبة وأرقام اللعب مش بتظهر لأي حد تاني.</p>
+  <div id="gform">
+    <label for="p1" id="l1">كلمة السر</label>
+    <input id="p1" type="password" autocomplete="current-password" spellcheck="false">
+    <div id="p2wrap" class="hidden">
+      <label for="p2">تأكيد كلمة السر</label>
+      <input id="p2" type="password" autocomplete="new-password" spellcheck="false">
+    </div>
+    <button id="gbtn">دخول</button>
+    <div class="msg" id="gm"></div>
+  </div>
+</div>
+
+<!-- ===== اللوحة ===== -->
+<div id="app" class="wrap hidden">
+  <div class="top">
+    <div>
+      <h1>لوحة المتابعة</h1>
+      <div class="sub">Quiz Football · أكاديمية إتقان</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill"><span class="dot" id="livedot"></span><span id="liveTxt">بيتحدّث كل ٥ ثواني</span></span>
+    <button class="btn" id="ref">تحديث</button>
+    <button class="btn" id="pwd">كلمة السر</button>
+    <button class="btn" id="out">خروج</button>
+  </div>
+
+  <div class="grid">
+    <div class="card live"><div class="k">مباريات شغالة دلوقتي</div><div class="v" id="kPlaying">—</div><div class="s" id="kPlayingS">—</div></div>
+    <div class="card"><div class="k">زوار نشطين (آخر ٥ دقايق)</div><div class="v" id="kOnline">—</div><div class="s">أجهزة بتلعب أو بتتفرّج دلوقتي</div></div>
+    <div class="card"><div class="k">زوار النهارده</div><div class="v" id="kVisT">—</div><div class="s" id="kVisTS">—</div></div>
+    <div class="card"><div class="k">إجمالي الزوار</div><div class="v" id="kVisAll">—</div><div class="s" id="kVisAllS">—</div></div>
+    <div class="card hot"><div class="k">مرات اللعب النهارده</div><div class="v" id="kPlayT">—</div><div class="s" id="kPlayTS">—</div></div>
+    <div class="card"><div class="k">إجمالي مرات اللعب</div><div class="v" id="kPlayAll">—</div><div class="s">كل ماتش بدأ على الخادم</div></div>
+  </div>
+
+  <h2>مباريات شغالة دلوقتي <span class="count" id="cRooms">0</span></h2>
+  <div id="rooms" class="rooms"></div>
+
+  <h2>إقبال المواد</h2>
+  <div class="subj" id="subj"></div>
+
+  <h2>تفصيل البنوك</h2>
+  <div id="banks"></div>
+
+  <h2>آخر ٧ أيام</h2>
+  <div id="days"></div>
+
+  <div class="foot">
+    كل الأرقام دي بتتجمّع على الخادم نفسه: الزيارة بتتحسب لما الصفحة تفتح، ومرات اللعب لما الماتش يبدأ فعلاً
+    (أونلاين أو على نفس الجهاز). مفيش أي رقم تقديري ولا حاجة بتتحسب في المتصفح.
+  </div>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="box">
+    <h3>تغيير كلمة السر</h3>
+    <input id="c0" type="password" placeholder="كلمة السر الحالية" autocomplete="current-password">
+    <input id="c1" type="password" placeholder="كلمة السر الجديدة" autocomplete="new-password">
+    <div class="msg" id="cm"></div>
+    <div class="row">
+      <button class="btn gold" id="cgo">حفظ</button>
+      <button class="btn" id="cx">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var timer=null, lastOK=0, needsSetup=false;
+
+function api(path, body){
+  var o={method:body===undefined?'GET':'POST',headers:{},cache:'no-store',credentials:'same-origin'};
+  if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+  return fetch(path,o).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){j._status=r.status;return j});
+  });
+}
+
+function num(n){ n=+n||0; return n.toLocaleString('en-US') }
+function dur(ms){
+  ms=Math.max(0,+ms||0);
+  var m=Math.floor(ms/60000), h=Math.floor(m/60);
+  if(h>0) return h+' س '+String(m%60).padStart(2,'0')+' د';
+  if(m>0) return m+' د';
+  return Math.floor(ms/1000)+' ث';
+}
+function ago(ms){
+  var s=Math.floor(ms/1000);
+  if(s<10) return 'الآن';
+  if(s<60) return 'من '+s+' ث';
+  var m=Math.floor(s/60);
+  if(m<60) return 'من '+m+' د';
+  return 'من '+Math.floor(m/60)+' س';
+}
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}) }
+
+/* ===== شاشة الدخول ===== */
+function showGate(setup){
+  needsSetup=!!setup;
+  $('gate').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  $('p2wrap').classList.toggle('hidden',!setup);
+  $('l1').textContent=setup?'اختار كلمة سر للوحة':'كلمة السر';
+  $('p1').setAttribute('autocomplete',setup?'new-password':'current-password');
+  $('gbtn').textContent=setup?'حفظ ودخول':'دخول';
+  $('gt').textContent=setup?'أول مرة — كلمة السر':'لوحة المتابعة';
+  $('gp').textContent=setup
+    ? 'دي أول مرة تفتح اللوحة. اختار كلمة سر (٦ حروف على الأقل) وهتتحفظ على الخادم — بعد كده مفيش حد يفتح اللوحة غيرك.'
+    : 'اللوحة دي للمعلم بس: أسماء الطلبة وأرقام اللعب مش بتظهر لأي حد تاني.';
+  $('gm').textContent='';
+  $('p1').value='';$('p2').value='';
+  setTimeout(function(){try{$('p1').focus()}catch(e){}},80);
+}
+
+$('gbtn').onclick=function(){
+  var p1=$('p1').value, p2=$('p2').value, b=$('gbtn');
+  var say=function(t,cls){ var e=$('gm'); e.textContent=t; e.className='msg '+(cls||'') };
+  if(!p1){ say('اكتب كلمة السر.','bad'); return }
+  if(needsSetup){
+    if(p1.length<6){ say('كلمة السر ٦ حروف على الأقل.','bad'); return }
+    if(p1!==p2){ say('الكلمتين مش زي بعض.','bad'); return }
+  }
+  b.disabled=true; say('لحظة…');
+  api(needsSetup?'/q/admin/setup':'/q/admin/login',{p:p1}).then(function(j){
+    b.disabled=false;
+    if(j&&j.ok){ $('gate').classList.add('hidden'); start(); return }
+    if(j&&j.e==='taken'){ showGate(false); say('الكلمة اتحددت قبل كده. اكتبها.','bad'); return }
+    if(j&&j.e==='short'){ say('كلمة السر ٦ حروف على الأقل.','bad'); return }
+    if(j&&j.e==='setup'){ showGate(true); return }
+    if(j&&j.e==='auth'){ say('كلمة السر غلط.','bad'); return }
+    say('مش عارف أدخل دلوقتي. جرّب تاني.','bad');
+  }).catch(function(){ b.disabled=false; say('النت قطع. جرّب تاني.','bad') });
+};
+$('p1').addEventListener('keydown',function(e){ if(e.key==='Enter') $('gbtn').click() });
+$('p2').addEventListener('keydown',function(e){ if(e.key==='Enter') $('gbtn').click() });
+
+/* ===== التحديث ===== */
+function start(){
+  $('app').classList.remove('hidden');
+  refresh();
+  if(timer) clearInterval(timer);
+  timer=setInterval(function(){ if(!document.hidden) refresh() },5000);
+}
+function refresh(){
+  return api('/q/admin/stats').then(function(j){
+    if(!j||!j.ok){
+      if(j&&j.e==='auth'){ stop(); showGate(false); }
+      return;
+    }
+    lastOK=Date.now();
+    render(j);
+  }).catch(function(){
+    $('liveTxt').textContent='النت واقف — بنحاول';
+    $('livedot').classList.add('grey');
+  });
+}
+function stop(){ if(timer) clearInterval(timer); timer=null }
+
+$('ref').onclick=function(){ refresh() };
+$('out').onclick=function(){
+  api('/q/admin/logout',{}).then(function(){ stop(); showGate(false) });
+};
+
+/* ===== الرسم ===== */
+function render(j){
+  $('livedot').classList.remove('grey');
+  $('liveTxt').textContent='آخر تحديث '+new Date(j.now).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  var st=j.stats||{}, today=st.today||{}, total=st.total||{};
+  $('kPlaying').textContent=num(j.playing);
+  $('kPlayingS').textContent=j.waiting?('و'+num(j.waiting)+' غرفة في الانتظار'):(j.rooms.length?'مفيش غرف مستنية':'مفيش غرف مفتوحة');
+  $('kOnline').textContent=num(st.online);
+  $('kVisT').textContent=num(today.visitors);
+  $('kVisTS').textContent='فتحات الصفحة النهارده: '+num(today.visits);
+  $('kVisAll').textContent=num(total.visitors);
+  $('kVisAllS').textContent='إجمالي فتحات الصفحة: '+num(total.visits);
+  $('kPlayT').textContent=num(today.plays);
+  var top=topSubject(j.subj);
+  $('kPlayTS').textContent=top?('أكتر مادة النهارده: '+top.label+' ('+num(top.today)+')'):'لسه مفيش لعب النهارده';
+  $('kPlayAll').textContent=num(total.plays);
+
+  /* الغرف */
+  $('cRooms').textContent=num(j.rooms.length);
+  var box=$('rooms');
+  if(!j.rooms.length){
+    box.innerHTML='<div class="empty">مفيش مباريات شغالة دلوقتي. أول ما طالبين يفتحوا غرفة وتلعب، هتظهر هنا لوحدها.</div>';
+  } else {
+    box.innerHTML=j.rooms.map(function(r){
+      var stt=r.status==='playing'?'play':(r.status==='paused'?'pause':'wait');
+      var lbl=r.status==='playing'?'شغالة':(r.status==='paused'?'متوقفة مؤقتًا':(r.status==='ended'?'خلصت':'في الانتظار'));
+      var p=r.players||[];
+      var row=function(i){
+        var x=p[i];
+        var nm=x&&x.name?x.name:'مقعد فاضي';
+        var on=x&&x.connected;
+        return '<div class="pl'+(on?'':' off')+'">'+
+          '<span class="dot'+(on?'':' grey')+'"></span>'+
+          '<span class="n">'+esc(nm)+'</span>'+
+          '<span class="who">'+(on?'متصل':'مش متصل')+'</span>'+
+          '<span class="sc">'+num((r.score||[0,0])[i])+'</span></div>';
+      };
+      return '<div class="room'+(r.status==='playing'?' playing':'')+'">'+
+        '<div class="rh">'+
+          '<span class="chip '+stt+'">'+lbl+'</span>'+
+          '<span class="chip">'+esc(r.subjectLabel)+'</span>'+
+          '<span class="code">'+esc(r.code)+'</span>'+
+        '</div>'+ row(0)+row(1)+
+        '<div class="rf">'+
+          '<span>'+esc(r.bankLabel)+'</span>'+
+          (r.goalsTo?'<span>أول '+num(r.goalsTo)+' أهداف</span>':'')+
+          '<span>مفتوحة من '+dur(r.elapsedMs)+'</span>'+
+          '<span>آخر نبض '+ago(j.now-r.seenAt)+'</span>'+
+        '</div></div>';
+    }).join('');
+  }
+
+  /* المواد */
+  var maxT=0, maxA=0;
+  (j.subj||[]).forEach(function(s){ maxT=Math.max(maxT,s.today); maxA=Math.max(maxA,s.total) });
+  var m=Math.max(maxT,maxA,1);
+  $('subj').innerHTML=(j.subj||[]).map(function(s){
+    var cls=s.key==='ar'?'ar':(s.key==='soc'?'soc':(s.key==='other'?'other':''));
+    return '<div class="bar"><div class="bl"><b>'+esc(s.label)+'</b>'+
+      '<span>النهارده '+num(s.today)+' · الإجمالي '+num(s.total)+'</span></div>'+
+      '<div class="track"><div class="fill '+cls+'" style="width:'+Math.round(s.total/m*100)+'%"></div></div></div>';
+  }).join('') + '<div class="muted" style="margin-top:10px">الأرقام دي مرات بدء الماتشات (أونلاين + على نفس الجهاز)، مش عدد الأسئلة.</div>';
+
+  /* البنوك */
+  var banks=j.banks||[];
+  $('banks').innerHTML = banks.length
+    ? '<table><thead><tr><th>البنك</th><th>المادة</th><th>مرات اللعب</th></tr></thead><tbody>'+
+      banks.map(function(b){ return '<tr><td>'+esc(b.label)+'</td><td>'+esc(subjName(j.subj,b.subject))+'</td><td class="num">'+num(b.plays)+'</td></tr>' }).join('')+
+      '</tbody></table>'
+    : '<div class="empty">لسه مفيش لعب متسجل على أي بنك.</div>';
+
+  /* آخر ٧ أيام */
+  var days=(st.days||[]).slice().reverse();
+  $('days').innerHTML = days.length
+    ? '<table><thead><tr><th>اليوم</th><th>زوار جدد</th><th>فتحات</th><th>مرات لعب</th></tr></thead><tbody>'+
+      days.map(function(d){ return '<tr><td>'+esc(d.day)+'</td><td class="num">'+num(d.visitors)+'</td><td class="num">'+num(d.visits)+'</td><td class="num">'+num(d.plays)+'</td></tr>' }).join('')+
+      '</tbody></table>'
+    : '<div class="empty">لسه مفيش أيام متسجلة.</div>';
+}
+function subjName(list,key){ var f=(list||[]).filter(function(s){return s.key===key})[0]; return f?f.label:key }
+function topSubject(list){
+  var best=null;
+  (list||[]).forEach(function(s){ if(!best||s.today>best.today) best=s });
+  return best&&best.today>0?best:null;
+}
+
+/* ===== كلمة السر ===== */
+$('pwd').onclick=function(){ $('modal').classList.remove('hidden'); $('cm').textContent=''; $('c0').value='';$('c1').value=''; try{$('c0').focus()}catch(e){} };
+$('cx').onclick=function(){ $('modal').classList.add('hidden') };
+$('cgo').onclick=function(){
+  var b=$('cgo'); b.disabled=true;
+  var say=function(t,cls){ var e=$('cm'); e.textContent=t; e.className='msg '+(cls||'') };
+  api('/q/admin/pass',{p0:$('c0').value,p1:$('c1').value}).then(function(j){
+    b.disabled=false;
+    if(j&&j.ok){ say('اتغيرت. استخدمها المرة الجاية.','ok'); setTimeout(function(){$('modal').classList.add('hidden')},1200); return }
+    if(j&&j.e==='short'){ say('الجديدة ٦ حروف على الأقل.','bad'); return }
+    if(j&&j.e==='auth'){ say('الكلمة الحالية غلط.','bad'); return }
+    say('مش عارف أحفظ دلوقتي.','bad');
+  }).catch(function(){ b.disabled=false; say('النت قطع.','bad') });
+};
+
+/* ===== البداية ===== */
+api('/q/admin/state').then(function(j){
+  if(!j||!j.ok){ showGate(false); return }
+  if(j.setup){ showGate(true); return }
+  if(j.authed){ start(); return }
+  showGate(false);
+}).catch(function(){ showGate(false) });
+
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && timer) refresh() });
+})();
+</script>
+</body></html>

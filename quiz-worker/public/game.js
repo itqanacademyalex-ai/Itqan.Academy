@@ -1,5 +1,5 @@
 import { BANKS, onlineTopics, TOPIC_LABEL, bankDeck, genTopic, ROUND_SECONDS, loadBanks, banksReady } from './quiz-data.js';
-import { Net } from './net.js';
+import { Net, serverURL } from './net.js';
 import { L, pickL, t, getLang, setLang, applyStatic } from './i18n.js';
 import { qrMatrix } from './qr.js';
 /* v2 render layer (visual only): active only with ?rv=2, absent = the renderer that ships today */
@@ -10,6 +10,20 @@ let R2=null;try{if(new URLSearchParams(location.search).get('rv')==='2')import('
 const dirOfText=t=>{const m=String(t).match(/[A-Za-z\u0590-\u08FF]/);return m&&/[\u0590-\u08FF]/.test(m[0])?'rtl':'ltr'};
 const FONT='Tahoma,"Segoe UI","Noto Naskh Arabic","Geeza Pro","Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",Arial,sans-serif';
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),CW=900,CH=360,cl=(v,a,b)=>Math.max(a,Math.min(b,v));cv.width=CW;cv.height=CH;
+
+/* ===== عدّادات اللوحة =====
+   الخادم هو اللي بيعد؛ هنا بنبعت حدث واحد لكل فتحة صفحة وكل ماتش بيبدأ (محلي).
+   الأونلاين بيتحسب على الخادم نفسه لما الماتش يبدأ، فمفيش عدّ مزدوج. */
+function statVid(){
+  let v='';try{v=localStorage.getItem('itqan_qz_vid')||''}catch(e){}
+  if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem('itqan_qz_vid',v)}catch(e){}}
+  return v;
+}
+function statPing(path,body){
+  try{
+    fetch(serverURL()+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),cache:'no-store',keepalive:true}).catch(function(){});
+  }catch(e){}
+}
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},gcd=(a,b)=>b?gcd(b,a%b):a,pick=a=>a[Math.random()*a.length|0];
 let dragAim=null,ballScr=null,lastShotType='',msgCol='#ffd84a',lastPick=-1,online=false,me=0,net=null,roomCode='',lastCfg=null,host=false,myReady=false,peerReady=false,onlineLeft=240,peerOn=true,matchStatus='',
     curOrder=null,curAnswered=false,pendingRes=null,pendingScore=null,lobbyMode=false,
@@ -888,7 +902,7 @@ function wireMatchButtons(){
  const rt=$('prest');if(rt)rt.onclick=restartMatch;
  const ex=$('pexit');if(ex)ex.onclick=exitMatch;
 }
-$('go').onclick=()=>{ if(online)return;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(e){}setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent='\u266A';$('snd').style.textDecoration=talk?'none':'line-through';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;kickoff();st='play';initTeams();
+$('go').onclick=()=>{ if(online)return;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(e){}setMode($('md').value);nm=[$('i0').value||(mode==1?L('You','إنت'):L('Player 1','لاعب ١')),mode==1?L('Computer','الكمبيوتر'):($('i1').value||L('Player 2','لاعب ٢'))];topic=$('tp').value;try{statPing('/q/play',{v:statVid(),bank:topic,mode:'local'})}catch(e){}deckB={};qNo=0;goalsTo=+$('gl').value;timeLeft=+$('tl').value;talk=$('cm').checked;firstQ=true;botT=0;botAns=false;try{if(R2&&R2.setTier&&$('qt'))R2.setTier($('qt').value)}catch(e){}statsInit();startAmb();$('snd').textContent='\u266A';$('snd').style.textDecoration=talk?'none':'line-through';score=[0,0];fstreak=[0,0];poss=-1;bx=bF=bTo=.5;bT=1;kickoff();st='play';initTeams();
  for(let p=0;p<2;p++)$('nm'+p).textContent=nm[p];$('n0').textContent=nm[0];$('n1').textContent=(mode==1?'AI \u00b7 ':'')+nm[1];updScore();backUI();$('menu').style.display='none';half=1;halfDone=false;halfLen=Math.max(15,Math.round(timeLeft/2));startKickoff(0);speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'))};
 addEventListener('keydown',e=>{ if(online)return;if(e.repeat)return;for(let p=0;p<2;p++){if(mode==1&&p==1)continue;const i=KEYS[p].indexOf(e.code);if(i<0||(st!='play'&&st!='shoot'))continue;e.preventDefault();
  if(st=='play')answer(p,i);else if(S.att==p){const s=SH[i];shotAt(s[0],s[1],s[2],.55)}else{if(i==0)hold[p]=-1;if(i==2)hold[p]=1}}});
@@ -1716,4 +1730,5 @@ try{
   }catch(e){}
   if(mtMode==='desc')renderMt();
   addEventListener('qf-lang',refreshLangTexts);
+  try{ statPing('/q/hit',{v:statVid(),p:'game'}) }catch(e){}
 }catch(e){}
