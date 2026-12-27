@@ -74,10 +74,10 @@ function lessonGroups(k) {
   return out.length ? out : [{ name: '', count: 0 }];
 }
 
-/* اسم المادة: تحت «لغات» المادة اسمها English (قرار محمد)، وتحت «عربي»
+/* اسم المادة: تحت «لغات» المادة اسمها Math (بنوك لغات كلها ماث)، وتحت «عربي»
    الاسم من عنوان البنك نفسه (لغة عربية / دراسات اجتماعية). */
 function subjectOf(k, branch) {
-  if (branch === 'lang') return L('English', 'English');
+  if (branch === 'lang') return L('Math', 'Math');
   const m = splitLabel(labelOf(k));
   return (m && m.subject) || labelOf(k);
 }
