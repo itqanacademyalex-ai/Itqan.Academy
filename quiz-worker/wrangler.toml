@@ -17,6 +17,11 @@ class_name = "QuizRoom"
 name = "BANKS"
 class_name = "BankStore"
 
+# سجل اللوحة: نبض الغرف الشغالة + عدّادات الزوار واللعب وإقبال المواد
+[[durable_objects.bindings]]
+name = "REGISTRY"
+class_name = "Registry"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["QuizRoom"]
@@ -24,3 +29,7 @@ new_sqlite_classes = ["QuizRoom"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["BankStore"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Registry"]
