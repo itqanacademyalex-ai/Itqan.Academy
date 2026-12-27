@@ -547,14 +547,21 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.32-fx';
+const VER='2027.01.33-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
- const inClass=typeof role!='undefined'&&role&&(role=='t'||admitted||window.WASIN);
+ /* 01.33: «جوه الحصة» بقت حصة شغالة فعلًا على الجهاز. role=='t' بتفضل ثابتة على صفحة المعلم طول عمرها،
+    فالصفحة كانت عمرها ما بتعتبر نفسها برّه الحصة: مفيش تحديث تلقائي ولا زرار — توست مرة واحدة وخلاص،
+    وده اللي خلّى إصلاحات اليوم كله ما توصلش لجهاز المعلم. */
+ const inClass=(typeof LOG!=='undefined'&&LOG.start&&(typeof endDone==='undefined'||!endDone))||(typeof lsAny==='function'&&!!lsAny());
  if(inClass){if(!window.VNOTE){window.VNOTE=1;sys('🔄 فيه نسخة جديدة من البرنامج — اعمل تحديث للصفحة بعد الحصة')}return}
+ /* فيه رفع لسه شغال: نستنى لحد ما يخلص (بحد أقصى ٣٠ دقيقة) — الرفع بيرجع من الجهاز بعد التحديث،
+    بس ملف عالق ميمنعش التحديث للأبد */
+ if(typeof RUPS!=='undefined'&&RUPS&&RUPS.length){window.VWAIT=window.VWAIT||Date.now();if(Date.now()-window.VWAIT<18e5)return}
  if(document.hidden){location.reload();return}
- if(!document.getElementById('vupd')){const b=document.createElement('button');b.id='vupd';b.textContent='🔄 فيه تحديث جديد — اضغط هنا';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:400;background:#468f85;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}},180000);
+ /* برّه الحصة والتاب ظاهر: تنبيه ٥ ثواني وبعدها تحديث لوحده (بدل الزرار اليدوي) */
+ if(!window.VTOAST){window.VTOAST=1;try{toast('🔄','فيه نسخة جديدة — بنحدّث الصفحة')}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},5000)}}catch(e){}},180000);
 $('#ver').textContent='الإصدار '+VER;
 /* ===== إعدادات الاتصال: خادم TURN عبر ExpressTURN (لازم لما الطالب والمعلم يكونوا على شبكات مختلفة، خصوصاً الموبايل) ===== */
 /* خيار مجاني بحصة كبيرة: ExpressTURN (expressturn.com) — انسخ من لوحة التحكم عنوان السيرفر واسم المستخدم وكلمة المرور */
