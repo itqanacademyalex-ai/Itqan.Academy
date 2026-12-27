@@ -205,7 +205,8 @@ export class Registry {
     }
 
     if (p === '/diag') {
-      return out({ ok: true, rooms: liveRooms(this.rooms, now).length });
+      /* since = وقت أول حدث اتسجل في العدّادات (مش عدد ولا أسماء): بيأكد إن العدّ شغال */
+      return out({ ok: true, rooms: liveRooms(this.rooms, now).length, since: this.s.first || 0 });
     }
 
     if (p === '/live') {
