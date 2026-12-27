@@ -295,9 +295,13 @@ function render() {
   const sel = selected();
   const sum = $('pfSum');
   if (sel && sel.lesson) {
-    const parts = [sel.branch.label, sel.stage.label, sel.subject.label, sel.subject.term, sel.lesson.label].filter(Boolean);
+    /* المقاطع كل واحد لوحده عشان ما يتقسّمش في نصه، والدرس (كل الأسئلة) بيتشال
+       على الموبايل من CSS عشان السطر يفضل سطر واحد. */
+    const segs = [sel.branch.label, sel.stage.label, sel.subject.label, sel.subject.term].filter(Boolean);
     const n = sel.lesson.count;
-    sum.innerHTML = '<span class="ok">✓</span> <span>' + parts.join(' · ') + '</span>' +
+    sum.innerHTML = '<span class="ok">✓</span> ' +
+      segs.map(x => '<span class="sg">' + x + '</span>').join(' <span class="sp">·</span> ') +
+      ' <span class="sg les">· ' + sel.lesson.label + '</span>' +
       (n ? ' <b>' + nfmt(n) + ' ' + L('questions', 'سؤال') + '</b>' : '');
   } else {
     sum.innerHTML = '<span class="dim">' + L('No bank picked yet — the match will use the general math questions.', 'لسه ماختارتش بنك — الماتش هيبدأ بالأسئلة الحسابية العامة.') + '</span>';
