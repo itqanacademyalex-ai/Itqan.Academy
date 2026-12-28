@@ -59,16 +59,31 @@ body.static .blk{display:block;opacity:1;transform:none;animation:none}
 body.static .controls{display:none}
 body.static .note{display:block}
 body.static .wrap{height:auto}
+/* ===== narration ===== */
+.bigplay{position:fixed;inset:0;background:rgba(23,47,91,.82);display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:14px;z-index:50;color:#fff;text-align:center;padding:24px}
+.bigplay[hidden]{display:none}
+.bigplay button{width:112px;height:112px;border-radius:50%;border:4px solid var(--g);background:#fff;color:var(--fg);
+ font-size:2.4rem;line-height:1;cursor:pointer;padding-left:8px;font-family:inherit}
+.bigplay p{margin:0;font-size:.95rem;opacity:.92}
+body.static .bigplay{display:none}
 </style></head><body>
 <div class="wrap">
- <div class="head"><span>JUNIOR 4 · MODEL 1</span><span class="sp"></span><span class="live" id="live">auto-playing · no sound</span></div>
+ <div class="head"><span>JUNIOR 4 · MODEL 1</span><span class="sp"></span><span class="live" id="live">narrated · tap ▶ if it stays quiet</span></div>
  <div class="stage" id="stage"></div>
+ <div class="bigplay" id="bigplay" hidden><button id="bigbtn" aria-label="Play the walkthrough">▶</button><p>Tap to start the narration</p></div>
  <div class="note">Reduced motion is on, so the whole walkthrough is shown as one static page.</div>
  <div class="controls">
   <button id="pp" title="Play / pause" aria-label="Play or pause">⏸</button>
   <button id="rst" class="ghost" title="Restart" aria-label="Restart">↺</button>
   <div class="seekwrap"><input id="seek" type="range" min="0" max="1" step="0.05" value="0" aria-label="Seek"></div>
   <span class="time" id="time">0:00 / 0:00</span>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
+  <button id="mute" class="ghost" title="Mute / unmute the narration" aria-label="Mute or unmute">🔊</button>
   <button id="spd" class="ghost" title="Speed" aria-label="Playback speed">1×</button>
  </div>
 </div>
@@ -80,83 +95,159 @@ const SCALE = 0.6927;
 (function(){
 'use strict';
 var stage=document.getElementById('stage'), seek=document.getElementById('seek'), timeEl=document.getElementById('time'),
-    pp=document.getElementById('pp'), spdBtn=document.getElementById('spd');
+    pp=document.getElementById('pp'), spdBtn=document.getElementById('spd'), muteBtn=document.getElementById('mute'),
+    liveEl=document.getElementById('live'), big=document.getElementById('bigplay'), bigBtn=document.getElementById('bigbtn');
 var reduce=false;
 try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches }catch(e){}
 
-/* one card per question; every block stays hidden until its moment */
-var starts=[], total=0, beats=[];
+var DUR=[45.56, 41.44, 35.96, 59.32, 42.08, 37.6, 33.64, 59.0, 36.0, 34.88, 37.16, 35.48, 43.72, 39.6, 47.2, 38.88], CUES=[[0.05, 11.18, 21.326], [0.05, 7.473, 14.721], [0.05, 8.253, 13.309], [0.05, 8.987, 11.211, 22.738, 39.161, 42.029, 55.292], [0.05, 8.217, 11.852, 24.204, 26.637, 33.786], [0.05, 9.109, 14.405, 17.774, 23.311, 26.424, 31.39], [0.05, 4.834, 8.205, 11.61, 19.482, 22.419, 26.704], [0.05, 8.07, 11.241, 21.177, 41.611, 43.21, 53.641], [0.05, 9.52, 15.005, 17.165, 20.493, 23.186, 27.175], [0.05, 5.423, 12.204, 14.23, 20.23, 21.678, 30.76], [0.05, 7.137, 13.452, 16.546, 22.054, 23.571, 29.392], [0.05, 6.455, 9.917, 12.458, 17.598, 23.024, 25.83], [0.05, 8.247, 15.281, 19.612, 25.704, 31.759, 38.449], [0.05, 5.653, 10.055, 13.978, 17.376, 20.356, 26.303, 31.174], [0.05, 6.571, 15.35, 23.797, 31.404, 35.355, 42.369], [0.05, 6.402, 12.115, 15.67, 24.076, 28.937, 33.57]];
+var OFF=[], TOTAL=0, hasAudio=false;
+SCENES.forEach(function(sc,qi){ OFF.push(TOTAL); TOTAL += (DUR[qi]||0) });
+hasAudio = TOTAL>2;
+
+/* cards */
 SCENES.forEach(function(sc,qi){
   var s=document.createElement('section');
   var h='<p class="qnum">Question '+sc.n+' of 16</p><h2>'+sc.h2+'</h2>';
   sc.blocks.forEach(function(b,j){ h+='<div class="blk" data-q="'+qi+'" data-b="'+j+'">'+b.h+'</div>' });
   s.innerHTML=h; stage.appendChild(s);
 });
-/* timeline: a moment to read the question, then one slot per block */
-SCENES.forEach(function(sc,qi){
-  starts.push(total);
-  total += 1.2;
-  sc.blocks.forEach(function(b,j){ beats.push({q:qi,b:j,at:total}); total += b.d*SCALE });
-});
-var TOTAL=total;
-seek.max=TOTAL;
-var AT={};
-beats.forEach(function(x){ AT[x.q+':'+x.b]=x.at });
+var secs=stage.querySelectorAll('section');
+
+/* fallback timeline if the audio is missing: the original timed walk */
+var AT={}, TTOTAL=0;
+(function(){
+  var t=0;
+  SCENES.forEach(function(sc,qi){
+    t+=1.2;
+    sc.blocks.forEach(function(b,j){ AT[qi+':'+j]=t; t+=b.d*0.6927 });
+  });
+  TTOTAL=t;
+})();
 
 function fmt(x){ x=Math.max(0,Math.round(x)); return Math.floor(x/60)+':'+String(x%60).padStart(2,'0') }
-function currentQ(t){ var q=0; for(var i=0;i<starts.length;i++) if(t>=starts[i]) q=i; return q }
-var shown=-1;
-function render(t){
-  var q=currentQ(t);
-  if(q!==shown){
-    var secs=stage.querySelectorAll('section');
-    for(var i=0;i<secs.length;i++) secs[i].classList.toggle('on',i===q);
-    shown=q;
+function url(i){ return '/braem-taibbah/j4/m1-video/audio/q'+('0'+(i+1)).slice(-2)+'.mp3' }
+
+var au=document.createElement('audio');
+au.preload='auto'; au.setAttribute('playsinline',''); au.muted=false;
+document.body.appendChild(au);
+
+var qi=0, playing=false, speed=1, muted=false, mode=hasAudio?'audio':'timer', tTimer=0, shown=-1;
+
+function showQ(i){
+  if(i===shown) return;
+  for(var k=0;k<secs.length;k++) secs[k].classList.toggle('on',k===i);
+  shown=i;
+}
+function paintAudio(){
+  showQ(qi);
+  var blks=secs[qi].querySelectorAll('.blk'), c=CUES[qi]||[];
+  for(var b=0;b<blks.length;b++) blks[b].classList.toggle('on', au.currentTime >= (c[b]==null?0:c[b]) - 0.05);
+}
+function paintTimer(t){
+  var q=0; for(var i=0;i<SCENES.length;i++){ if(t>=SCENES[i]._s) q=i }
+  showQ(q); qi=q;
+  var blks=secs[q].querySelectorAll('.blk');
+  for(var b=0;b<blks.length;b++) blks[b].classList.toggle('on', t>=(AT[q+':'+b]||0));
+}
+/* question start times for timer mode */
+(function(){ var t=0; SCENES.forEach(function(sc){ sc._s=t; t+=1.2; sc.blocks.forEach(function(b){ t+=b.d*0.6927 }) }); })();
+
+function setBar(g){ seek.max=Math.round(TOTAL*10)/10; seek.value=g; timeEl.textContent=fmt(g)+' / '+fmt(TOTAL) }
+function globalNow(){ return OFF[qi]+(au.currentTime||0) }
+
+function ensureQ(i, cb, startAt){
+  if(au.getAttribute('data-q')===String(i)){
+    if(startAt!=null){ try{ au.currentTime=startAt }catch(e){} }
+    if(cb) cb();
+    return;
   }
-  var blocks=stage.querySelectorAll('section.on .blk');
-  for(var i=0;i<blocks.length;i++){
-    var key=blocks[i].getAttribute('data-q')+':'+blocks[i].getAttribute('data-b');
-    blocks[i].classList.toggle('on', t>=(AT[key]||0));
-  }
-  seek.value=t;
-  timeEl.textContent=fmt(t)+' / '+fmt(TOTAL);
+  au.setAttribute('data-q',String(i));
+  au.src=url(i)+(startAt>0?('#t='+startAt.toFixed(2)):'');
+  au.load();
+  au.addEventListener('loadedmetadata', function h(){
+    au.removeEventListener('loadedmetadata',h);
+    if(startAt!=null){ try{ au.currentTime=startAt }catch(e){} }
+    if(cb) cb();
+  });
+  au.addEventListener('canplay', function h2(){
+    au.removeEventListener('canplay',h2);
+    if(startAt!=null && Math.abs(au.currentTime-startAt)>1.5){ try{ au.currentTime=startAt }catch(e){} }
+  });
+}
+function playNow(){
+  playing=true; pp.textContent='⏸'; au.playbackRate=speed; au.muted=muted;
+  var p=au.play();
+  if(p&&p.catch) p.catch(function(){ playing=false; pp.textContent='▶'; big.hidden=false; liveEl.textContent='tap ▶ to start the narration' });
+  else big.hidden=true;
+}
+function pauseNow(){ playing=false; pp.textContent='▶'; au.pause() }
+
+function seekTo(g){
+  g=Math.max(0,Math.min(TOTAL-0.1,g));
+  var q=0; for(var i=0;i<OFF.length;i++) if(g>=OFF[i]) q=i;
+  var off=Math.max(0,g-OFF[q]);
+  var wasPlaying=playing;
+  if(q!==qi){
+    qi=q; shown=-1;
+    ensureQ(q,function(){ paintAudio(); setBar(g); if(wasPlaying) playNow() }, off);
+  } else { try{ au.currentTime=off }catch(e){} paintAudio(); setBar(g); if(wasPlaying && au.paused) playNow() }
 }
 
-/* reduced motion: no moving picture, the whole walkthrough as one static page */
-if(reduce){
-  document.body.classList.add('static');
-  stage.querySelectorAll('section').forEach(function(s){ s.classList.add('on') });
-  stage.querySelectorAll('.blk').forEach(function(b){ b.classList.add('on') });
-  document.getElementById('live').textContent='static view · reduced motion';
-  timeEl.textContent=fmt(TOTAL);
-  return;
-}
+au.addEventListener('timeupdate',function(){ paintAudio(); setBar(globalNow()) });
+au.addEventListener('ended',function(){
+  if(qi<SCENES.length-1){ qi=qi+1; shown=-1; var wasP=playing; ensureQ(qi,function(){ paintAudio(); if(wasP) playNow() }, 0) }
+  else { playing=false; pp.textContent='▶'; liveEl.textContent='finished · press ↺ to watch again'; setBar(TOTAL) }
+});
+au.addEventListener('error',function(){
+  if(mode==='audio'){ mode='timer'; big.hidden=true; tTimer=globalNow(); playing=true; pp.textContent='⏸'; liveEl.textContent='walkthrough · narration unavailable'; startTimer() }
+});
 
-var t=0, playing=true, speed=1, last=0;
-function tick(now){
-  if(!last) last=now;
-  var dt=(now-last)/1000; last=now;
-  if(playing){
-    t+=dt*speed;
-    if(t>=TOTAL){ t=TOTAL; playing=false; pp.textContent='▶' }
-    render(t);
+function startTimer(){
+  var last=0;
+  function tick(now){
+    if(mode!=='timer') return;
+    if(!last) last=now;
+    var dt=(now-last)/1000; last=now;
+    if(playing){ tTimer+=dt*speed; if(tTimer>=TTOTAL){ tTimer=TTOTAL; playing=false; pp.textContent='▶' } paintTimer(tTimer); setBarTimer(tTimer) }
+    requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 }
+function setBarTimer(t){ seek.max=Math.round(TTOTAL*10)/10; seek.value=t; timeEl.textContent=fmt(t)+' / '+fmt(TTOTAL) }
+
+/* reduced motion: one static page, no narration */
+if(reduce){
+  document.body.classList.add('static');
+  for(var s=0;s<secs.length;s++) secs[s].classList.add('on');
+  var all=stage.querySelectorAll('.blk'); for(var b2=0;b2<all.length;b2++) all[b2].classList.add('on');
+  liveEl.textContent='static view · reduced motion';
+  timeEl.textContent=fmt(hasAudio?TOTAL:TTOTAL);
+  return;
+}
+
 pp.onclick=function(){
-  if(t>=TOTAL){ t=0; playing=true; pp.textContent='⏸'; render(t); return }
-  playing=!playing; pp.textContent=playing?'⏸':'▶';
+  if(mode==='timer'){ playing=!playing; pp.textContent=playing?'⏸':'▶'; if(playing&&!tTimer) startTimer(); return }
+  if(playing) pauseNow();
+  else { if(au.getAttribute('data-q')===null) ensureQ(0,playNow); else playNow() }
 };
-document.getElementById('rst').onclick=function(){ t=0; playing=true; pp.textContent='⏸'; render(0) };
-spdBtn.onclick=function(){ speed=speed===1?1.5:1; spdBtn.textContent=(speed===1?'1×':'1.5×') };
-seek.oninput=function(){ t=+seek.value; render(t) };
+document.getElementById('rst').onclick=function(){
+  big.hidden=true;
+  if(mode==='timer'){ tTimer=0; playing=true; pp.textContent='⏸'; paintTimer(0); setBarTimer(0); startTimer(); return }
+  qi=0; shown=-1; ensureQ(0,function(){ paintAudio(); setBar(0); playNow() }, 0);
+};
+spdBtn.onclick=function(){ speed = speed===1?1.5:1; spdBtn.textContent=(speed===1?'1×':'1.5×'); au.playbackRate=speed };
+muteBtn.onclick=function(){ muted=!muted; au.muted=muted; muteBtn.textContent=muted?'🔇':'🔊' };
+seek.oninput=function(){ var g=+seek.value; if(mode==='timer'){ tTimer=g; paintTimer(g); setBarTimer(g); return } seekTo(g) };
+bigBtn.onclick=function(){ big.hidden=true; if(au.getAttribute('data-q')===null) ensureQ(qi,playNow); else playNow() };
 document.addEventListener('keydown',function(e){
   if(e.key===' '||e.code==='Space'){ e.preventDefault(); pp.click() }
-  else if(e.key==='ArrowRight'){ t=Math.min(TOTAL,t+5); render(t) }
-  else if(e.key==='ArrowLeft'){ t=Math.max(0,t-5); render(t) }
+  else if(e.key==='ArrowRight'){ if(mode==='audio') seekTo(globalNow()+5); else { tTimer=Math.min(TTOTAL,tTimer+5); paintTimer(tTimer) } }
+  else if(e.key==='ArrowLeft'){ if(mode==='audio') seekTo(globalNow()-5); else { tTimer=Math.max(0,tTimer-5); paintTimer(tTimer) } }
 });
-render(0);
-requestAnimationFrame(tick);
+
+if(mode==='audio'){ showQ(0); setBar(0); ensureQ(0, function(){ paintAudio(); playNow() }, 0) }
+else { paintTimer(0); setBarTimer(0); }
 })();
 </script>
 </body></html>
