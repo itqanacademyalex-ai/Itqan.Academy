@@ -72,6 +72,8 @@ body.static .bigplay{display:none}
  <div class="head"><span>JUNIOR 5 · MODEL 1</span><span class="sp"></span><span class="live" id="live">narrated · tap ▶ if it stays quiet</span></div>
  <div class="stage" id="stage"></div>
  <div class="bigplay" id="bigplay" hidden><button id="bigbtn" aria-label="Play the walkthrough">▶</button><p>Tap to start the narration</p></div>
+ <div class="audioline" id="aline"><span class="dot"></span><span id="atxt">Sound is starting…</span></div>
+ <p class="hint">No sound? Check the silent switch on the side of the phone, and open this page in Safari or Chrome, not inside Telegram.</p>
  <div class="note">Reduced motion is on, so the whole walkthrough is shown as one static page.</div>
  <div class="controls">
   <button id="pp" title="Play / pause" aria-label="Play or pause">⏸</button>
@@ -94,6 +96,9 @@ var stage=document.getElementById('stage'), seek=document.getElementById('seek')
     liveEl=document.getElementById('live'), big=document.getElementById('bigplay'), bigBtn=document.getElementById('bigbtn');
 var reduce=false;
 try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches }catch(e){}
+var isMobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(function(){try{return window.matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+var aline=document.getElementById('aline'), atxt=document.getElementById('atxt');
+function setAudio(state,msg){ if(!aline) return; aline.classList.toggle('bad',state==='bad'); atxt.textContent=msg; }
 
 var DUR=[34.6, 37.64, 38.88, 59.32, 42.08, 32.16, 33.76, 34.4, 34.88, 51.56, 43.92, 35.48, 43.72, 39.6, 42.08, 38.88, 40.68], CUES=[[0.05, 6.236, 9.307, 15.045, 28.027], [0.05, 6.731, 9.33, 15.42, 22.193, 30.506], [0.05, 8.435, 11.553, 15.314, 19.411, 31.323], [0.05, 8.987, 17.185, 31.804, 37.138, 54.103], [0.05, 8.217, 14.041, 17.203, 30.189], [0.05, 5.912, 8.328, 11.765, 14.497, 23.544], [0.05, 7.163, 9.079, 17.161, 22.948], [0.05, 4.421, 7.155, 14.036, 19.761, 27.853], [0.05, 6.377, 10.675, 14.055, 17.272, 24.86], [0.05, 4.209, 13.205, 33.206, 37.058, 46.053], [0.05, 4.6, 11.195, 22.8, 26.303, 37.884], [0.05, 6.455, 12.458, 17.598, 24.029, 33.523], [0.05, 8.247, 10.852, 19.612, 27.775, 37.508], [0.05, 3.664, 10.055, 18.568, 22.201, 32.607], [0.05, 7.979, 14.687, 18.616, 25.26, 27.646, 35.938], [0.05, 8.746, 13.37, 19.297, 25.975, 33.57], [0.05, 7.666, 9.723, 16.066, 19.035, 26.871, 35.515]];
 var OFF=[], TOTAL=0, hasAudio=false;
@@ -173,8 +178,9 @@ function ensureQ(i, cb, startAt){
 function playNow(){
   playing=true; pp.textContent='⏸'; au.playbackRate=speed; au.muted=muted;
   var p=au.play();
-  if(p&&p.catch) p.catch(function(){ playing=false; pp.textContent='▶'; big.hidden=false; liveEl.textContent='tap ▶ to start the narration' });
-  else big.hidden=true;
+  if(p&&p.catch) p.catch(function(){ playing=false; pp.textContent='▶'; big.hidden=false;
+    liveEl.textContent='tap ▶ to start the narration'; setAudio('bad','Sound is not playing — tap here'); });
+  else { big.hidden=true; setAudio('ok','Sound playing'); }
 }
 function pauseNow(){ playing=false; pp.textContent='▶'; au.pause() }
 
@@ -189,13 +195,16 @@ function seekTo(g){
   } else { try{ au.currentTime=off }catch(e){} paintAudio(); setBar(g); if(wasPlaying && au.paused) playNow() }
 }
 
+au.addEventListener('playing',function(){ setAudio('ok', muted?'Sound playing (muted)':'Sound playing'); });
+au.addEventListener('pause',function(){ if(!au.ended) setAudio('ok','Paused'); });
 au.addEventListener('timeupdate',function(){ paintAudio(); setBar(globalNow()) });
 au.addEventListener('ended',function(){
   if(qi<SCENES.length-1){ qi=qi+1; shown=-1; var wasP=playing; ensureQ(qi,function(){ paintAudio(); if(wasP) playNow() }, 0) }
   else { playing=false; pp.textContent='▶'; liveEl.textContent='finished · press ↺ to watch again'; setBar(TOTAL) }
 });
 au.addEventListener('error',function(){
-  if(mode==='audio'){ mode='timer'; big.hidden=true; tTimer=globalNow(); playing=true; pp.textContent='⏸'; liveEl.textContent='walkthrough · narration unavailable'; startTimer() }
+  if(mode==='audio'){ mode='timer'; big.hidden=true; tTimer=globalNow(); playing=true; pp.textContent='⏸';
+    liveEl.textContent='walkthrough · narration unavailable'; setAudio('bad','Sound is not playing — tap here'); startTimer() }
 });
 
 function startTimer(){
@@ -235,13 +244,28 @@ spdBtn.onclick=function(){ speed = speed===1?1.5:1; spdBtn.textContent=(speed===
 muteBtn.onclick=function(){ muted=!muted; au.muted=muted; muteBtn.textContent=muted?'🔇':'🔊' };
 seek.oninput=function(){ var g=+seek.value; if(mode==='timer'){ tTimer=g; paintTimer(g); setBarTimer(g); return } seekTo(g) };
 bigBtn.onclick=function(){ big.hidden=true; if(au.getAttribute('data-q')===null) ensureQ(qi,playNow); else playNow() };
+document.addEventListener('pointerdown',function(){
+  if(mode!=='audio'||playing) return;
+  if(big.hidden && au.getAttribute('data-q')!==null) playNow();
+},true);
+if(aline) aline.onclick=function(){ if(aline.classList.contains('bad')) big.hidden=false; };
 document.addEventListener('keydown',function(e){
   if(e.key===' '||e.code==='Space'){ e.preventDefault(); pp.click() }
   else if(e.key==='ArrowRight'){ if(mode==='audio') seekTo(globalNow()+5); else { tTimer=Math.min(TTOTAL,tTimer+5); paintTimer(tTimer) } }
   else if(e.key==='ArrowLeft'){ if(mode==='audio') seekTo(globalNow()-5); else { tTimer=Math.max(0,tTimer-5); paintTimer(tTimer) } }
 });
 
-if(mode==='audio'){ showQ(0); setBar(0); ensureQ(0, function(){ paintAudio(); playNow() }, 0) }
+if(mode==='audio'){
+  showQ(0); setBar(0);
+  if(isMobile){
+    ensureQ(0, function(){ paintAudio(); }, 0);
+    big.hidden=false; pp.textContent='▶';
+    liveEl.textContent='tap ▶ to start the narration';
+    setAudio('ok','Tap ▶ to start the narration');
+  } else {
+    ensureQ(0, function(){ paintAudio(); playNow() }, 0);
+  }
+}
 else { paintTimer(0); setBarTimer(0); }
 })();
 </script>
