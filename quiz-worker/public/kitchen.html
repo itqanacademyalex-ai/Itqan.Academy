@@ -291,7 +291,7 @@ body.split-mode #app{max-width:980px}
 
   <section id="scEnd" class="hide">
     <div class="win" id="etitle">—</div>
-    <p class="lead" id="esub" style="text-align:center"></p>
+    <p class="lead" id="esub" dir="rtl" style="text-align:center;unicode-bidi:isolate"></p>
     <div class="plates" id="eplates"></div>
     <button id="bAgain" class="btn">العب تاني</button>
     <button id="bNew" class="btn ghost">غرفة جديدة</button>
@@ -1235,7 +1235,7 @@ function drawEnd() {
   show('scEnd');
   const w = S.winner;
   $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
-  $('esub').textContent = 'المحطات: ' + S.st[w] + ' / ' + TOTAL_ST + ' · ' + S.inv[w].length + ' مكوّن';
+  $('esub').innerHTML = 'المحطات: <bdi>' + S.st[w] + '</bdi> من <bdi>' + TOTAL_ST + '</bdi> · <bdi>' + S.inv[w].length + '</bdi> مكوّن';
   let h = '';
   for (let s = 0; s < 2; s++) {
     h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
