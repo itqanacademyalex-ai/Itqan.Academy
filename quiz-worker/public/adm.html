@@ -151,6 +151,7 @@ td.num{font-variant-numeric:tabular-nums}
     <div>
       <h1>لوحة المتابعة</h1>
       <div class="sub">Quiz Football · أكاديمية إتقان</div>
+      <div class="sub" id="lastReset"></div>
     </div>
     <div class="spacer"></div>
     <span class="pill"><span class="dot" id="livedot"></span><span id="liveTxt">بيتحدّث كل ٥ ثواني</span></span>
@@ -179,6 +180,22 @@ td.num{font-variant-numeric:tabular-nums}
 
   <h2>آخر ٧ أيام</h2>
   <div id="days"></div>
+
+  <h2>تصفير العدادات</h2>
+  <div class="subj" id="resetBox">
+    <div class="muted" id="resetInfo">—</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <input id="rc" placeholder="اكتب: تأكيد" spellcheck="false" autocomplete="off"
+             style="flex:1;min-width:190px;padding:11px 13px;border-radius:11px;border:1px solid #24354f;background:#0f1a2e;color:#fff;font:inherit;font-size:14px">
+      <button class="btn" id="rgo" disabled style="border-color:#5c2020;color:#ff9d9d">صفّر العدادات</button>
+    </div>
+    <div class="msg" id="rm"></div>
+    <div class="muted" style="margin-top:12px;line-height:1.8">
+      التصفير بيبدأ العد من الصفر: الزوار، مرات اللعب، إقبال المواد، البنوك، وسجل الأيام.
+      الأرقام القديمة بتتحفظ في نسخة على الخادم قبل التصفير، ومفيش سجل ماتشات بيتأثر —
+      الغرف بتتمسح لوحدها بعد ٦ دقايق من غير نبض، ومفيش أي سجل ماتشات متخزن أصلاً.
+    </div>
+  </div>
 
   <div class="foot">
     كل الأرقام دي بتتجمّع على الخادم نفسه: الزيارة بتتحسب لما الصفحة تفتح، ومرات اللعب لما الماتش يبدأ فعلاً
@@ -337,6 +354,16 @@ function render(j){
   var top=topSubject(j.subj);
   $('kPlayTS').textContent=top?('أكتر مادة النهارده: '+top.label+' ('+num(top.today)+')'):'لسه مفيش لعب النهارده';
   $('kPlayAll').textContent=num(total.plays);
+
+  /* آخر تصفير: بيظهر في الهيدر وفي كارت التصفير */
+  var rs=st.reset||{};
+  var rsTxt=rs.at
+    ? ('آخر تصفير: '+new Date(rs.at).toLocaleString('ar-EG',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}))
+    : 'مفيش تصفير من أول ما العدّ بدأ';
+  $('lastReset').textContent=rsTxt;
+  $('resetInfo').innerHTML=rs.at
+    ? (esc(rsTxt)+(rs.prev?(' — قبل التصفير: '+num(rs.prev.visitors)+' زائر · '+num(rs.prev.visits)+' فتحة صفحة · '+num(rs.prev.plays)+' ماتش'):''))
+    : 'مفيش تصفير من أول ما العدّ بدأ — الأرقام اللي فوق هي كل حاجة من البداية.';
 
   /* الغرف */
   $('cRooms').textContent=num(j.rooms.length);
@@ -509,6 +536,51 @@ function renderWatch(j){
     '<div class="qt">'+qhtml(r.q)+'</div>'+opts+
     '<div class="wnote">'+who+'</div>'+extra;
 }
+
+/* ===== تصفير العدادات =====
+   محمي بجلسة اللوحة، وبيلزم تكتب «تأكيد» + ضغطة تانية قبل ما يتبعت أي حاجة للسيرفر. */
+var rArmed=false, rTimer=null;
+function normWord(t){
+  return String(t||'').trim().toLowerCase()
+    .replace(/[\u0640\u064B-\u0652]/g,'')
+    .replace(/[\u0623\u0625\u0622]/g,'\u0627');
+}
+function resetArm(){
+  var ok=normWord($('rc').value)===('\u062a\u0627\u0643\u064a\u062f');
+  var b=$('rgo');
+  if(!ok){ rArmed=false; b.textContent='صفّر العدادات' }
+  b.disabled=!ok;
+}
+$('rc').addEventListener('input',function(){ rArmed=false; $('rm').textContent=''; resetArm() });
+$('rgo').onclick=function(){
+  var b=$('rgo');
+  if(!rArmed){
+    rArmed=true;
+    b.textContent='متأكد؟ اضغط تاني';
+    $('rm').className='msg bad';
+    $('rm').textContent='التصفير بيبدأ العد من الصفر. اضغط الزرار تاني للتأكيد.';
+    if(rTimer) clearTimeout(rTimer);
+    rTimer=setTimeout(function(){ rArmed=false; b.textContent='صفّر العدادات'; $('rm').textContent='' },10000);
+    return;
+  }
+  if(rTimer){ clearTimeout(rTimer); rTimer=null }
+  rArmed=false; b.disabled=true; b.textContent='بيصفّر…';
+  api('/q/admin/reset',{c:$('rc').value}).then(function(j){
+    b.disabled=false; b.textContent='صفّر العدادات';
+    if(j&&j.ok){
+      $('rm').className='msg ok';
+      $('rm').textContent='اتصفّر. العدّ بدأ من دلوقتي، والأرقام القديمة اتحفظت في نسخة.';
+      $('rc').value='';
+      refresh();
+      return;
+    }
+    $('rm').className='msg bad';
+    if(j&&j.e==='confirm'){ $('rm').textContent='اكتب «تأكيد» الأول.'; return }
+    if(j&&j.e==='auth'){ $('rm').textContent='الجلسة انتهت. سجّل دخول تاني.'; return }
+    if(j&&j.e==='slow'){ $('rm').textContent='محاولات كتير — استنى شوية وجرب تاني.'; return }
+    $('rm').textContent='مش عارف أصفّر دلوقتي. جرّب تاني.';
+  }).catch(function(){ b.disabled=false; b.textContent='صفّر العدادات'; $('rm').className='msg bad'; $('rm').textContent='النت قطع.' });
+};
 
 /* ===== كلمة السر ===== */
 $('pwd').onclick=function(){ $('modal').classList.remove('hidden'); $('cm').textContent=''; $('c0').value='';$('c1').value=''; try{$('c0').focus()}catch(e){} };
