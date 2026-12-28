@@ -105,6 +105,9 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 /* ===== سبليت للوضع الزوجي: لاعب ١ يمين ولاعب ٢ شمال، والسؤال في النص ===== */
 body.split-mode #app{max-width:980px}
 .split{display:grid;gap:8px;grid-template-columns:1fr}
+.split3{display:grid;gap:8px;grid-template-columns:1fr}
+.split3 .mid .stage{margin:0;border-radius:12px}
+.split3 .mid .qwrap{margin-top:6px}
 .half{background:rgba(30,17,10,.94);border:1px solid #5a3720;border-radius:15px;padding:7px;display:flex;flex-direction:column;gap:6px}
 .half.p1{border-color:#ffb347;box-shadow:inset 0 0 0 2px rgba(255,179,71,.14)}
 .half.p2{border-color:#7fc4e8;box-shadow:inset 0 0 0 2px rgba(127,196,232,.12)}
@@ -114,6 +117,7 @@ body.split-mode #app{max-width:980px}
 .mid{background:rgba(24,13,7,.96);border:1px solid #6b4429;border-radius:15px;padding:8px 10px}
 @media(min-width:760px){
   .split{grid-template-columns:1fr 168px 1fr;align-items:start}
+  .split3{grid-template-columns:1fr 1.5fr 1fr;align-items:start}
   .mid{position:sticky;top:8px}
 }
 }
@@ -866,11 +870,23 @@ function drawSide(s) {
     : '<span class="none">مفيش مكوّنات</span>';
   const sideEl = $('s' + s);
   if (sideEl) sideEl.classList.toggle('me', (mode === 'local') || s === mySeat);
-  showTool(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k);
+  if (mode !== 'local') showTool(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k);
 }
 
 function draw() {
   if (!S) return;
+  if (mode === 'local') {
+    const ra = stg(0);
+    if (ra) {
+      const k = STATIONS[Math.min(Math.max(S.st[0], S.st[1]), STATIONS.length - 1)].k;
+      const HELD = ['cut', 'mix', 'hand', 'serve'];
+      ra.querySelectorAll('.tool').forEach(t => {
+        const kk = t.getAttribute('data-k');
+        t.classList.toggle('on', kk === k);
+        t.classList.toggle('held', false);
+      });
+    }
+  }
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
   if (S.q) $('qtext').innerHTML = S.q.q;
