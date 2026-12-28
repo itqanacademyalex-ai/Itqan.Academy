@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head>
+<html lang="en" dir="ltr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>تحدي المطبخ</title>
+<title>Kitchen Challenge</title>
 <style>
 @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(/cairo-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(/cairo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
@@ -192,6 +192,10 @@ body.split-mode #app{max-width:980px}
 .pq{font-size:clamp(13px,3.3vw,17px);font-weight:800;line-height:1.45;background:#2a1a12;border:1px solid #7a5a3a;border-radius:10px;padding:7px 9px;margin:6px 2px 8px}
 .pq:empty{display:none}
 body.split-mode .mid .qtext{display:none}
+.casc{display:grid;gap:7px;margin:2px 0 10px}
+.casc .step{display:grid;gap:4px}
+.casc .step>span{font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.8}
+.casc select{width:100%}
 .qtext{font-size:clamp(15px,4.2vw,20px);font-weight:800;line-height:1.55;word-break:break-word}
 .grids{display:grid;gap:8px}
 .grids.two{grid-template-columns:1fr 1fr}
@@ -247,46 +251,52 @@ body.split-mode .mid .qtext{display:none}
 <main id="app">
 
   <section id="scStart">
-    <h1>تحدي المطبخ</h1>
-    <p class="lead">كل إجابة صح بتشغّل محطة في المطبخ وبتضيف مكوّن. أول واحد يخلّص محطة «التقديم» يكسب.</p>
-    <label class="lbl" for="bank">المرحلة والمادة والدرس</label>
-    <select id="bank"></select>
-    <div class="names">
-      <label>لاعب ١<input id="n1" maxlength="12" placeholder="اسم اللاعب الأول"></label>
-      <label>لاعب ٢<input id="n2" maxlength="12" placeholder="اسم اللاعب التاني"></label>
+    <h1>Kitchen Challenge</h1>
+    <p class="lead">Every correct answer runs a station in the kitchen and adds an ingredient. The first player to finish the Serve station wins.</p>
+    <div class="lbl">Question bank</div>
+    <div class="casc" id="casc">
+      <label class="step"><span>Study type</span><select id="cB"></select></label>
+      <label class="step"><span>Stage</span><select id="cS"></select></label>
+      <label class="step"><span>Subject</span><select id="cU"></select></label>
+      <label class="step"><span>Lesson</span><select id="cL"></select></label>
     </div>
-    <div class="lbl" style="margin-top:10px">الوصفة</div>
+    <select id="bank" hidden></select>
+    <div class="names">
+      <label>Player 1<input id="n1" maxlength="12" placeholder="Player 1 name"></label>
+      <label>Player 2<input id="n2" maxlength="12" placeholder="Player 2 name"></label>
+    </div>
+    <div class="lbl" style="margin-top:10px">Recipe</div>
     <div class="pickrow" id="recipeRow"></div>
-    <div class="lbl">شخصية الشيف</div>
+    <div class="lbl">Chef</div>
     <div class="pickrow" id="chefRow"></div>
-    <button id="bLocal" class="btn">العب على نفس الشاشة</button>
-    <button id="bBot" class="btn ghost">العب فردي ضد شيف روبوت 🤖</button>
-    <button id="bOnline" class="btn ghost">العب أونلاين (جهازين)</button>
+    <button id="bLocal" class="btn">Play on this screen</button>
+    <button id="bBot" class="btn ghost">Play solo vs Robot Chef 🤖</button>
+    <button id="bOnline" class="btn ghost">Play online (two devices)</button>
     <ul class="rules">
-      <li>السؤال بيظهر للاتنين في نفس الوقت، وأول واحد يجاوب صح بيشغّل محطة وياخد مكوّن.</li>
-      <li>لو جاوب في أول ٥ ثواني بياخد مكوّنين.</li>
-      <li>أول واحد يجاوب صح بياخد السؤال، والتاني بيتقفل عليه لحد السؤال اللي بعده.</li>
-      <li>اللي يجاوب غلط بيتقفل ٣ ثواني بس — مفيش خطف على الغلط.</li>
-      <li>الإجابة الصح بتخلي البنت تخطف أداة من مطبخ الخصم وتشغّل محطتها.</li>
-      <li>٣ إجابات صح ورا بعض = مكوّن زيادة (ستريك).</li>
-      <li>اللي اتخطفت منه أداة بيرجّعها بأول إجابة صح.</li>
-      <li>المحطات بالترتيب: تقطيع ← خلط ← هاند بلندر ← بوتاجاز ← تقديم.</li>
+      <li>The same question appears to both players at once. The first correct answer runs a station and takes an ingredient.</li>
+      <li>Answer in the first 5 seconds and you take two ingredients.</li>
+      <li>The first correct answer takes the question. The other player is locked out until the next one.</li>
+      <li>A wrong answer costs 3 seconds only. There is no steal on a wrong answer.</li>
+      <li>A correct answer sends the girl to snatch a tool from the other kitchen and run her station.</li>
+      <li>3 correct answers in a row = a bonus ingredient (streak).</li>
+      <li>A player who lost a tool gets it back with the next correct answer.</li>
+      <li>Stations in order: Cut, Mix, Hand blender, Stove, Serve.</li>
     </ul>
   </section>
 
   <section id="scLobby" class="hide">
-    <h2>غرفة أونلاين</h2>
-    <p class="lead">ابعت الكود أو اللينك للاعب التاني يفتحه على جهازه.</p>
+    <h2>Online room</h2>
+    <p class="lead">Send the code or link to the other player to open on their device.</p>
     <div class="code" id="lcode">—</div>
-    <div class="linkbox"><input id="llink" readonly><button id="bcopy" class="btn sm">انسخ</button></div>
-    <p class="hint" id="lstate">بنتأكد من الغرفة…</p>
-    <button id="bStart" class="btn" disabled>ابدأ الماتش</button>
-    <button id="bBack" class="btn ghost">رجوع</button>
+    <div class="linkbox"><input id="llink" readonly><button id="bcopy" class="btn sm">Copy</button></div>
+    <p class="hint" id="lstate">Checking the room…</p>
+    <button id="bStart" class="btn" disabled>Start the match</button>
+    <button id="bBack" class="btn ghost">Back</button>
   </section>
 
   <section id="scGame" class="hide">
-    <button id="bMute" title="كتم الصوت">🔊</button>
-    <div class="race" id="race"><div class="rline"></div><b class="rflag">🏁</b><span class="rdot a" id="rd0">١</span><span class="rdot b" id="rd1">٢</span></div>
+    <button id="bMute" title="Mute sound">🔊</button>
+    <div class="race" id="race"><div class="rline"></div><b class="rflag">🏁</b><span class="rdot a" id="rd0">1</span><span class="rdot b" id="rd1">2</span></div>
     <div id="board"></div>
     <div class="log" id="log"></div>
     <div class="toast" id="toast"></div>
@@ -296,43 +306,44 @@ body.split-mode .mid .qtext{display:none}
     <div class="win" id="etitle">—</div>
     <p class="lead" id="esub" dir="rtl" style="text-align:center;unicode-bidi:isolate"></p>
     <div class="plates" id="eplates"></div>
-    <button id="bAgain" class="btn">العب تاني</button>
-    <button id="bNew" class="btn ghost">غرفة جديدة</button>
+    <button id="bAgain" class="btn">Play again</button>
+    <button id="bNew" class="btn ghost">New room</button>
   </section>
 
 </main>
 <script type="module">
 import { BANKS, loadBanks, pickQuestion } from './quiz-data.js';
+import { createCascade } from './cascade.js';
 
 /* ===== قواعد اللعبة ===== */
 const STATIONS = [
-  { k: 'cut', n: 'تقطيع' },
-  { k: 'mix', n: 'خلط' },
-  { k: 'hand', n: 'هاند بلندر' },
-  { k: 'stove', n: 'بوتاجاز' },
-  { k: 'serve', n: 'تقديم' }
+  { k: 'cut', n: 'Cut' },
+  { k: 'mix', n: 'Mix' },
+  { k: 'hand', n: 'Hand blender' },
+  { k: 'stove', n: 'Stove' },
+  { k: 'serve', n: 'Serve' }
 ];
-const ING = ['طماطم', 'بصل', 'فلفل', 'لحمة', 'جزر', 'ليمون', 'زيت', 'جبنة', 'خبز', 'بقدونس'];
+const ING = ['Tomato', 'Onion', 'Pepper', 'Beef', 'Carrot', 'Lemon', 'Oil', 'Cheese', 'Bread', 'Parsley'];
 const RECIPES = [
-  { id: 'pasta', n: 'مكرونة بالصلصة', c: '#d9553a', g: '#4fa85f' },
-  { id: 'soup', n: 'شوربة خضار', c: '#e0a44a', g: '#7ec46a' },
-  { id: 'cake', n: 'كيك بالشوكولا', c: '#8a5a3b', g: '#f2a2c0' }
+  { id: 'pasta', n: 'Pasta with sauce', c: '#d9553a', g: '#4fa85f' },
+  { id: 'soup', n: 'Vegetable soup', c: '#e0a44a', g: '#7ec46a' },
+  { id: 'cake', n: 'Chocolate cake', c: '#8a5a3b', g: '#f2a2c0' }
 ];
-const CHEFS = [{ n: 'شيف برتقالي', c: '#f08256' }, { n: 'شيف تركواز', c: '#2fa9a2' }];
+const CHEFS = [{ n: 'Orange chef', c: '#f08256' }, { n: 'Teal chef', c: '#2fa9a2' }];
 let pickR = 0, pickC = 0;
 const PER_STATION = 2;
 const TOTAL_ST = STATIONS.length;
 const WIN = STATIONS.length * PER_STATION;
 const Q_MS = 20000, FAST_MS = 5000, LOCK_MS = 3000;
 const TOPICS = ['mul', 'add', 'div', 'frac', 'gcf', 'lcm', 'pct'];
-const TLABEL = { mul: 'ضرب', add: 'جمع وطرح', div: 'قسمة', frac: 'كسور', gcf: 'ق.م.أ', lcm: 'م.م.أ', pct: 'نسبة مئوية' };
+const TLABEL = { mul: 'Multiplication', add: 'Add & Subtract', div: 'Division', frac: 'Fractions', gcf: 'GCF', lcm: 'LCM', pct: 'Percentages' };
 const $ = id => document.getElementById(id);
-const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-const ARW = n => ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة'][n] || String(n);
+const AR = n => String(n);
+const ARW = n => String(n);
 
 /* ===== المسرح: مطبخ + بنت + أدوات ===== */
 const STAGE = `
-<svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice" aria-label="مطبخ">
+<svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice" aria-label="Kitchen">
   <defs>
     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf0dc"/><stop offset=".55" stop-color="#f3ddc0"/><stop offset="1" stop-color="#e3c49f"/></linearGradient>
     <linearGradient id="light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8dd" stop-opacity=".95"/><stop offset="1" stop-color="#ffd88a" stop-opacity="0"/></linearGradient>
@@ -646,18 +657,18 @@ const STAGE = `
 
 /* ===== رسومات المقادير ===== */
 const IG = {
-  'طماطم': '<circle cx="12" cy="13" r="9" fill="#e0452f"/><path d="M12 5 q4 -3 6 -1 q-3 3 -6 3 q-3 0 -6 -3 q2 -2 6 1" fill="#4a9a52"/><circle cx="9" cy="10" r="2.6" fill="#ff8a70" opacity=".7"/>',
-  'بصل': '<ellipse cx="12" cy="13" rx="8.5" ry="8" fill="#f0e2cf"/><path d="M12 5 q-2 -3 0 -4 q2 1 0 4" fill="#9db87a"/><path d="M6 13 q6 4 12 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/><path d="M7 9 q5 3 10 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/>',
-  'فلفل': '<path d="M12 5 q7 2 7 9 q0 7 -7 7 q-7 0 -7 -7 q0 -7 7 -9" fill="#3f9a45"/><path d="M12 5 q-2 -3 0 -4 q2 1 0 4" fill="#2f6f34"/><path d="M9 9 q-2 4 0 8" stroke="#7bd07f" stroke-width="1.6" fill="none"/>',
-  'لحمة': '<ellipse cx="12" cy="13" rx="9" ry="6.5" fill="#b3553f"/><ellipse cx="12" cy="12" rx="6" ry="3.6" fill="#d1755c"/><path d="M6 16 q6 3 12 0" stroke="#8d3f2e" stroke-width="1.4" fill="none"/>',
-  'جزر': '<path d="M12 22 L6 8 q6 -4 12 0 z" fill="#e8892f"/><path d="M9 9 q3 -2 6 0" stroke="#ffb066" stroke-width="1.4" fill="none"/><path d="M12 6 q-3 -4 -5 -3 q1 3 5 3" fill="#4a9a52"/>',
-  'ليمون': '<circle cx="12" cy="13" r="8.5" fill="#f2d13c"/><circle cx="12" cy="13" r="6" fill="#fbe98a"/><path d="M12 4.5 q3 -2 4 0 q-2 2 -4 0" fill="#4a9a52"/>',
-  'زيت': '<rect x="8" y="8" width="8" height="14" rx="2" fill="#e9c46a"/><rect x="10" y="3" width="4" height="6" rx="1" fill="#b98f2e"/><path d="M9 13 q3 2 6 0" stroke="#fff2b8" stroke-width="1.4" fill="none"/>',
-  'جبنة': '<path d="M4 17 L12 8 L20 17 Z" fill="#f6d66b"/><circle cx="10" cy="14" r="1.6" fill="#e0b93f"/><circle cx="14" cy="15" r="1.3" fill="#e0b93f"/>',
-  'خبز': '<ellipse cx="12" cy="14" rx="9" ry="6" fill="#d9a45f"/><path d="M4 12 q8 -5 16 0" stroke="#b8803f" stroke-width="1.6" fill="none"/><path d="M7 10 l2 -3 M12 9 l1 -3 M16 10 l2 -3" stroke="#b8803f" stroke-width="1.2"/>',
-  'بقدونس': '<path d="M12 21 q-6 -4 -5 -9 q4 1 5 4 q1 -6 5 -8 q1 6 -3 9 q4 -2 6 1 q-4 4 -8 3" fill="#3f9a45"/>'
+  'Tomato': '<circle cx="12" cy="13" r="9" fill="#e0452f"/><path d="M12 5 q4 -3 6 -1 q-3 3 -6 3 q-3 0 -6 -3 q2 -2 6 1" fill="#4a9a52"/><circle cx="9" cy="10" r="2.6" fill="#ff8a70" opacity=".7"/>',
+  'Onion': '<ellipse cx="12" cy="13" rx="8.5" ry="8" fill="#f0e2cf"/><path d="M12 5 q-2 -3 0 -4 q2 1 0 4" fill="#9db87a"/><path d="M6 13 q6 4 12 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/><path d="M7 9 q5 3 10 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/>',
+  'Pepper': '<path d="M12 5 q7 2 7 9 q0 7 -7 7 q-7 0 -7 -7 q0 -7 7 -9" fill="#3f9a45"/><path d="M12 5 q-2 -3 0 -4 q2 1 0 4" fill="#2f6f34"/><path d="M9 9 q-2 4 0 8" stroke="#7bd07f" stroke-width="1.6" fill="none"/>',
+  'Beef': '<ellipse cx="12" cy="13" rx="9" ry="6.5" fill="#b3553f"/><ellipse cx="12" cy="12" rx="6" ry="3.6" fill="#d1755c"/><path d="M6 16 q6 3 12 0" stroke="#8d3f2e" stroke-width="1.4" fill="none"/>',
+  'Carrot': '<path d="M12 22 L6 8 q6 -4 12 0 z" fill="#e8892f"/><path d="M9 9 q3 -2 6 0" stroke="#ffb066" stroke-width="1.4" fill="none"/><path d="M12 6 q-3 -4 -5 -3 q1 3 5 3" fill="#4a9a52"/>',
+  'Lemon': '<circle cx="12" cy="13" r="8.5" fill="#f2d13c"/><circle cx="12" cy="13" r="6" fill="#fbe98a"/><path d="M12 4.5 q3 -2 4 0 q-2 2 -4 0" fill="#4a9a52"/>',
+  'Oil': '<rect x="8" y="8" width="8" height="14" rx="2" fill="#e9c46a"/><rect x="10" y="3" width="4" height="6" rx="1" fill="#b98f2e"/><path d="M9 13 q3 2 6 0" stroke="#fff2b8" stroke-width="1.4" fill="none"/>',
+  'Cheese': '<path d="M4 17 L12 8 L20 17 Z" fill="#f6d66b"/><circle cx="10" cy="14" r="1.6" fill="#e0b93f"/><circle cx="14" cy="15" r="1.3" fill="#e0b93f"/>',
+  'Bread': '<ellipse cx="12" cy="14" rx="9" ry="6" fill="#d9a45f"/><path d="M4 12 q8 -5 16 0" stroke="#b8803f" stroke-width="1.6" fill="none"/><path d="M7 10 l2 -3 M12 9 l1 -3 M16 10 l2 -3" stroke="#b8803f" stroke-width="1.2"/>',
+  'Parsley': '<path d="M12 21 q-6 -4 -5 -9 q4 1 5 4 q1 -6 5 -8 q1 6 -3 9 q4 -2 6 1 q-4 4 -8 3" fill="#3f9a45"/>'
 };
-const igSvg = n => '<svg class="ig" viewBox="0 0 24 24" aria-hidden="true">' + (IG[n] || IG['طماطم']) + '</svg>';
+const igSvg = n => '<svg class="ig" viewBox="0 0 24 24" aria-hidden="true">' + (IG[n] || IG['Tomato']) + '</svg>';
 
 const ST_ICON = {
   cut: '<svg viewBox="0 0 24 24"><path d="M3 17h18"/><path d="M7 17V9l5-4 5 4v8"/><path d="M12 5v12"/></svg>',
@@ -686,7 +697,7 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; const t = a[i]; a[i] = a[j]; a[j] = t }
   return a;
 }
-const nameOf = s => (S && S.names[s]) || ('لاعب ' + (s + 1));
+const nameOf = s => (S && S.names[s]) || ('Player ' + (s + 1));
 
 function newState(bank, names) {
   return {
@@ -743,7 +754,7 @@ function markBtn(seat, i, ok) {
 /* ===== المسرح ===== */
 const STAGES = [null, null];
 const qHtml = () => '<div class="qwrap"><div class="qbar"><i id="qfill"></i></div>' +
-  '<div class="qmeta"><span id="qleft">٢٠ث</span><span class="fast" id="qfast">أول ٥ ثواني = مكوّنين</span></div>' +
+  '<div class="qmeta"><span id="qleft">20s</span><span class="fast" id="qfast">first 5 seconds = 2 ingredients</span></div>' +
   '<div class="qtext" id="qtext" dir="auto">…</div></div>';
 function dishSvg(n, st, recipe, big) {
   const r = recipe || { c: '#d9553a', g: '#4fa85f' };
@@ -772,7 +783,7 @@ function dishSvg(n, st, recipe, big) {
     inner + '</svg>';
 }
 
-const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">لاعب ' + AR(s + 1) + '</b><span id="s' + s + 'c">٠ مكوّن</span></div>' +
+const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">Player ' + AR(s + 1) + '</b><span id="s' + s + 'c">0 ingredients</span></div>' +
   '<div class="stations" id="s' + s + 'st"></div>' +
   '<div class="plate" id="s' + s + 'pl"></div>' +
   '<div class="tray" id="s' + s + 'tr"></div>' +
@@ -1014,7 +1025,7 @@ function nextQ() {
     }
   }
   if (!it) { S.used = []; it = pickQuestion(S.bank, S.used) }
-  if (!it) { toast('مفيش أسئلة في البنك ده'); return }
+  if (!it) { toast('No questions in this bank'); return }
   if (it.idx != null) S.used.push(it.idx);
   const o = shuffle(it.o.slice());
   let c = o.indexOf(String(it.ans));
@@ -1042,7 +1053,7 @@ function answer(seat, i) {
   if (i === S.q.c) {
     const fast = (now - S.qAt) <= FAST_MS;
     let gain = fast ? 2 : 1;
-    if (S.gold) { gain += 1; pushLog('<b>' + nameOf(seat) + '</b> خد المكوّن الذهبي!'); }
+    if (S.gold) { gain += 1; pushLog('<b>' + nameOf(seat) + '</b> took the golden ingredient!'); }
     let restored = 0;
     if (S.stolen[seat] > 0) {
       const back = Math.min(S.stolen[seat], gain);
@@ -1052,7 +1063,7 @@ function answer(seat, i) {
       for (let r = 0; r < back; r++) {
         const got = S.inv[other].length ? S.inv[other].pop() : ING[S.inv[seat].length % ING.length];
         S.inv[seat].push(got);
-        pushLog('<b>' + nameOf(seat) + '</b> رجّع ' + got);
+        pushLog('<b>' + nameOf(seat) + '</b> got back ' + got);
         flyIg(other, seat, got);
         dropIng(seat, got);
       }
@@ -1065,39 +1076,39 @@ function answer(seat, i) {
       S.st[other] = Math.max(0, S.st[other] - 1);
       S.lost[other]++;
       S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
-      pushLog('<b>' + nameOf(seat) + '</b> خطف أداة ' + STATIONS[k].n + ' من ' + nameOf(other));
+      pushLog('<b>' + nameOf(seat) + '</b> snatched the ' + STATIONS[k].n + ' tool from ' + nameOf(other));
       flyIcon(other, seat, ST_ICON[STATIONS[k].k]);
       snatchAnim(seat, other);
       snd('steal');
-      toast('خطف! ' + nameOf(seat) + ' خد أداة ' + STATIONS[k].n);
+      toast('Steal! ' + nameOf(seat) + ' took the ' + STATIONS[k].n + ' tool');
     }
     /* أول إجابة صح بترجّع الأداة اللي اتخطفت قبل أي حاجة */
     if (S.lost[seat] > 0) {
       S.lost[seat]--;
       S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
       S.st[other] = Math.max(0, S.st[other] - 1);
-      pushLog('<b>' + nameOf(seat) + '</b> رجّع أداة ' + STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].n);
+      pushLog('<b>' + nameOf(seat) + '</b> got back the ' + STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].n + ' tool');
       flyIcon(other, seat, ST_ICON[STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].k]);
-      toast(nameOf(seat) + ' رجّع الأداة اللي اتخطفت');
+      toast(nameOf(seat) + ' got the stolen tool back');
     }
     S.streak[seat] = (S.streak[seat] || 0) + 1;
-    if (S.streak[seat] >= 3) { S.streak[seat] = 0; gain += 1; pushLog('<b>' + nameOf(seat) + '</b> ٣ صح ورا بعض — مكوّن زيادة!'); }
+    if (S.streak[seat] >= 3) { S.streak[seat] = 0; gain += 1; pushLog('<b>' + nameOf(seat) + '</b> 3 in a row, bonus ingredient!'); }
     for (let g = 0; g < gain; g++) S.inv[seat].push(ING[(S.inv[seat].length + S.inv[other].length + g) % ING.length]);
     const openTo = Math.min(STATIONS.length, Math.max(0, Math.floor(S.inv[seat].length / PER_STATION) - S.lost[seat]));
     if (openTo > S.st[seat]) {
-      for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + nameOf(seat) + '</b> شغّل محطة ' + STATIONS[k].n);
+      for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + nameOf(seat) + '</b> ran the ' + STATIONS[k].n + ' station');
       S.st[seat] = openTo;
     }
-    if (gain > 0) pushLog('<b>' + nameOf(seat) + '</b> خد ' + gain + ' مكوّن' + (fast ? ' (سرعة)' : ''));
+    if (gain > 0) pushLog('<b>' + nameOf(seat) + '</b> took ' + gain + ' ingredients' + (fast ? ' (fast!)' : ''));
     S.done = true;
     markBtn(seat, i, true);
     snd('ok');
     setGirl(seat, 'happy');
     pulseTool(seat, STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].k);
     if (gain > 0) dropIng(seat, S.inv[seat][S.inv[seat].length - 1]);
-    toast(nameOf(seat) + (restored ? ' رجّع مكوّن' : (' خد ' + AR(gain) + ' مكوّن' + (fast ? 'ين (سرعة!)' : ''))));
+    toast(nameOf(seat) + (restored ? ' got an ingredient back' : (' took ' + AR(gain) + ' ingredients' + (fast ? ' (fast!)' : ''))));
     if (S.st[seat] >= STATIONS.length && S.inv[seat].length >= WIN) {
-      S.winner = seat; S.phase = 'done'; pushLog('<b>' + nameOf(seat) + '</b> كمّل الطبق'); push(); return;
+      S.winner = seat; S.phase = 'done'; pushLog('<b>' + nameOf(seat) + '</b> finished the dish'); push(); return;
     }
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 1150);
     push();
@@ -1105,8 +1116,8 @@ function answer(seat, i) {
     /* الغلط: تلخبط وتضيّع وقت بس — مفيش خطف */
     if (S.shield[seat]) {
       S.shield[seat] = false;
-      pushLog('<b>' + nameOf(seat) + '</b> الدرع امتص الغلطة');
-      toast('🛡️ الدرع امتص الغلطة');
+      pushLog('<b>' + nameOf(seat) + '</b> shield absorbed it');
+      toast('🛡️ The shield absorbed it');
     } else {
       S.lock[seat] = now + LOCK_MS;
     }
@@ -1116,8 +1127,8 @@ function answer(seat, i) {
     snd('no');
     setGirl(seat, 'sad');
     surprise(seat);
-    pushLog('<b>' + nameOf(seat) + '</b> غلط — متقفل ٣ ثواني');
-    toast('غلط — ' + nameOf(seat) + ' ضيّع وقت');
+    pushLog('<b>' + nameOf(seat) + '</b> wrong, locked for 3 seconds');
+    toast('Wrong, ' + nameOf(seat) + ' lost time');
     push();
   }
 }
@@ -1136,7 +1147,7 @@ function push() {
 
 function drawSide(s) {
   $('s' + s + 'n').textContent = nameOf(s);
-  $('s' + s + 'c').textContent = AR(S.inv[s].length) + ' مكوّن';
+  $('s' + s + 'c').textContent = AR(S.inv[s].length) + ' ingredients';
   let h = '';
   for (let k = 0; k < STATIONS.length; k++) {
     const on = k < S.st[s];
@@ -1148,14 +1159,14 @@ function drawSide(s) {
   if (pl) pl.innerHTML = dishSvg(S.inv[s].length, S.st[s], S.recipe);
   const cd = $('s' + s + 'cd');
   if (cd) {
-    const LBL = { freeze: '❄️ تجميد', shield: '🛡️ درع', cut: '✂️ حذف ٢' };
+    const LBL = { freeze: '❄️ Freeze', shield: '🛡️ Shield', cut: '✂️ Cut 2' };
     cd.innerHTML = S.cards[s].map((c, i) =>
       '<button class="card' + (c ? '' : ' used') + (c === 'shield' && S.shield[s] ? ' shield' : '') + '" data-card="' + i + '" data-seat="' + s + '">' +
       (c ? LBL[c] : '✔️') + '</button>').join('');
   }
   $('s' + s + 'tr').innerHTML = S.inv[s].length
     ? S.inv[s].map(x => igSvg(x)).join('')
-    : '<span class="none">مفيش مكوّنات</span>';
+    : '<span class="none">No ingredients</span>';
   const sideEl = $('s' + s);
   if (sideEl) sideEl.classList.toggle('me', (mode === 'local') || s === mySeat);
   if (mode !== 'local') showTool(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k);
@@ -1177,8 +1188,8 @@ function draw() {
   }
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
-  if (S.q) $('qtext').innerHTML = S.q.q + (S.gold ? ' <span class="goldbadge">مكوّن ذهبي 🥇</span>' : '');
-  { const qh = S.q ? S.q.q + (S.gold ? ' <span class="goldbadge">مكوّن ذهبي 🥇</span>' : '') : '';
+  if (S.q) $('qtext').innerHTML = S.q.q + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '');
+  { const qh = S.q ? S.q.q + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '') : '';
     ['pq0','pq1'].forEach(id => { const el = $(id); if (el) el.innerHTML = qh }); }
   const now = Date.now();
   const seats = (mode === 'local') ? [0, 1] : [mySeat];
@@ -1186,7 +1197,7 @@ function draw() {
     const locked = now < S.lock[s];
     const left = locked ? Math.ceil((S.lock[s] - now) / 1000) : 0;
     let h = '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '"><div class="gh"><b>' + nameOf(s) + '</b><span>' +
-      (locked ? ('متقفل ' + AR(left) + 'ث') : STATIONS[Math.min(S.st[s], STATIONS.length - 1)].n) + '</span></div><div class="ag">';
+      (locked ? ('Locked ' + AR(left) + 's') : STATIONS[Math.min(S.st[s], STATIONS.length - 1)].n) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
     const mk = (S.marks && S.marks[s]) || null;
     const hid = S.hide[s] || [];
@@ -1203,7 +1214,7 @@ function draw() {
     if (g) { g.className = 'grids'; g.innerHTML = gridHtml(mySeat) }
   }
   drawRace();
-  $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">لسه مفيش أحداث</div>';
+  $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">No events yet</div>';
   tickBar();
 }
 
@@ -1211,8 +1222,8 @@ function tickBar() {
   if (!S || !S.q || S.phase !== 'playing') return;
   const left = Math.max(0, Q_MS - (Date.now() - S.qAt));
   $('qfill').style.width = (left / Q_MS * 100) + '%';
-  $('qleft').textContent = AR(Math.ceil(left / 1000)) + 'ث';
-  $('qfast').textContent = left > Q_MS - FAST_MS ? 'أول ٥ ثواني = مكوّنين' : 'خلصت الخمس ثواني';
+  $('qleft').textContent = AR(Math.ceil(left / 1000)) + 's';
+  $('qfast').textContent = left > Q_MS - FAST_MS ? 'first 5 seconds = 2 ingredients' : 'First 5 seconds are over';
 }
 
 function flash(seat, i, ok) {
@@ -1239,8 +1250,8 @@ function confetti() {
 function drawEnd() {
   show('scEnd');
   const w = S.winner;
-  $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
-  $('esub').innerHTML = 'المحطات: <bdi>' + S.st[w] + '</bdi> من <bdi>' + TOTAL_ST + '</bdi> · <bdi>' + S.inv[w].length + '</bdi> مكوّن';
+  $('etitle').textContent = '🎉 ' + nameOf(w) + ' finished the dish!';
+  $('esub').innerHTML = 'Stations: ' + S.st[w] + ' of ' + TOTAL_ST + ' · ' + S.inv[w].length + ' ingredients';
   let h = '';
   for (let s = 0; s < 2; s++) {
     h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
@@ -1248,10 +1259,10 @@ function drawEnd() {
       '</div><div class="tray">' + S.inv[s].map(x => igSvg(x)).join('') + '</div></div>';
   }
   $('eplates').innerHTML = '<div class="bigdish">' + dishSvg(10, 5, S.recipe, true) + '</div>' +
-    '<p class="lead" style="text-align:center">الطبق النهائي: ' + (S.recipe ? S.recipe.n : 'طبق الشيف') + '</p>' + h;
+    '<p class="lead" style="text-align:center">Final dish: ' + (S.recipe ? S.recipe.n : 'Chef\'s dish') + '</p>' + h;
   const ws = (S.wrongs || []).filter(x => x);
   if (ws.length) {
-    let rv = '<div class="rev"><b>مراجعة الأسئلة الغلط:</b>';
+    let rv = '<div class="rev"><b>Review of the questions you missed:</b>';
     for (const w of ws.slice(0, 8)) rv += '<div>• ' + w.q + ' — <span class="okc">' + w.c + '</span></div>';
     $('eplates').innerHTML += rv + '</div>';
   }
@@ -1267,12 +1278,12 @@ setInterval(() => {
   tickBar();
   const now = Date.now();
   if (now - S.qAt > Q_MS) {
-    if (mode === 'host' || mode === 'local') { toast('الوقت خلص'); snd('timeout'); nextQ() }
+    if (mode === 'host' || mode === 'local') { toast('Time is up'); snd('timeout'); nextQ() }
   } else if (S.lock[0] > now || S.lock[1] > now) {
     for (const el of document.querySelectorAll('.gp')) {
       const s = +el.getAttribute('data-seat');
       const st = el.querySelector('.gh span');
-      if (st && S.lock[s] > now) st.textContent = 'متقفل ' + AR(Math.ceil((S.lock[s] - now) / 1000)) + 'ث';
+      if (st && S.lock[s] > now) st.textContent = 'Locked ' + AR(Math.ceil((S.lock[s] - now) / 1000)) + 's';
     }
   }
 }, 130);
@@ -1289,14 +1300,60 @@ document.addEventListener('click', e => {
 });
 
 /* ===== البنوك ===== */
-async function fillBanks() {
-  let h = '';
-  for (const k of Object.keys(BANKS)) h += '<option value="' + k + '">' + ((BANKS[k] && BANKS[k].label) || k) + '</option>';
-  for (const t of TOPICS) h += '<option value="' + t + '">' + TLABEL[t] + '</option>';
-  $('bank').innerHTML = h;
+let CAS = null;
+function fillBanks() {
+  CAS = createCascade(BANKS);
+  CAS.build();
   const want = new URLSearchParams(location.search).get('bank');
-  if (want && (BANKS[want] || TOPICS.includes(want))) $('bank').value = want;
+  if (want) CAS.pickBank(want);
+  renderCasc();
 }
+function cascOpts(sel, list, cur, hint) {
+  if (!sel) return;
+  sel.innerHTML = '';
+  const o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = hint;
+  sel.appendChild(o0);
+  for (const it of list) {
+    const o = document.createElement('option');
+    o.value = it.id;
+    o.textContent = it.label + (it.count ? ' · ' + it.count + ' questions' : '');
+    if (it.id === cur) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.disabled = !list.length;
+}
+function renderCasc() {
+  if (!CAS) return;
+  const st = CAS.state;
+  const br = CAS.model.find(b => b.id === st.branch);
+  const stg2 = br && br.stages.find(x => x.id === st.stage);
+  const su = stg2 && stg2.subjects.find(x => x.id === st.subject);
+  const ls = CAS.lessonsFor(su);
+  cascOpts($('cB'), CAS.model.map(b => ({ id: b.id, label: b.label })), st.branch, 'Pick the study type');
+  cascOpts($('cS'), br ? br.stages.map(s => ({ id: s.id, label: s.label })) : [], st.stage, br ? 'Pick the stage' : 'Pick the study type first');
+  cascOpts($('cU'), stg2 ? stg2.subjects.map(s => ({ id: s.id, label: s.label })) : [], st.subject, !stg2 ? 'Pick the stage first' : 'Pick the subject');
+  cascOpts($('cL'), ls.map(l => ({ id: l.key, label: l.label, count: l.count })), st.lesson, su ? 'Pick the lesson' : 'Pick the subject first');
+  const sel = CAS.selected();
+  const bankKey = (sel && sel.lesson && !sel.lesson.math) ? sel.lesson.bank : 'mix';
+  const bk = $('bank');
+  bk.innerHTML = '';
+  const o = document.createElement('option');
+  o.value = bankKey; bk.appendChild(o);
+}
+function wireCasc() {
+  const map = { cB: 'branch', cS: 'stage', cU: 'subject', cL: 'lesson' };
+  for (const id in map) {
+    const el = $(id);
+    if (!el) continue;
+    el.onchange = () => {
+      if (!el.value) return;
+      CAS.choose(map[id], el.value);
+      renderCasc();
+    };
+  }
+}
+
 function renderPickers() {
   const rr = $('recipeRow'), cr = $('chefRow');
   if (rr) rr.innerHTML = RECIPES.map((r, i) => '<button class="pick' + (i === pickR ? ' on' : '') + '" data-r="' + i + '">' + r.n + '</button>').join('');
@@ -1325,8 +1382,8 @@ function applyChef() {
 
 function namesOf() {
   return [
-    ($('n1').value || '').trim().slice(0, 12) || 'لاعب ١',
-    ($('n2').value || '').trim().slice(0, 12) || 'لاعب ٢'
+    ($('n1').value || '').trim().slice(0, 12) || 'Player 1',
+    ($('n2').value || '').trim().slice(0, 12) || 'Player 2'
   ];
 }
 function countPlay(bank, m) {
@@ -1345,7 +1402,7 @@ $('bLocal').onclick = () => {
 
 $('bBot').onclick = () => {
   mode = 'local';
-  S = newState($('bank').value, [namesOf()[0], 'شيف روبوت 🤖']);
+  S = newState($('bank').value, [namesOf()[0], 'Robot Chef 🤖']);
   S.bot = 1; botMode = true;
   countPlay(S.bank, 'bot');
   show('scGame');
@@ -1364,10 +1421,10 @@ $('bOnline').onclick = async () => {
     roomCode = j.code; mode = 'host'; mySeat = 0;
     $('lcode').textContent = roomCode;
     $('llink').value = location.origin + '/kitchen?r=' + roomCode;
-    $('lstate').textContent = 'مستني اللاعب التاني يفتح اللينك…';
+    $('lstate').textContent = 'Waiting for the other player to open the link…';
     show('scLobby');
     openSocket(names);
-  } catch (e) { toast('مش عارف أعمل غرفة دلوقتي') }
+  } catch (e) { toast('Could not create a room right now') }
   finally { $('bOnline').disabled = false }
 };
 
@@ -1381,13 +1438,13 @@ function openSocket(names) {
     if (!m) return;
     if (m.t === 'seat') {
       mySeat = m.seat;
-      if (mode === 'guest') $('lstate').textContent = m.other ? 'المضيف موجود — مستني يبدأ' : 'دخلت الغرفة — مستني المضيف';
+      if (mode === 'guest') $('lstate').textContent = m.other ? 'Host is here, waiting to start' : 'Joined the room, waiting for the host';
     } else if (m.t === 'peer') {
       peerOn = !!m.connected;
       if (mode === 'host') {
-        $('lstate').textContent = peerOn ? 'اللاعب التاني دخل — اضغط ابدأ' : 'اللاعب التاني خرج — مستني تاني';
+        $('lstate').textContent = peerOn ? 'The other player joined, press Start' : 'The other player left, waiting again';
         $('bStart').disabled = !peerOn;
-      } else if (mode === 'guest') $('lstate').textContent = peerOn ? 'المضيف موجود — مستني يبدأ' : 'المضيف خرج';
+      } else if (mode === 'guest') $('lstate').textContent = peerOn ? 'Host is here, waiting to start' : 'The host left';
     } else if (m.t === 'm' && m.d) {
       const d = m.d;
       if (d.t === 's' && mode === 'guest') {
@@ -1397,10 +1454,10 @@ function openSocket(names) {
         if ($('scGame').classList.contains('hide')) { show('scGame'); mountStage(); }
         draw();
       } else if (d.t === 'a' && mode === 'host') answer(1, +d.i);
-      else if (d.t === 'hi' && mode === 'host' && S) S.names[1] = String(d.name || 'لاعب ٢').slice(0, 12);
+      else if (d.t === 'hi' && mode === 'host' && S) S.names[1] = String(d.name || 'Player 2').slice(0, 12);
     }
   };
-  ws.onclose = () => { if (S) toast(mode === 'guest' ? 'الاتصال قطع' : 'اللاعب التاني فصل') };
+  ws.onclose = () => { if (S) toast(mode === 'guest' ? 'Connection lost' : 'The other player disconnected') };
 }
 
 $('bStart').onclick = () => {
@@ -1416,23 +1473,23 @@ async function joinRoom(code) {
   mode = 'guest'; mySeat = 1;
   $('lcode').textContent = roomCode;
   $('llink').value = location.origin + '/kitchen?r=' + roomCode;
-  $('lstate').textContent = 'بنتأكد من الغرفة…';
+  $('lstate').textContent = 'Checking the room…';
   $('bStart').classList.add('hide');
   show('scLobby');
   try {
     const r = await fetch('/q/k/room?code=' + encodeURIComponent(roomCode), { cache: 'no-store' });
     const j = await r.json();
-    if (!j || !j.ok) { $('lstate').textContent = 'الغرفة دي مش موجودة. اتأكد من الكود.'; return }
-    if (j.full) { $('lstate').textContent = 'الغرفة كاملة (لاعبين بس).'; return }
-    $('lstate').textContent = 'دخلت الغرفة — مستني المضيف يبدأ';
-    openSocket(['', ($('n2').value || 'لاعب ٢').trim().slice(0, 12) || 'لاعب ٢']);
-  } catch (e) { $('lstate').textContent = 'النت قطع. جرّب تاني.' }
+    if (!j || !j.ok) { $('lstate').textContent = 'This room does not exist. Check the code.'; return }
+    if (j.full) { $('lstate').textContent = 'The room is full (two players only).'; return }
+    $('lstate').textContent = 'Joined the room, waiting for the host to start';
+    openSocket(['', ($('n2').value || 'Player 2').trim().slice(0, 12) || 'Player 2']);
+  } catch (e) { $('lstate').textContent = 'Network error. Try again.' }
 }
 
 $('bcopy').onclick = async () => {
   const v = $('llink').value;
-  try { await navigator.clipboard.writeText(v); toast('اتنسخ') }
-  catch (e) { const i = $('llink'); i.select(); try { document.execCommand('copy'); toast('اتنسخ') } catch (e2) { toast('انسخه بإيدك') } }
+  try { await navigator.clipboard.writeText(v); toast('Copied') }
+  catch (e) { const i = $('llink'); i.select(); try { document.execCommand('copy'); toast('Copied') } catch (e2) { toast('Copy it by hand') } }
 };
 $('bBack').onclick = () => { location.href = '/kitchen' };
 $('bNew').onclick = () => { location.href = '/kitchen' };
@@ -1459,19 +1516,19 @@ function useCard(seat, i) {
   S.cards[seat][i] = null;
   if (kind === 'freeze') {
     S.lock[other] = Math.max(S.lock[other] || 0, Date.now() + 5000);
-    pushLog('<b>' + nameOf(seat) + '</b> جمّد ' + nameOf(other) + ' ٥ ثواني');
-    toast('❄️ ' + nameOf(other) + ' متجمّد ٥ ثواني');
+    pushLog('<b>' + nameOf(seat) + '</b> froze ' + nameOf(other) + ' for 5 seconds');
+    toast('❄️ ' + nameOf(other) + ' is frozen for 5 seconds');
     snd('steal');
   } else if (kind === 'shield') {
     S.shield[seat] = true;
-    pushLog('<b>' + nameOf(seat) + '</b> لبس درع — الغلطة الجاية ببلاش');
-    toast('🛡️ درع لـ' + nameOf(seat));
+    pushLog('<b>' + nameOf(seat) + '</b> put on a shield, the next mistake is free');
+    toast('🛡️ Shield for ' + nameOf(seat));
     snd('ok');
   } else if (kind === 'cut') {
     const wrongs = [0, 1, 2, 3].filter(k => k !== S.q.c);
     S.hide[seat] = wrongs.sort(() => Math.random() - .5).slice(0, 2);
-    pushLog('<b>' + nameOf(seat) + '</b> شال إجابتين');
-    toast('✂️ اتشالت إجابتين');
+    pushLog('<b>' + nameOf(seat) + '</b> removed two answers');
+    toast('✂️ Two answers removed');
     snd('steal');
   }
   push();
@@ -1482,6 +1539,7 @@ $('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); if (botMod
 (async function boot() {
   try { await loadBanks() } catch (e) {}
   await fillBanks();
+  wireCasc();
   const r = new URLSearchParams(location.search).get('r');
   if (r) { joinRoom(r); return }
   show('scStart');
