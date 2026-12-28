@@ -29,8 +29,9 @@ section.on{display:block;animation:cardin .4s ease both}
 @keyframes cardin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .qnum{margin:0 0 8px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}
 h2{font-size:1.12rem;margin:0 0 6px;line-height:1.35}
-.blk{opacity:0;transform:translateY(10px);transition:opacity .38s ease,transform .38s ease}
-.blk.on{opacity:1;transform:none}
+.blk{display:none}
+.blk.on{display:block;animation:blkin .38s ease both}
+@keyframes blkin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .controls{display:flex;align-items:center;gap:8px;padding:10px 4px 2px}
 .controls button{background:var(--fg);color:var(--c);border:0;border-radius:12px;padding:8px 12px;font:inherit;font-size:.86rem;
  font-weight:700;cursor:pointer;min-width:44px}
@@ -54,7 +55,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 body.static{overflow:auto}
 body.static .stage{display:block;overflow:visible}
 body.static section{display:block;margin:0 0 14px;max-height:none;overflow:visible}
-body.static .blk{opacity:1;transform:none}
+body.static .blk{display:block;opacity:1;transform:none;animation:none}
 body.static .controls{display:none}
 body.static .note{display:block}
 body.static .wrap{height:auto}
