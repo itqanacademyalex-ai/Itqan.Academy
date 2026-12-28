@@ -192,6 +192,16 @@ body.split-mode #app{max-width:980px}
 .pq{font-size:clamp(13px,3.3vw,17px);font-weight:800;line-height:1.45;background:#2a1a12;border:1px solid #7a5a3a;border-radius:10px;padding:7px 9px;margin:6px 2px 8px}
 .pq:empty{display:none}
 body.split-mode .mid .qtext{display:none}
+.cust{display:flex;gap:9px;align-items:center;background:#2a1a12;border:1px solid #7a5a3a;border-radius:12px;padding:8px 10px;margin:8px 2px 0}
+.cust .cface{font-size:26px;line-height:1}
+.cust .cbody{flex:1;min-width:0}
+.cust .cname{font-size:12px;font-weight:800;opacity:.85;margin-bottom:5px;display:flex;justify-content:space-between;gap:8px}
+.cust .cbar{height:9px;border-radius:6px;background:#4a3020;overflow:hidden}
+.cust .cbar>i{display:block;height:100%;width:100%;background:#5ec46a;transition:width .18s linear,background .3s}
+.cust.low .cbar>i{background:#e0a030}
+.cust.angry .cbar>i{background:#e0492f}
+.cust.angry .cface{animation:shake .5s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .casc{display:grid;gap:7px;margin:2px 0 10px}
 .casc .step{display:grid;gap:4px}
 .casc .step>span{font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.8}
@@ -755,7 +765,10 @@ function markBtn(seat, i, ok) {
 const STAGES = [null, null];
 const qHtml = () => '<div class="qwrap"><div class="qbar"><i id="qfill"></i></div>' +
   '<div class="qmeta"><span id="qleft">20s</span><span class="fast" id="qfast">first 5 seconds = 2 ingredients</span></div>' +
-  '<div class="qtext" id="qtext" dir="auto">…</div></div>';
+  '<div class="qtext" id="qtext" dir="auto">…</div></div>' +
+  '<div class="cust" id="cust"><span class="cface" id="cface">🙂</span><div class="cbody">' +
+  '<div class="cname">Hungry customer <b id="cptxt">100%</b></div>' +
+  '<div class="cbar"><i id="cpat"></i></div></div></div>';
 function dishSvg(n, st, recipe, big) {
   const r = recipe || { c: '#d9553a', g: '#4fa85f' };
   const cols = ['#e5492f', '#f4e6c8', '#4fa85f', '#8a5a3b', '#f2a53c', '#c9e07a', '#d94f4f', '#f7d774'];
@@ -1224,6 +1237,21 @@ function tickBar() {
   $('qfill').style.width = (left / Q_MS * 100) + '%';
   $('qleft').textContent = AR(Math.ceil(left / 1000)) + 's';
   $('qfast').textContent = left > Q_MS - FAST_MS ? 'first 5 seconds = 2 ingredients' : 'First 5 seconds are over';
+  const p = Math.round(left / Q_MS * 100);
+  const bar = $('cpat'), txt = $('cptxt'), box = $('cust'), face = $('cface');
+  if (bar) bar.style.width = p + '%';
+  if (txt) txt.textContent = p + '%';
+  if (box) { box.classList.toggle('low', p <= 60 && p > 30); box.classList.toggle('angry', p <= 30) }
+  if (face) face.textContent = p > 60 ? '🙂' : (p > 30 ? '😐' : '😠');
+}
+
+/* the customer leaves hungry when the question times out: both players lose an ingredient */
+function custLeft() {
+  if (!S) return;
+  for (let s = 0; s < 2; s++) if (S.inv[s] && S.inv[s].length) S.inv[s].pop();
+  pushLog('<b>Customer</b> left hungry, both players lost an ingredient');
+  toast('😡 The customer left hungry');
+  snd('no');
 }
 
 function flash(seat, i, ok) {
@@ -1278,7 +1306,7 @@ setInterval(() => {
   tickBar();
   const now = Date.now();
   if (now - S.qAt > Q_MS) {
-    if (mode === 'host' || mode === 'local') { toast('Time is up'); snd('timeout'); nextQ() }
+    if (mode === 'host' || mode === 'local') { toast('Time is up'); snd('timeout'); custLeft(); nextQ() }
   } else if (S.lock[0] > now || S.lock[1] > now) {
     for (const el of document.querySelectorAll('.gp')) {
       const s = +el.getAttribute('data-seat');
