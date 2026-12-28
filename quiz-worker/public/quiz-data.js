@@ -77,11 +77,12 @@ export function genTopic(t,lvl){lvl=lvl||2;
 /* توزيع البنك على مستوى صعوبة: 1 سهل / 2 خطوة / 3 خطوتين (نفس ترتيب اللعبة) */
 /* أسئلة أقصر وأسهل: المسائل الكلامية الطويلة والخطوتين مش بتلعب خلاص */
 const STEM_MAX=58;
-const isWordy=z=>{const q=String(z.q||'').replace(/<[^>]*>/g,'').trim();return q.length>STEM_MAX||(q.indexOf('. ')>0&&q.length>44)};
+const stemMaxOf=id=>{const b=BANKS[id],n=+(b&&b.stemMax);return n>0?n:0};
+const isWordy=(z,max)=>{const q=String(z.q||'').replace(/<[^>]*>/g,'').trim();return max?q.length>max:(q.length>STEM_MAX||(q.indexOf('. ')>0&&q.length>44))};
 export function playable(id){
- const out=[];
+ const out=[];const mx=stemMaxOf(id);
  const items=(BANKS[id]&&BANKS[id].items)||[];
- for(let i=0;i<items.length;i++){const z=items[i];if((z.d||1)<=2&&!isWordy(z))out.push({z:z,i:i})}
+ for(let i=0;i<items.length;i++){const z=items[i];if((z.d||1)<=2&&!isWordy(z,mx))out.push({z:z,i:i})}
  return out}
 export function bankDeck(id){
  const by={1:[],2:[],3:[]};for(const r of playable(id))(by[r.z.d||1]||by[1]).push(r.z);
