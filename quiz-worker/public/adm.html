@@ -374,13 +374,33 @@ function render(j){
     ? (esc(rsTxt)+(rs.prev?(' — قبل التصفير: '+num(rs.prev.visitors)+' زائر · '+num(rs.prev.visits)+' فتحة صفحة · '+num(rs.prev.plays)+' ماتش'):''))
     : 'مفيش تصفير من أول ما العدّ بدأ — الأرقام اللي فوق هي كل حاجة من البداية.';
 
-  /* الغرف */
-  $('cRooms').textContent=num(j.rooms.length);
+  /* الجلسات (نبض من صفحة اللعب: فردي / نفس الشاشة / أونلاين) + الغرف */
+  var sess=j.sessions||[];
+  $('cRooms').textContent=num(sess.length+j.rooms.length);
+  $('kPlayingS').textContent=(sess.length?(num(sess.length)+' جلسة شغالة'):'مفيش جلسات')+(j.rooms.length?(' · '+num(j.rooms.length)+' غرفة أونلاين'):'');
   var box=$('rooms');
-  if(!j.rooms.length){
-    box.innerHTML='<div class="empty">مفيش مباريات شغالة دلوقتي. أول ما طالبين يفتحوا غرفة وتلعب، هتظهر هنا لوحدها.</div>';
+  if(!sess.length&&!j.rooms.length){
+    box.innerHTML='<div class="empty">مفيش مباريات شغالة دلوقتي. أول ما حد يفتح لعبة ويلعب، هتظهر هنا لوحدها.</div>';
   } else {
-    box.innerHTML=j.rooms.map(function(r){
+    box.innerHTML=sess.map(function(x){
+      var mc=x.mode==='solo'?'wait':(x.mode==='online'?'play':'pause');
+      var p=x.names||['',''];
+      var row=function(i){
+        return '<div class="pl"><span class="dot"></span><span class="n">'+esc(p[i]||('لاعب '+(i+1)))+'</span>'+
+          '<span class="who">'+esc(i?'لاعب ٢':'لاعب ١')+'</span><span class="sc">'+num((x.score||[0,0])[i])+'</span></div>';
+      };
+      return '<div class="room playing">'+
+        '<div class="rh">'+
+          '<span class="chip '+mc+'">'+esc(x.modeLabel)+'</span>'+
+          '<span class="chip">'+esc(x.pageLabel)+'</span>'+
+          '<span class="code">'+esc(x.bankLabel)+'</span>'+
+        '</div>'+ row(0)+row(1)+
+        '<div class="rf">'+
+          (x.q?'<span>'+esc(x.q)+'</span>':'')+
+          '<span>بدأت من '+dur(x.elapsedMs)+'</span>'+
+          '<span>آخر نبض '+ago(x.lastBeatMs)+'</span>'+
+        '</div></div>';
+    }).join('')+j.rooms.map(function(r){
       var stt=r.status==='playing'?'play':(r.status==='paused'?'pause':'wait');
       var lbl=r.status==='playing'?'شغالة':(r.status==='paused'?'متوقفة مؤقتًا':(r.status==='ended'?'خلصت':'في الانتظار'));
       var p=r.players||[];
