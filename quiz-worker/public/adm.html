@@ -78,6 +78,7 @@ h2 .count{font-size:12px;font-weight:700;color:#0b1220;background:#ffd84a;border
 .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2f6df0,#5ce08a)}
 .fill.ar{background:linear-gradient(90deg,#ffd84a,#ff9d3d)}
 .fill.soc{background:linear-gradient(90deg,#9b6bff,#5b8cff)}
+.fill.sci{background:linear-gradient(90deg,#2bb3c0,#5ce0d0)}
 .fill.other{background:linear-gradient(90deg,#5d6f88,#8fa3bf)}
 
 table{width:100%;border-collapse:collapse;font-size:13px;background:#0b1424;border:1px solid #1c2b45;border-radius:14px;overflow:hidden}
@@ -88,6 +89,35 @@ td.num{font-variant-numeric:tabular-nums}
 .muted{color:#7d90ab;font-size:12.5px}
 .foot{margin-top:26px;font-size:11.5px;color:#5d6f88;line-height:1.7}
 
+/* ===== مشاهدة المباراة ===== */
+.room{cursor:pointer;transition:border-color .15s,transform .08s}
+.room:hover{border-color:#2f6df0}
+.room:active{transform:scale(.995)}
+.watchbtn{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#2f6df0;color:#fff;border:0;cursor:pointer}
+.modal .box.wide{max-width:720px;max-height:88vh;overflow:auto}
+.wh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.wh h3{margin:0;font-size:17px}
+.wh .btn{margin-inline-start:auto}
+.wscore{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:#0f1a2e;border:1px solid #1c2b45;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.wpl{font-size:14px;line-height:1.7}
+.wpl.one{text-align:end}
+.wpl .nm{font-weight:800;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wpl .st{font-size:11.5px;color:#8fa3bf}
+.wpl .st.on{color:#5ce08a}
+.wmid{text-align:center}
+.wmid .sc{display:flex;justify-content:center;gap:9px;font-size:26px;font-weight:900;color:#ffd84a;direction:rtl}
+.wmid .tl{font-size:12px;color:#8fa3bf;margin-top:2px}
+.wq{background:#0f1a2e;border:1px solid #1c2b45;border-radius:14px;padding:14px}
+.wq .qh{display:flex;justify-content:space-between;font-size:12px;color:#8fa3bf;margin-bottom:8px}
+.wq .qt{font-size:16px;line-height:1.8;margin-bottom:12px;word-break:break-word}
+.opt{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:10px;border:1px solid #1c2b45;background:#0b1424;font-size:14px;margin-bottom:7px}
+.opt .k{width:22px;height:22px;border-radius:6px;background:#1c2b45;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none}
+.opt.correct{border-color:#1d5c3c;background:rgba(26,163,90,.12)}
+.opt.correct .k{background:#1aa35a;color:#fff}
+.opt .tag{margin-inline-start:auto;font-size:11px;color:#7be0a5}
+.wnote{font-size:12.5px;color:#8fa3bf;margin-top:10px;line-height:1.7}
+.wnote b{color:#ffd84a}
+.widle{font-size:12.5px;color:#8fa3bf}
 /* مودال كلمة السر */
 .modal{position:fixed;inset:0;background:rgba(3,7,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .modal .box{background:#0b1424;border:1px solid #1c2b45;border-radius:18px;padding:20px;width:100%;max-width:400px}
@@ -95,7 +125,7 @@ td.num{font-variant-numeric:tabular-nums}
 .modal input{width:100%;padding:11px 13px;border-radius:11px;border:1px solid #24354f;background:#0f1a2e;color:#fff;font:inherit;font-size:14px;margin-bottom:10px}
 .modal .row{display:flex;gap:8px;margin-top:6px}
 .modal .row button{flex:1}
-@media(max-width:560px){.card .v{font-size:25px}.top h1{font-size:19px}.card{padding:12px 13px}.card .k{font-size:11.5px;line-height:1.4}.card .s{font-size:11px}}
+@media(max-width:560px){.wh h3{font-size:15px}.wmid .sc{font-size:22px}.card .v{font-size:25px}.top h1{font-size:19px}.card{padding:12px 13px}.card .k{font-size:11.5px;line-height:1.4}.card .s{font-size:11px}}
 </style>
 </head><body>
 
@@ -153,6 +183,23 @@ td.num{font-variant-numeric:tabular-nums}
   <div class="foot">
     كل الأرقام دي بتتجمّع على الخادم نفسه: الزيارة بتتحسب لما الصفحة تفتح، ومرات اللعب لما الماتش يبدأ فعلاً
     (أونلاين أو على نفس الجهاز). مفيش أي رقم تقديري ولا حاجة بتتحسب في المتصفح.
+  </div>
+</div>
+
+<div id="watch" class="modal hidden">
+  <div class="box wide">
+    <div class="wh">
+      <h3 id="wt">مشاهدة المباراة</h3>
+      <span class="chip" id="wcode">—</span>
+      <span class="chip" id="wstatus">—</span>
+      <button class="btn" id="wx">إغلاق</button>
+    </div>
+    <div class="wscore">
+      <div class="wpl" id="wp0"><span class="nm">—</span><span class="st">—</span></div>
+      <div class="wmid"><div class="sc" id="wsc">0 - 0</div><div class="tl" id="wtl">—</div></div>
+      <div class="wpl one" id="wp1"><span class="nm">—</span><span class="st">—</span></div>
+    </div>
+    <div class="wq" id="wq"><div class="widle">بنقرأ حالة المباراة…</div></div>
   </div>
 </div>
 
@@ -247,6 +294,11 @@ function start(){
   refresh();
   if(timer) clearInterval(timer);
   timer=setInterval(function(){ if(!document.hidden) refresh() },5000);
+  /* لينك مباشر لمباراة: #w=CODE بيفتح المشاهدة على طول */
+  try{
+    var m=String(location.hash||'').match(/w=([A-HJ-NP-Z2-9]{5})/i);
+    if(m) openWatch(m[1].toUpperCase());
+  }catch(e){}
 }
 function refresh(){
   return api('/q/admin/stats').then(function(j){
@@ -306,10 +358,11 @@ function render(j){
           '<span class="who">'+(on?'متصل':'مش متصل')+'</span>'+
           '<span class="sc">'+num((r.score||[0,0])[i])+'</span></div>';
       };
-      return '<div class="room'+(r.status==='playing'?' playing':'')+'">'+
+      return '<div class="room'+(r.status==='playing'?' playing':'')+'" data-code="'+esc(r.code)+'">'+
         '<div class="rh">'+
           '<span class="chip '+stt+'">'+lbl+'</span>'+
           '<span class="chip">'+esc(r.subjectLabel)+'</span>'+
+          '<span class="chip watchbtn">▶ تفرّج لايف</span>'+
           '<span class="code">'+esc(r.code)+'</span>'+
         '</div>'+ row(0)+row(1)+
         '<div class="rf">'+
@@ -321,12 +374,17 @@ function render(j){
     }).join('');
   }
 
+  box.onclick=function(e){
+    var el=e.target&&e.target.closest?e.target.closest('.room'):null;
+    if(el&&el.getAttribute('data-code')) openWatch(el.getAttribute('data-code'));
+  };
+
   /* المواد */
   var maxT=0, maxA=0;
   (j.subj||[]).forEach(function(s){ maxT=Math.max(maxT,s.today); maxA=Math.max(maxA,s.total) });
   var m=Math.max(maxT,maxA,1);
   $('subj').innerHTML=(j.subj||[]).map(function(s){
-    var cls=s.key==='ar'?'ar':(s.key==='soc'?'soc':(s.key==='other'?'other':''));
+    var cls=s.key==='ar'?'ar':(s.key==='soc'?'soc':(s.key==='sci'?'sci':(s.key==='other'?'other':'')));
     return '<div class="bar"><div class="bl"><b>'+esc(s.label)+'</b>'+
       '<span>النهارده '+num(s.today)+' · الإجمالي '+num(s.total)+'</span></div>'+
       '<div class="track"><div class="fill '+cls+'" style="width:'+Math.round(s.total/m*100)+'%"></div></div></div>';
@@ -353,6 +411,103 @@ function topSubject(list){
   var best=null;
   (list||[]).forEach(function(s){ if(!best||s.today>best.today) best=s });
   return best&&best.today>0?best:null;
+}
+
+/* ===== مشاهدة ماتش لايف =====
+   بنقرا حالة الغرفة من الخادم كل ثانيتين. قراءة بس: مفيش أي رسالة بتروح للاعبين،
+   والغرفة نفسها مش بتتبعت لها أي حاجة غير طلب حالة. */
+var wCode='', wTimer=null;
+
+function qhtml(t){
+  var keep=[];
+  t=String(t==null?'':t).replace(/<\/?(bdi|sup|sub|b|i|br)\b[^>]*>/gi,function(m){keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+  t=esc(t);
+  t=t.replace(/\u0001(\d+)\u0001/g,function(_,i){return keep[+i]});
+  return t;
+}
+function mmss(sec){
+  sec=Math.max(0,Math.round(+sec||0));
+  var m=Math.floor(sec/60), r=sec%60;
+  return m+':'+String(r).padStart(2,'0');
+}
+function stName(st){ return st==='playing'?'شغالة':(st==='paused'?'متوقفة مؤقتًا':(st==='ended'?'خلصت':'في الانتظار')) }
+
+function openWatch(code){
+  wCode=String(code||'').toUpperCase();
+  $('wcode').textContent=wCode;
+  $('wstatus').textContent='…';
+  $('wq').innerHTML='<div class="widle">بنقرأ حالة المباراة…</div>';
+  $('watch').classList.remove('hidden');
+  watchTick();
+  if(wTimer) clearInterval(wTimer);
+  wTimer=setInterval(watchTick,2000);
+}
+function closeWatch(){
+  $('watch').classList.add('hidden');
+  if(wTimer) clearInterval(wTimer);
+  wTimer=null; wCode='';
+}
+$('wx').onclick=closeWatch;
+$('watch').addEventListener('click',function(e){ if(e.target===$('watch')) closeWatch() });
+
+function watchTick(){
+  if(!wCode) return;
+  api('/q/admin/watch?code='+encodeURIComponent(wCode)).then(function(j){
+    if(!wCode) return;
+    if(!j||!j.ok){
+      if(j&&j.e==='auth'){ closeWatch(); stop(); showGate(false); return }
+      $('wstatus').textContent='مقفولة';
+      $('wq').innerHTML='<div class="widle">الغرفة دي اتقفلت أو الماتش خلص واتشال. اقفل النافذة واختار مباراة تانية.</div>';
+      if(wTimer) clearInterval(wTimer); wTimer=null;
+      return;
+    }
+    renderWatch(j);
+  }).catch(function(){ $('wstatus').textContent='النت واقف' });
+}
+
+function renderWatch(j){
+  $('wstatus').textContent=stName(j.status)+(j.pause?' · موقوفة يدويًا':(j.paused?' · اللاعب مش متصل':''));
+  $('wsc').innerHTML='<span>'+num(j.score[0])+'</span><span>-</span><span>'+num(j.score[1])+'</span>';
+  $('wtl').textContent='الشوط '+j.half+' · باقي '+mmss(j.timeLeft);
+  [0,1].forEach(function(i){
+    var el=$('wp'+i), p=(j.players||[])[i];
+    var nm=p&&p.name?p.name:'مقعد فاضي';
+    var st=p?(p.connected?'متصل':'مش متصل'):'—';
+    el.innerHTML='<span class="nm">'+esc(nm)+'</span><span class="st'+(p&&p.connected?' on':'')+'">'+st+'</span>';
+  });
+
+  var r=j.round, box=$('wq');
+  if(!r){
+    box.innerHTML='<div class="widle">'+(j.status==='playing'?'بين الأسئلة…':'الماتش لسه مابدأش. أول ما يبدأ السؤال هيظهر هنا.')+'</div>';
+    return;
+  }
+  var ansTxt=String(r.ans||'');
+  var opts=(r.o||[]).map(function(o,i){
+    var right=String(o)===ansTxt;
+    return '<div class="opt'+(right?' correct':'')+'"><span class="k">'+'ABCD'[i]+'</span><span>'+qhtml(o)+'</span>'+(right?'<span class="tag">الإجابة</span>':'')+'</div>';
+  }).join('');
+
+  var seatName=function(i){ var p=(j.players||[])[i]; return p&&p.name?p.name:('لاعب '+(i+1)) };
+  var stateTxt=function(i){
+    if(r.done&&r.done[i]) return 'خلّص';
+    if(r.locked&&r.locked[i]>0) return 'مقفول '+Math.round(r.locked[i])+' ث';
+    if(r.answered&&r.answered[i]) return 'جاوب';
+    if(r.tries&&r.tries[i]>0) return 'جرّب غلط';
+    return 'بيفكر';
+  };
+  var who=[0,1].map(function(i){
+    return '<span style="color:'+(r.done&&r.done[i]?'#5ce08a':'#8fa3bf')+'">'+esc(seatName(i))+' — '+stateTxt(i)+'</span>';
+  }).join(' &nbsp;·&nbsp; ');
+
+  var extra='';
+  if(r.winner!=null&&r.winner>=0) extra+='<div class="wnote"><b>'+esc(seatName(r.winner))+'</b> جاوب صح في الجولة دي.</div>';
+  if(j.save) extra+='<div class="wnote">سؤال الحارس لـ<b>'+esc(seatName(j.save.seat))+'</b>: '+qhtml(j.save.q)+' · باقي '+mmss(j.save.left)+'</div>';
+  if(j.shot&&!j.shot.launched) extra+='<div class="wnote">تسديدة من <b>'+esc(seatName(j.shot.att))+'</b> — مستنية التنفيذ.</div>';
+
+  box.innerHTML=
+    '<div class="qh"><span>السؤال '+num(r.n)+'</span><span>باقي '+mmss(r.left)+(r.closed?' · اتقفل':'')+'</span></div>'+
+    '<div class="qt">'+qhtml(r.q)+'</div>'+opts+
+    '<div class="wnote">'+who+'</div>'+extra;
 }
 
 /* ===== كلمة السر ===== */
