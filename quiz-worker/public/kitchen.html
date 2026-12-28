@@ -406,8 +406,15 @@ const ARW = n => String(n);
 /* every fraction on screen is drawn stacked (numerator over a bar over denominator), never as "3/4".
    Mixed numbers keep the whole part in front ("1" then the fraction), negatives keep the sign on top. */
 const FR = (function () {
-  const one = t => t.replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) =>
-    '<span class="fr"><span class="fn">' + a + '</span><span class="fd">' + b + '</span></span>');
+  const cell = (a, b) => '<span class="fr" role="math" aria-label="' + a + '/' + b + '" title="' + a + '/' + b + '">' +
+    '<span class="fn">' + a + '</span><span class="fd">' + b + '</span></span>';
+  /* one pass, so a mixed number keeps its whole part glued to the fraction and the tags are never re-scanned */
+  const one = t => t.replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)|(-?\d+)\s*\/\s*(\d+)/g, (m, w, a, b, c, d, off, str) => {
+    if (w !== undefined) return w + '\u00a0' + cell(a, b);
+    /* "-2/3" keeps the sign on the numerator, but "3 -1/2" is a subtraction: that sign stays outside */
+    if (c.charAt(0) === '-' && /[\d)]$/.test(str.slice(0, off).replace(/\s+$/, ''))) return '-' + cell(c.slice(1), d);
+    return cell(c, d);
+  });
   return function (html) {
     const s = html == null ? '' : String(html);
     if (s.indexOf('/') < 0) return s;
