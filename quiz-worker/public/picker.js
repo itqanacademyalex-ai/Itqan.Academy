@@ -27,7 +27,7 @@ const MATH_TOPICS = [
 const MAP = [
   ['lang', 'Junior 2', ['j2']],
   ['lang', 'Junior 3', ['prim3']],
-  ['lang', 'Junior 4', []],
+  ['lang', 'Junior 4', ['j4t1']],
   ['lang', 'Junior 5', ['g5', 'sci5t1']],
   ['lang', 'Junior 6', ['j6']],
   ['lang', 'Middle 1', ['prep1']],
