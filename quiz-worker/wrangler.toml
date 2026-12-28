@@ -33,3 +33,11 @@ new_sqlite_classes = ["BankStore"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Registry"]
+# تحدي المطبخ: غرفة أونلاين (ترحيل بس) — لعبة موازية، مالهاش أي علاقة بغرفة الكورة
+[[durable_objects.bindings]]
+name = "KROOM"
+class_name = "KitchenRoom"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["KitchenRoom"]
