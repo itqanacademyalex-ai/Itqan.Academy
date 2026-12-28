@@ -877,9 +877,9 @@ function mountStage() {
     STAGES[0] = $('stage0'); STAGES[1] = null;
   } else {
     document.body.classList.remove('split-mode');
-    b.innerHTML = '<div class="stage solo" id="stage0"></div>' +
-      '<div class="kitchen"><div class="side" id="s0">' + sideHtml(0) + '</div><div class="side" id="s1">' + sideHtml(1) + '</div></div>' +
-      qHtml() + '<div class="grids" id="grids"></div>';
+    b.innerHTML = '<div class="stage solo" id="stage0"></div>' + qHtml() +
+      '<div class="grids" id="grids"></div>' +
+      '<div class="kitchen"><div class="side" id="s0">' + sideHtml(0) + '</div><div class="side" id="s1">' + sideHtml(1) + '</div></div>';
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
