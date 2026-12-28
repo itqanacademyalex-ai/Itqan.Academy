@@ -667,7 +667,8 @@ function drawSide(s) {
   $('s' + s + 'tr').innerHTML = S.inv[s].length
     ? S.inv[s].map(x => igSvg(x)).join('')
     : '<span class="none">مفيش مكوّنات</span>';
-  $('s' + s).classList.toggle('me', (mode === 'local') || s === mySeat);
+  const sideEl = $('s' + s);
+  if (sideEl) sideEl.classList.toggle('me', (mode === 'local') || s === mySeat);
   showTool(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k);
 }
 
