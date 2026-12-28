@@ -1306,7 +1306,7 @@ function draw() {
     return h + '</div></div>';
   };
   if (mode === 'local') {
-    for (const s of seats) { const g = $('grid' + (s === 0 ? 'A' : 'B')); if (g) { g.className = 'grids'; g.innerHTML = gridHtml(s) } }
+    for (const s of seats) { const g = $('grid' + (s === 0 ? 'A' : 'B')); if (g) { g.className = 'grids one'; g.innerHTML = gridHtml(s) } }
   } else {
     const g = $('grids');
     if (g) { g.className = 'grids one'; g.innerHTML = gridHtml(mySeat) }
