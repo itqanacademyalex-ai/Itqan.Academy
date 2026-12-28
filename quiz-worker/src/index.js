@@ -199,6 +199,19 @@ export default {
       return new Response(r.body, { status: 200, headers: h });
     }
 
+    /* ===== ملفات صوت الفيديو =====
+       مقاطع الشرح بتتقدّم من نفس الأصول تحت /slides/j4/m1-video/audio/ لكن بمسار باسم المدرسة. */
+    if (url.pathname.indexOf('/braem-taibbah/') === 0 && /\.(mp3|wav|m4a|ogg)$/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (!env.ASSETS) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const asset = '/slides/' + url.pathname.slice('/braem-taibbah/'.length);
+      const r = await env.ASSETS.fetch(new Request(new URL(asset, url).toString(), { method: req.method, headers: req.headers }));
+      if (!r.ok) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const h = new Headers(r.headers);
+      h.set('Cache-Control', 'public, max-age=86400');
+      h.set('X-Robots-Tag', 'noindex');
+      return new Response(r.body, { status: 200, headers: h });
+    }
+
     /* ===== لوحة المعلم: لينك لوحده + كلمة سر ===== */
     if (url.pathname === ADMIN_PATH && req.method === 'GET') return adminShell(env, req);
     if (url.pathname.indexOf('/q/admin/') === 0) return handleAdmin(req, env, url, origin);
