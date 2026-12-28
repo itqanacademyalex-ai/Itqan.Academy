@@ -200,16 +200,35 @@ export default {
     }
 
     /* ===== ملفات صوت الفيديو =====
-       مقاطع الشرح بتتقدّم من نفس الأصول تحت /slides/j4/m1-video/audio/ لكن بمسار باسم المدرسة. */
+       مقاطع الشرح بتتقدّم من نفس الأصول تحت /slides/j4/m1-video/audio/ لكن بمسار باسم المدرسة.
+       لازم ندعم Range هنا عشان المشغّل يقدر يتنقّل جوه المقطع (بدون كده المتصفح بيعتبر الملف مش قابل للتنقّل). */
     if (url.pathname.indexOf('/braem-taibbah/') === 0 && /\.(mp3|wav|m4a|ogg)$/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
       if (!env.ASSETS) return json({ ok: false, e: 'notfound' }, 404, origin);
       const asset = '/slides/' + url.pathname.slice('/braem-taibbah/'.length);
-      const r = await env.ASSETS.fetch(new Request(new URL(asset, url).toString(), { method: req.method, headers: req.headers }));
+      const r = await env.ASSETS.fetch(new Request(new URL(asset, url).toString(), { method: 'GET' }));
       if (!r.ok) return json({ ok: false, e: 'notfound' }, 404, origin);
-      const h = new Headers(r.headers);
+      const buf = await r.arrayBuffer();
+      const total = buf.byteLength;
+      const h = new Headers();
+      h.set('Content-Type', r.headers.get('Content-Type') || 'audio/mpeg');
+      h.set('Accept-Ranges', 'bytes');
       h.set('Cache-Control', 'public, max-age=86400');
       h.set('X-Robots-Tag', 'noindex');
-      return new Response(r.body, { status: 200, headers: h });
+      const range = req.headers.get('Range');
+      if (range) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        let a = m && m[1] ? parseInt(m[1], 10) : 0;
+        let z = m && m[2] ? parseInt(m[2], 10) : total - 1;
+        if (!(a >= 0)) a = 0;
+        if (!(z >= 0) || z >= total) z = total - 1;
+        if (a > z) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+        const slice = buf.slice(a, z + 1);
+        h.set('Content-Range', 'bytes ' + a + '-' + z + '/' + total);
+        h.set('Content-Length', String(slice.byteLength));
+        return new Response(req.method === 'HEAD' ? null : slice, { status: 206, headers: h });
+      }
+      h.set('Content-Length', String(total));
+      return new Response(req.method === 'HEAD' ? null : buf, { status: 200, headers: h });
     }
 
     /* ===== لوحة المعلم: لينك لوحده + كلمة سر ===== */
