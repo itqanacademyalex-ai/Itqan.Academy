@@ -32,7 +32,23 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 .stage{position:relative;border-radius:18px;overflow:hidden;margin-bottom:8px;background:#3b2418;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .stage svg{display:block;width:100%;height:auto}
 .stage .cap{position:absolute;inset-inline:0;bottom:5px;text-align:center;font-size:12px;font-weight:800;color:#fff3e0;text-shadow:0 1px 3px #000a}
-.girl{animation:breathe 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.girl{animation:breathe 3.4s ease-in-out infinite,sway 6.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{0%,100%{rotate:0deg}30%{rotate:-1.6deg}70%{rotate:1.6deg}}
+.girl .lids{animation:blink 5.2s infinite}
+@keyframes blink{0%,94%,100%{transform:translateY(0)}96%,98%{transform:translateY(-6px)}}
+.girl .legs{opacity:0}
+.girl.running .legs{opacity:1}
+.girl.running{animation:runBob .3s ease-in-out infinite}
+@keyframes runBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.girl.running .legL{animation:legA .3s linear infinite;transform-box:fill-box;transform-origin:top center}
+.girl.running .legR{animation:legB .3s linear infinite;transform-box:fill-box;transform-origin:top center}
+@keyframes legA{0%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}100%{transform:rotate(26deg)}}
+@keyframes legB{0%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}100%{transform:rotate(-26deg)}}
+.girl.running .swingL{animation:armA .3s ease-in-out infinite;transform-box:fill-box;transform-origin:top center}
+.girl.running .swingR{animation:armB .3s ease-in-out infinite;transform-box:fill-box;transform-origin:top center}
+@keyframes armA{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}
+@keyframes armB{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-16deg)}}
+.girl.running{filter:drop-shadow(0 6px 6px #00000030)}
 @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
 .lids{animation:blink 5.2s infinite;transform-box:fill-box;transform-origin:center}
 @keyframes blink{0%,95%,100%{transform:scaleY(0)}96.5%,98.5%{transform:scaleY(1)}}
@@ -329,12 +345,13 @@ const STAGE = `
       <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
       <path d="M268 52 q14 -12 32 -12 q20 0 32 12 q-14 -6 -32 -6 q-18 0 -32 6" fill="url(#hairHi)" opacity=".55"/>
       <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
+      <g class="legs"><path class="legL" d="M291 146 v18" stroke="url(#skin)" stroke-width="7.4" fill="none" stroke-linecap="round"/><path class="legR" d="M309 146 v18" stroke="url(#skin)" stroke-width="7.4" fill="none" stroke-linecap="round"/><ellipse cx="290" cy="166" rx="5.4" ry="3.2" fill="#4a3226"/><ellipse cx="310" cy="166" rx="5.4" ry="3.2" fill="#4a3226"/></g>
       <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="url(#apron)"/>
       <path d="M286 112 q14 -6 28 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
       <path d="M290 108 q10 8 20 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
       <path d="M300 118 v34" stroke="#fff" stroke-width="1.6" opacity=".7"/>
       <circle cx="300" cy="112" r="2.2" fill="#f2c14e"/>
-      <path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <g class="swingL"><path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/></g>
       <circle cx="300" cy="78" r="28" fill="url(#skin)"/>
       <ellipse cx="288" cy="92" rx="7" ry="4" fill="#ff9d94" opacity=".35"/>
       <path d="M272 74 q6 -28 28 -28 q22 0 28 28 q-10 -13 -28 -13 q-18 0 -28 13" fill="url(#hair)"/>
@@ -414,12 +431,13 @@ const STAGE = `
       <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
       <path d="M268 52 q14 -12 32 -12 q20 0 32 12 q-14 -6 -32 -6 q-18 0 -32 6" fill="url(#hairHi)" opacity=".55"/>
       <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
+      <g class="legs"><path class="legL" d="M291 146 v18" stroke="url(#skin)" stroke-width="7.4" fill="none" stroke-linecap="round"/><path class="legR" d="M309 146 v18" stroke="url(#skin)" stroke-width="7.4" fill="none" stroke-linecap="round"/><ellipse cx="290" cy="166" rx="5.4" ry="3.2" fill="#4a3226"/><ellipse cx="310" cy="166" rx="5.4" ry="3.2" fill="#4a3226"/></g>
       <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="url(#apron)"/>
       <path d="M286 112 q14 -6 28 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
       <path d="M290 108 q10 8 20 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
       <path d="M300 118 v34" stroke="#fff" stroke-width="1.6" opacity=".7"/>
       <circle cx="300" cy="112" r="2.2" fill="#f2c14e"/>
-      <path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <g class="swingL"><path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/></g>
       <circle cx="300" cy="78" r="28" fill="url(#skin)"/>
       <ellipse cx="288" cy="92" rx="7" ry="4" fill="#ff9d94" opacity=".35"/>
       <path d="M272 74 q6 -28 28 -28 q22 0 28 28 q-10 -13 -28 -13 q-18 0 -28 13" fill="url(#hair)"/>
@@ -748,10 +766,15 @@ function runTo(s, k) {
   root.querySelectorAll('.gw').forEach(g => {
     const mine = +g.getAttribute('data-seat') === s;
     const dx = mine ? (RUN[s] && RUN[s][k] || 0) : 0;
+    g.style.transitionDuration = mine ? '.72s' : '.3s';
     g.style.transform = 'translateX(' + dx + 'px)';
     g.classList.toggle('work', mine);
     const girl = g.querySelector('.girlA,.girlB');
-    if (girl) girl.classList.toggle('rush', mine);
+    if (girl) {
+      girl.classList.toggle('rush', mine);
+      girl.classList.toggle('running', mine);
+      if (mine) { clearTimeout(g._rt); g._rt = setTimeout(() => girl.classList.remove('running'), 800) }
+    }
   });
 }
 function pulseTool(s, k) {
@@ -766,7 +789,7 @@ function pulseTool(s, k) {
       g.style.transform = 'translateX(0px)';
       g.classList.remove('work');
       const girl = g.querySelector('.girlA,.girlB');
-      if (girl) girl.classList.remove('rush');
+      if (girl) girl.classList.remove('rush', 'running');
     });
   }, 1900);
 }
