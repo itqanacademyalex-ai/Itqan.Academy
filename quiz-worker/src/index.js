@@ -4,7 +4,7 @@
 
 import {
   newRoom, join, leave, setConnected, startMatch, tick, answer, keeper, launchShot, setReady, setQuestions, setPaused, saveAnswer, saveAck,
-  snapshot, dueAt, idle, seatForToken, randomCode, IDLE_MS
+  snapshot, watchView, dueAt, idle, seatForToken, randomCode, IDLE_MS
 } from './room.js';
 import { ensureBanks, BANKS, banksVersion } from './quiz-data.js';
 import { BankStore } from './bankstore.js';
@@ -268,6 +268,12 @@ export class QuizRoom {
   async fetch(req) {
     const url = new URL(req.url);
     await this.load();
+
+    /* المشاهدة للمعلّم: قراءة حالة الغرفة زي ما هي، من غير أي تعديل ولا بث */
+    if (url.pathname === '/watch') {
+      if (!this.room) return json({ ok: false, e: 'noroom' }, 404);
+      return json(watchView(this.room, Date.now()));
+    }
 
     if (url.pathname === '/peek') {
       if (!this.room) return json({ ok: false, e: 'noroom' }, 404);
