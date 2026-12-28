@@ -97,7 +97,7 @@ function nO(a,ex){const s=new Set([a]);for(const v of shf([a+1,a-1,a+2,a-2,a+10,
 const N=(q,a,ex)=>({q,ans:String(a),o:nO(a,ex)}),F=(n,d)=>`<bdi dir=ltr>${n}/${d}</bdi>`;
 // ===== Question bank (edit / add types here) =====
 /*FRAC-BEGIN*/
-function frBox(n,d){return '<span class="fr"><span class="ft">'+n+'</span><span class="fb">'+d+'</span></span>'}
+function frBox(n,d){const t=n+'/'+d;return '<span class="fr" role="img" aria-label="'+t+'" title="'+t+'"><span class="ft" aria-hidden="true">'+n+'</span><span class="fb" aria-hidden="true">'+d+'</span></span>'}
 function fmtText(s){const re=/(\d+)\s*\/\s*(\d+)/g;let out='',last=0,m;
  while((m=re.exec(s))){let st=m.index;const after=s[re.lastIndex]||'';
   if(after==='/'||after==='\u2044')continue;
@@ -106,7 +106,9 @@ function fmtText(s){const re=/(\d+)\s*\/\s*(\d+)/g;let out='',last=0,m;
   if(before&&/[A-Za-z\u0600-\u06ff_]/.test(before))continue;
   let whole=null;const pre=s.slice(0,st),mm=pre.match(/(\d+)[ \u00a0]+$/);
   if(mm&&(mm.index===0||!/[\d.,A-Za-z_]/.test(pre[mm.index-1]))){whole=mm[1];st=mm.index}
-  out+=s.slice(last,st)+(whole?whole+' ':'')+frBox(m[1],m[2]);last=re.lastIndex}
+  let num=m[1];
+  if(st>0&&/[-\u2212]/.test(s[st-1])&&(st<2||/[\s=+\-\u00d7\u00f7(\[]/.test(s[st-2]))){num=s[st-1]+num;st--}
+  out+=s.slice(last,st)+(whole?whole+'\u00a0':'')+frBox(num,m[2]);last=re.lastIndex}
  return out+s.slice(last)}
 function fmt(h){if(!h)return '';let out='',i=0;while(i<h.length){const c=h[i];
   if(c==='<'){const j=h.indexOf('>',i);if(j<0){out+=h.slice(i);break}out+=h.slice(i,j+1);i=j+1;continue}
@@ -443,8 +445,8 @@ function pfRender(){
   bank.forEach(function(it,i){
     const row=document.createElement('div'); row.className='pfi'; row.dataset.i=i;
     const right=it.o.indexOf(it.ans);
-    row.innerHTML='<div class="pfiq">'+(i+1)+'. '+it.q+'</div><div class="pfio">'+
-      it.o.map(function(o,j){ return (j===right?'<b>'+esc(o)+'</b>':esc(o)) }).join(' · ')+
+    row.innerHTML='<div class="pfiq">'+(i+1)+'. '+fmt(it.q)+'</div><div class="pfio">'+
+      it.o.map(function(o,j){ return (j===right?'<b>'+fmt(esc(o))+'</b>':fmt(esc(o))) }).join(' · ')+
       '</div><div class="pfib"><button data-act="edit">'+L('Edit','تعديل')+'</button><button data-act="del" class="del">'+L('Delete','مسح')+'</button></div>';
     list.appendChild(row);
   });
@@ -501,7 +503,7 @@ let attempts=[0,0],wrongFlag=[false,false],ldone=[false,false],lwin=null;
 function newQ(){ if(online)return;tenseUp=0;crowd(ambBase*.5,.35);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);attempts=[0,0];wrongFlag=[false,false];ldone=[false,false];lwin=null;statsQStart();const lvl=qNo<5?1:2;qNo++;cur=gen(topic,lvl);
  for(let k=0;k<3&&cur.d&&cur.d>lvl+1;k++)cur=gen(topic,lvl);
  if(!cur.d)cur.d=lvl;opts=[shf(cur.o.slice()),shf(cur.o.slice())];done=false;qT=ROUND_SECONDS;tk=[0,0];const qh=fmt(cur.q);
- for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}}
+ for(let p=0;p<2;p++){unlock(p);$('q'+p).innerHTML=qh;for(let i=0;i<4;i++){const b=$('b'+p+i),v=opts[p][i];b.classList.remove('ok');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>';b.lastChild.dataset.raw=v===undefined?'':String(v)}}
  if(mode==1){const d=cur.d||2;const dc=diffCfg();const base=(d<=1?4.8:d==2?6.0:7.6)*dc.time,span=(d<=1?2.8:d==2?3.6:3.8)*dc.time;botD=base+Math.random()*span+(firstQ?1.8:0);botT=botD;botAns=false;firstQ=false;$('bb1').firstChild.style.width='0%'}
  fitAll();fitQ();updStatus();
  if(foulQueue.length){const w2=foulQueue.shift();setTimeout(function(){try{if(st==='play')startShoot(w2,true,cl((Math.random()*2-1)*.22,-.22,.22))}catch(e){}},700)}}
@@ -780,7 +782,7 @@ function openSaveLocal(w){
  S.svSeat=who;
  $('q'+who).innerHTML=fmt(it.q);
  opts[who]=o.slice();
- for(let i=0;i<4;i++){const b=$('b'+who+i),v=o[i];b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
+ for(let i=0;i<4;i++){const b=$('b'+who+i),v=o[i];b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>';b.lastChild.dataset.raw=v===undefined?'':String(v)}
  $('ob'+who).style.display='grid';$('kb'+who).style.display='none';$('sw'+who).style.display='none';
  saveBar(who,1);
  updStatus();
@@ -838,7 +840,7 @@ function fireRocketLocal(w){
  const side=Math.random()<.5?-1:1;shotAt(cl(side*(.34+Math.random()*.10),-.46,.46),.93,1,1);}
 /* ===== إحصائيات الماتش: بتتجمع من نفس الأحداث في الأونلاين واللوكال ===== */
 let ST=null,missPend=[null,null];
-function okAnswerText(seat){ try{ const b=document.querySelector('#ob'+seat+' button.ok'); return b&&b.lastChild?String(b.lastChild.textContent).trim():'' }catch(e){ return '' } }
+function okAnswerText(seat){ try{ const b=document.querySelector('#ob'+seat+' button.ok'); if(!b||!b.lastChild)return ''; const r=b.lastChild.dataset?b.lastChild.dataset.raw:''; return r?String(r).trim():String(b.lastChild.textContent).trim() }catch(e){ return '' } }
 function statsInit(){ ST={poss:[0,0],wins:[0,0],shots:[0,0],saves:[0,0],att:[0,0],ok:[0,0],fast:[null,null],streak:[0,0],best:[0,0],miss:[],q0:0,qkey:null} }
 function statsQStart(){ if(!ST)statsInit(); ST.q0=performance.now(); ST.cur={q:'',ans:'',got:[false,false]} }
 function statsAnswer(p,right){ if(!ST)return; ST.att[p]++; if(right){ ST.ok[p]++; ST.streak[p]++; if(ST.streak[p]>ST.best[p])ST.best[p]=ST.streak[p]; const t=(performance.now()-(ST.q0||performance.now()))/1000; if(ST.fast[p]==null||t<ST.fast[p])ST.fast[p]=t; } else { ST.streak[p]=0 } }
@@ -1361,7 +1363,7 @@ function handleEv(e){
     if(e.seat===me)speak(pickL([['You intercept it!','إنت قطعت الكورة!'],['Great tackle!','تدخل حلو!']]));else speak(L(nm[e.seat]+' has the ball!',nm[e.seat]+' معاه الكورة!'));
   }
   else if(e.e==='advance'){speak(pickL([['Lovely pass!','باص جميل!'],['Good ball forward!','كورة حلوة لقدّام!'],['Neat passing!','تمرير مضبوط!']]));bp(500,.12)}
-  else if(e.e==='wrong'){statsAnswer(e.seat,false);try{missPend[e.seat]=$('q'+e.seat).textContent.trim()}catch(err){}if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
+  else if(e.e==='wrong'){statsAnswer(e.seat,false);try{missPend[e.seat]=$('q'+e.seat).innerHTML.trim()}catch(err){}if(e.seat===me){$('h'+me).classList.add('lock');if(lastPick>=0)$('b'+me+lastPick).classList.add('no');bp(150,.25,'sawtooth')}}
   else if(e.e==='free'){msg=L('FREE KICK!','ضربة حرة!');msgT=2;speak(e.att===me?L('Free kick for you! Two wrong answers by '+nm[1-me]+'!','ضربة حرة ليك! إجابتين غلط من '+nm[1-me]+'!'):L('Free kick for '+nm[e.att]+'!','ضربة حرة لـ'+nm[e.att]+'!'),1.7);bp(420,.3,'square');if(S){S.free=true;S.wallX=e.wallX||0}}
   else if(e.e==='shoot'){
     if(S&&S.rocket){msg=L('ROCKET!','صاروخ!');msgT=2;msgCol='#ff9a3c'}
@@ -1421,7 +1423,7 @@ function renderRound(r){
     const b=$('b'+me+i),v=opts[me][i];
     b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';
     b.lastChild.style.fontSize='';
-    b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>';
+    b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>';b.lastChild.dataset.raw=v===undefined?'':String(v);
   }
   qT=r.left||15;
   fitAll();fitQ();updStatusOnline();
@@ -1498,7 +1500,7 @@ function renderSave(sv){
     $('q'+me).innerHTML=fmt(sv.q);
     for(let i=0;i<4;i++){const b=$('b'+me+i),v=opts[me][i];
       b.classList.remove('ok','no');b.style.display=v===undefined?'none':'';
-      b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>'}
+      b.lastChild.style.fontSize='';b.lastChild.innerHTML='<bdi dir=auto>'+(v===undefined?'':fmt(esc(v)))+'</bdi>';b.lastChild.dataset.raw=v===undefined?'':String(v)}
     $('ob'+me).style.display='grid';$('kb'+me).style.display='none';$('sw'+me).style.display='none';
     /* الخمس ثواني بتبدأ من هنا: من لحظة ما السؤال بان على شاشة الحارس */
     if(!sv.done&&net)net.send({t:'saveack',n:sv.n});
