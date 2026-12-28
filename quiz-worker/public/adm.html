@@ -161,12 +161,12 @@ td.num{font-variant-numeric:tabular-nums}
   </div>
 
   <div class="grid">
-    <div class="card live"><div class="k">مباريات شغالة دلوقتي</div><div class="v" id="kPlaying">—</div><div class="s" id="kPlayingS">—</div></div>
-    <div class="card"><div class="k">زوار فتحوا اللعبة (آخر ٥ دقايق)</div><div class="v" id="kOnline">—</div><div class="s">بيتحدّث مع كل فتحة صفحة</div></div>
-    <div class="card"><div class="k">زوار النهارده</div><div class="v" id="kVisT">—</div><div class="s" id="kVisTS">—</div></div>
-    <div class="card"><div class="k">إجمالي الزوار</div><div class="v" id="kVisAll">—</div><div class="s" id="kVisAllS">—</div></div>
-    <div class="card hot"><div class="k">مرات اللعب النهارده</div><div class="v" id="kPlayT">—</div><div class="s" id="kPlayTS">—</div></div>
-    <div class="card"><div class="k">إجمالي مرات اللعب</div><div class="v" id="kPlayAll">—</div><div class="s">كل ماتش بدأ على الخادم</div></div>
+    <div class="card live"><div class="k">مباريات شغالة دلوقتي</div><div class="v" id="kPlaying">٠</div><div class="s" id="kPlayingS"></div></div>
+    <div class="card"><div class="k">زوار فتحوا اللعبة (آخر ٥ دقايق)</div><div class="v" id="kOnline">٠</div><div class="s">بيتحدّث مع كل فتحة صفحة</div></div>
+    <div class="card"><div class="k">زوار النهارده</div><div class="v" id="kVisT">٠</div><div class="s" id="kVisTS"></div></div>
+    <div class="card"><div class="k">إجمالي الزوار</div><div class="v" id="kVisAll">٠</div><div class="s" id="kVisAllS"></div></div>
+    <div class="card hot"><div class="k">مرات اللعب النهارده</div><div class="v" id="kPlayT">٠</div><div class="s" id="kPlayTS"></div></div>
+    <div class="card"><div class="k">إجمالي مرات اللعب</div><div class="v" id="kPlayAll">٠</div><div class="s">كل ماتش بدأ على الخادم</div></div>
   </div>
 
   <h2>مباريات شغالة دلوقتي <span class="count" id="cRooms">0</span></h2>
@@ -317,17 +317,26 @@ function start(){
     if(m) openWatch(m[1].toUpperCase());
   }catch(e){}
 }
+var failN=0;
 function refresh(){
   return api('/q/admin/stats').then(function(j){
     if(!j||!j.ok){
-      if(j&&j.e==='auth'){ stop(); showGate(false); }
+      if(j&&j.e==='auth'){ stop(); showGate(false); return }
+      /* مش مشكلة جلسة: بنقول السبب على الشاشة وبنعيد المحاولة بدل ما نسيب الأرقام فاضية */
+      failN++;
+      $('livedot').classList.add('grey');
+      $('liveTxt').textContent='تعذّر تحميل الأرقام'+(j&&j._status?(' ('+j._status+')'):'')+' — بحاول تاني';
+      if(failN<=6) setTimeout(refresh, 2500);
       return;
     }
+    failN=0;
     lastOK=Date.now();
     render(j);
   }).catch(function(){
+    failN++;
     $('liveTxt').textContent='النت واقف — بنحاول';
     $('livedot').classList.add('grey');
+    if(failN<=6) setTimeout(refresh, 2500);
   });
 }
 function stop(){ if(timer) clearInterval(timer); timer=null }
