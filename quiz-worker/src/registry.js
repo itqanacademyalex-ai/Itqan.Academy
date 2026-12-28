@@ -137,6 +137,8 @@ export function publicStats(s, now) {
     today: { day: d, visits: day.visits, visitors: day.visitors, plays: day.plays, subj: day.subj },
     total: { visits: s.visits || 0, visitors: s.visitors || 0, plays: s.plays || 0, subj: s.subj || {} },
     banks: s.banks || {},
+    /* آخر تصفير: وقته، والأرقام اللي كانت قبل التصفير (من غير أي بيانات زوار) */
+    reset: { at: s.resetAt || 0, prev: s.prevTotals || null },
     days, online: onlineNow(s, now), first: s.first || 0
   };
 }
@@ -202,6 +204,38 @@ export class Registry {
       pruneStats(this.s, now);
       await this.state.storage.put('stats', this.s);
       return out({ ok: true, subj: k });
+    }
+
+    /* تصفير العدادات: بناخد نسخة كاملة من الأرقام القديمة الأول في مفتاح لوحده
+       (آخر ٣ تصفيرات)، وبعدين نصفّر عدادات الزوار واللعب والمواد والبنوك وسجل الأيام.
+       مفيش أي سجل ماتشات هنا أصلاً: الغرف نفسها بتتمسح لوحدها بعد ٦ دقايق من غير نبض،
+       فالتصفير مش بيمسح أي تاريخ ماتشات — بيمسح أرقام عدّ بس، والقديم محفوظ في النسخة. */
+    if (p === '/reset') {
+      const prev = {
+        visits: this.s.visits || 0,
+        visitors: this.s.visitors || 0,
+        plays: this.s.plays || 0,
+        subj: this.s.subj || {},
+        banks: this.s.banks || {},
+        days: this.s.days || {},
+        first: this.s.first || 0
+      };
+      let arch = (await this.state.storage.get('archive')) || [];
+      if (!Array.isArray(arch)) arch = [];
+      arch.unshift({ at: now, visits: prev.visits, visitors: prev.visitors, plays: prev.plays, subj: prev.subj, banks: prev.banks, days: prev.days, first: prev.first });
+      await this.state.storage.put('archive', arch.slice(0, 3));
+      this.s.visits = 0;
+      this.s.visitors = 0;
+      this.s.plays = 0;
+      this.s.subj = blankDay().subj;
+      this.s.banks = {};
+      this.s.days = {};
+      this.s.seen = {};
+      this.s.resetAt = now;
+      this.s.prevTotals = { visits: prev.visits, visitors: prev.visitors, plays: prev.plays };
+      this.s.first = now;
+      await this.state.storage.put('stats', this.s);
+      return out({ ok: true, reset: { at: now, prev: this.s.prevTotals } });
     }
 
     if (p === '/diag') {
