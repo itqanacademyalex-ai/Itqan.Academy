@@ -69,7 +69,8 @@ export class KitchenRoom {
     }
 
     /* سوكيت اللعبة: مقعدين بس */
-    if (url.pathname === '/ws') {
+    /* the worker forwards the original request, so the path arrives as /q/k/ws */
+    if (url.pathname === '/ws' || /\/ws$/.test(url.pathname)) {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ ok: false, e: 'ws' }, 426);
       if (!this.meta || !this.meta.code) return json({ ok: false, e: 'noroom' }, 404);
       /* المقعد بيتحدد بالدور مش بترتيب الاتصال: المضيف مقعد ٠ واللاعب التاني مقعد ١.
