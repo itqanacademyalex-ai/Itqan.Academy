@@ -308,6 +308,18 @@ body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
 .fr>.fn{border-bottom:1.6px solid currentColor;padding-bottom:.03em}
 .fr>.fd{padding-top:.03em}
 .win{font-size:clamp(21px,5.6vw,29px);font-weight:900;color:#ffd28a;text-align:center}
+.matchbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#e6cbb2;padding:0 4px 6px}
+.matchbar b{color:#ffd28a;font-weight:900;letter-spacing:.03em}
+.matchbar span{color:#ffd9b4;font-weight:800}
+.bsmall{text-align:center;font-size:12px;font-weight:800;letter-spacing:.1em;color:#e6cbb2;text-transform:uppercase;margin:16px 0 2px}
+.btitle{text-align:center;font-size:clamp(25px,7vw,34px);margin:2px 0 6px;color:#ffd28a}
+.bwin{text-align:center;font-size:14px;color:#ffd9b4;margin:0 0 14px}
+.brows{display:grid;gap:8px;margin:0 0 14px}
+.brow{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n s" "t t";gap:3px 10px;background:rgba(30,17,10,.94);border:1px solid #5a3720;border-radius:14px;padding:10px 12px}
+.brow.lead{border-color:#ffb347;box-shadow:inset 0 0 0 2px rgba(255,179,71,.16)}
+.brow .bn{grid-area:n;font-weight:900;font-size:14.5px}
+.brow .bst{grid-area:s;font-size:15px;letter-spacing:1px}
+.brow .btot{grid-area:t;font-size:12px;color:#e0bd98}
 .plates{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
 </style>
 </head><body>
@@ -360,10 +372,19 @@ body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
   <section id="scGame" class="hide">
     <button id="bMute" title="Mute sound">🔊</button>
     <div class="race" id="race"><div class="rline"></div><b class="rflag">🏁</b><span class="rdot a" id="rd0">1</span><span class="rdot b" id="rd1">2</span></div>
+    <div class="matchbar"><b id="mtag">Match 1 of 3</b><span id="mst">⭐ 0 – 0</span></div>
     <div class="finalbanner" id="finalbanner">⚡ FINAL ROUND ⚡</div>
     <div id="board"></div>
     <div class="log" id="log"></div>
     <div class="toast" id="toast"></div>
+  </section>
+
+  <section id="scBetween" class="hide">
+    <div class="bsmall" id="bsmall">Match 1 of 3 complete</div>
+    <h2 class="btitle" id="btitle">Match 2 of 3</h2>
+    <p class="bwin" id="bwin"></p>
+    <div class="brows" id="brows"></div>
+    <button id="bNext" class="btn">Next match</button>
   </section>
 
   <section id="scEnd" class="hide">
@@ -806,7 +827,7 @@ function toast(t) {
   toastT = setTimeout(() => el.classList.remove('show'), 1700);
 }
 function show(which) {
-  ['scStart', 'scLobby', 'scGame', 'scEnd'].forEach(id => $(id).classList.toggle('hide', id !== which));
+  ['scStart', 'scLobby', 'scGame', 'scBetween', 'scEnd'].forEach(id => $(id).classList.toggle('hide', id !== which));
   if (which !== 'scGame') document.body.classList.remove('final');
 }
 function shuffle(a) {
@@ -815,9 +836,11 @@ function shuffle(a) {
 }
 const nameOf = s => (S && S.names[s]) || ('Player ' + (s + 1));
 
-function newState(bank, names) {
+function newState(bank, names, carry) {
   return {
     phase: 'playing', bank, names: names.slice(0, 2),
+    round: carry ? carry.round : 1, stars: carry ? carry.stars.slice() : [0, 0], wins: carry ? carry.wins.slice() : [0, 0],
+    matchStars: null, awarded: false,
     inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0],
     q: null, qn: 0, lock: [0, 0], steal: false, winner: -1, qAt: 0, log: [],
     done: false, marks: [null, null], streak: [0, 0], wrongs: [],
@@ -1258,7 +1281,8 @@ function answer(seat, i) {
     if (gain > 0) dropIng(seat, S.inv[seat][S.inv[seat].length - 1]);
     toast(who(seat) + (restored ? ' got an ingredient back' : (' took ' + AR(gain) + (gain === 1 ? ' ingredient' : ' ingredients') + (fast ? ' (fast!)' : ''))));
     if (S.st[seat] >= STATIONS.length && S.inv[seat].length >= WIN) {
-      S.winner = seat; S.phase = 'done'; pushLog('<b>' + who(seat) + '</b> finished the dish'); push(); return;
+      pushLog('<b>' + who(seat) + '</b> finished the dish');
+      endMatch(seat); return;
     }
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 1150);
     push();
@@ -1299,6 +1323,7 @@ function wire() {
   return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, marks: s.marks, hide: s.hide,
     streak: s.streak, shield: s.shield, cards: s.cards, fire: s.fire, wrun: s.wrun, used: s.used,
     recipe: s.recipe, chef: s.chef, wrongs: s.wrongs, gold: s.gold,
+    round: s.round, stars: s.stars, wins: s.wins, matchStars: s.matchStars, awarded: s.awarded,
     age: Date.now() - s.qAt };
 }
 function push() {
@@ -1337,6 +1362,9 @@ function drawSide(s) {
 
 function draw() {
   if (!S) return;
+  { const mt = $('mtag'), ms = $('mst');
+    if (mt) mt.textContent = 'Match ' + (S.round || 1) + ' of 3';
+    if (ms) ms.textContent = '⭐ ' + ((S.stars && S.stars[0]) || 0) + ' – ' + ((S.stars && S.stars[1]) || 0); }
   if (mode === 'local') {
     for (const sd of [0, 1]) paintTools(sd, STATIONS[Math.min(S.st[sd], STATIONS.length - 1)].k, Date.now() < (heldUntil[sd] || 0));
   }
@@ -1437,7 +1465,54 @@ function confetti() {
   }
 }
 
+/* ===== the championship: three matches, stars, and the between-matches screen ===== */
+const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const starTxt = n => (n > 0 ? '⭐'.repeat(n) : '—');
+/* the winner of a match takes 3 stars, the other player 1 */
+function endMatch(w) {
+  if (!S || S.awarded) return;
+  S.awarded = true;
+  const ms = [1, 1];
+  ms[w] = 3;
+  S.matchStars = ms;
+  S.stars = [S.stars[0] + ms[0], S.stars[1] + ms[1]];
+  S.wins = [S.wins[0] + (w === 0 ? 1 : 0), S.wins[1] + (w === 1 ? 1 : 0)];
+  S.winner = w;
+  S.phase = 'done';
+  push();
+}
+function drawBetween() {
+  show('scBetween');
+  const r = Math.max(1, Math.min(3, S.round | 0));
+  const ms = S.matchStars || [0, 0];
+  $('bsmall').textContent = 'Match ' + r + ' of 3 complete';
+  $('btitle').textContent = 'Match ' + Math.min(3, r + 1) + ' of 3';
+  $('bwin').textContent = (S.winner >= 0 ? sideName(S.winner) : '') + ' took match ' + r + (S.recipe ? ' · ' + S.recipe.n : '');
+  let h = '';
+  for (let sd = 0; sd < 2; sd++) {
+    const lead = S.stars[sd] > S.stars[1 - sd];
+    h += '<div class="brow' + (lead ? ' lead' : '') + '">' +
+      '<span class="bn">' + esc(sideName(sd)) + '</span>' +
+      '<span class="bst">' + starTxt(ms[sd]) + '</span>' +
+      '<span class="btot">' + S.stars[sd] + ' stars in the championship · ' + S.wins[sd] + (S.wins[sd] === 1 ? ' win' : ' wins') + '</span></div>';
+  }
+  $('brows').innerHTML = h;
+  const bn = $('bNext');
+  if (bn) {
+    bn.disabled = (mode === 'guest');
+    bn.textContent = mode === 'guest' ? 'Waiting for the host…' : 'Next match';
+  }
+}
+function nextMatch() {
+  if (!S) return;
+  const carry = { round: Math.min(3, (S.round || 1) + 1), stars: (S.stars || [0, 0]).slice(), wins: (S.wins || [0, 0]).slice() };
+  S = newState(S.bank, S.names, carry);
+  if (botMode) S.bot = 1;
+  show('scGame'); mountStage(); nextQ(); musicStart();
+}
+
 function drawEnd() {
+  if (S.round < 3) { drawBetween(); return }
   show('scEnd');
   const w = S.winner;
   $('etitle').textContent = '🎉 ' + who(w) + ' finished the dish!';
@@ -1646,7 +1721,8 @@ function openSocket(names) {
       if (d.t === 's' && mode === 'guest') {
         S = Object.assign({ marks: [null, null], hide: [null, null], cards: [['freeze','shield','cut'],['freeze','shield','cut']],
           shield: [false, false], streak: [0, 0], wrongs: [], fire: [0, 0], wrun: [0, 0], lock: [0, 0],
-          inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0], log: [], used: [] }, d.s);
+          inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0], log: [], used: [],
+          round: 1, stars: [0, 0], wins: [0, 0], matchStars: null, awarded: false }, d.s);
         S.qAt = Date.now() - (d.age || 0);
         if (S.phase === 'done') { drawEnd(); return }
         if ($('scGame').classList.contains('hide')) { show('scGame'); mountStage(); }
@@ -1743,6 +1819,7 @@ function again() {
   if (botMode) S.bot = 1;
   show('scGame'); mountStage(); nextQ(); musicStart();
 }
+$('bNext').onclick = () => { if (mode === 'guest' || !S) return; nextMatch(); };
 $('bAgain').onclick = () => {
   if (mode === 'guest') {
     if (ws && ws.readyState === 1) {
