@@ -27,14 +27,18 @@ const MATH_TOPICS = [
 const MAP = [
   ['lang', 'Junior 2', ['j2']],
   ['lang', 'Junior 3', ['prim3']],
-  ['lang', 'Junior 4', ['j4t1']],
-  ['lang', 'Junior 5', ['g5', 'sci5t1']],
+  ['lang', 'Junior 4', []],
+  ['lang', 'Junior 5', ['g5']],
   ['lang', 'Junior 6', ['j6']],
   ['lang', 'Middle 1', ['prep1']],
   ['ar', 'خامسة ابتدائي', ['ar5t1', 'soc5t1']]
 ];
 
 let model = [];
+/* قسم «لغات» بالكامل إنجليزي: أي ليبل جوه القسم ده بيتكتب إنجليزي مهما كانت لغة الواجهة.
+   الأقسام العربية (عربي / بنوك تانية) بتفضل زي ما هي. */
+const isEN = () => S.branch === 'lang';
+const LE = (en, ar) => (isEN() ? en : L(en, ar));
 let S = { branch: '', stage: '', subject: '', lesson: '' };
 
 function branchLabel(id) {
@@ -76,9 +80,8 @@ function lessonGroups(k) {
 
 /* اسم المادة: تحت «لغات» المادة اسمها Math (بنوك لغات كلها ماث)، وتحت «عربي»
    الاسم من عنوان البنك نفسه (لغة عربية / دراسات اجتماعية). */
-const SUBJ_NAME = { sci5t1: 'Science' };
 function subjectOf(k, branch) {
-  if (branch === 'lang') return SUBJ_NAME[k] || L('Math', 'Math');
+  if (branch === 'lang') return L('Math', 'Math');
   const m = splitLabel(labelOf(k));
   return (m && m.subject) || labelOf(k);
 }
@@ -133,7 +136,7 @@ function build() {
     ost.subjects.set(k, { id: k, label: labelOf(k), term: '', banks: [k] });
   }
   /* الأسئلة الحسابية المولّدة: كانت في القايمة القديمة، مكانها هنا عشان تفضل متاحة */
-  if (!ost.subjects.has(MATH)) ost.subjects.set(MATH, { id: MATH, label: L('Math questions (generated)', 'أسئلة حسابية (مولّدة)'), term: '', banks: [], math: true });
+  if (!ost.subjects.has(MATH)) ost.subjects.set(MATH, { id: MATH, label: LE('Math questions (generated)', 'أسئلة حسابية (مولّدة)'), term: '', banks: [], math: true });
 
   const out = [];
   for (const br of branches.values()) {
@@ -157,14 +160,14 @@ function findSubject(st, id) { return st && st.subjects.find(s => s.id === id) }
 /* الدروس المتاحة للمادة: إما مواضيع حسابية أو بنك/بنوك بمجموعات دروسهم */
 function lessonsFor(su) {
   if (!su) return [];
-  if (su.math) return MATH_TOPICS.map(([k, en, ar]) => ({ key: k, label: L(en, ar), count: 0, math: true }));
+  if (su.math) return MATH_TOPICS.map(([k, en, ar]) => ({ key: k, label: LE(en, ar), count: 0, math: true }));
   const out = [];
   const many = su.banks.length > 1;
   for (const k of su.banks) {
     const groups = lessonGroups(k);
     const hasNames = groups.some(g => g.name);
     for (const g of groups) {
-      const name = g.name || (hasNames ? L('Whole bank', 'البنك كامل') : L('All questions', 'كل الأسئلة'));
+      const name = g.name || (hasNames ? LE('Whole bank', 'البنك كامل') : LE('All questions', 'كل الأسئلة'));
       out.push({ key: k + '::' + (g.name || ''), label: name, count: g.count, bank: k, lesson: g.name, many: many || hasNames });
     }
   }
@@ -228,10 +231,10 @@ function syncTp() {
 
 /* ---------- الرسم ---------- */
 const PH = {
-  branch:  () => L('Pick the study type', 'اختار نوع الدراسة'),
-  stage:   () => L('Pick the stage', 'اختار المرحلة'),
-  subject: () => L('Pick the subject', 'اختار المادة'),
-  lesson:  () => L('Pick the lesson', 'اختار الدرس')
+  branch:  () => LE('Pick the study type', 'اختار نوع الدراسة'),
+  stage:   () => LE('Pick the stage', 'اختار المرحلة'),
+  subject: () => LE('Pick the subject', 'اختار المادة'),
+  lesson:  () => LE('Pick the lesson', 'اختار الدرس')
 };
 
 function fillSelect(boxId, step, list, current, hint) {
@@ -265,7 +268,7 @@ function fillSelect(boxId, step, list, current, hint) {
 function render() {
   if (!model.length) {
     if ($('chStage')) $('chStage').textContent = '';
-    if ($('pfSum')) $('pfSum').textContent = L('Loading the question banks…', 'بنجهّز بنوك الأسئلة…');
+    if ($('pfSum')) $('pfSum').textContent = LE('Loading the question banks…', 'بنجهّز بنوك الأسئلة…');
     return;
   }
   const br = findBranch(S.branch);
@@ -275,21 +278,21 @@ function render() {
 
   fillSelect('chBranch', 'branch', model.map(b => ({ id: b.id, label: b.label })), S.branch);
   fillSelect('chStage', 'stage', br ? br.stages.map(s => ({ id: s.id, label: s.label })) : [], S.stage,
-    L('Pick the study type first', 'اختار نوع الدراسة الأول'));
+    LE('Pick the study type first', 'اختار نوع الدراسة الأول'));
   fillSelect('chSubject', 'subject', st ? st.subjects.map(s => ({ id: s.id, label: s.label })) : [], S.subject,
-    !st ? L('Pick the stage first', 'اختار المرحلة الأول') : L('No banks for this stage yet', 'مفيش بنوك للمرحلة دي لسه'));
+    !st ? LE('Pick the stage first', 'اختار المرحلة الأول') : LE('No banks for this stage yet', 'مفيش بنوك للمرحلة دي لسه'));
   fillSelect('chLesson', 'lesson', ls.map(l => ({
     id: l.key,
     label: l.label,
-    sub: l.count ? '· ' + nfmt(l.count) + ' ' + L('questions', 'سؤال') : ''
-  })), S.lesson, L('Pick the subject first', 'اختار المادة الأول'));
+    sub: l.count ? '· ' + nfmt(l.count) + ' ' + LE('questions', 'سؤال') : ''
+  })), S.lesson, LE('Pick the subject first', 'اختار المادة الأول'));
 
   /* عدّاد حقيقي من البنك: كام بنك وكام سؤال */
   const st2 = $('pfStats');
   if (st2) {
     const nb = Object.keys(BANKS).length;
     let nq = 0; for (const k in BANKS) nq += ((BANKS[k] && BANKS[k].items) || []).length;
-    st2.textContent = nfmt(nb) + ' ' + L('banks', 'بنوك') + ' · ' + nfmt(nq) + ' ' + L('questions', 'سؤال');
+    st2.textContent = nfmt(nb) + ' ' + LE('banks', 'بنوك') + ' · ' + nfmt(nq) + ' ' + LE('questions', 'سؤال');
   }
 
   /* ملخص المسار */
@@ -303,9 +306,9 @@ function render() {
     sum.innerHTML = '<span class="ok">✓</span> ' +
       segs.map(x => '<span class="sg">' + x + '</span>').join(' <span class="sp">·</span> ') +
       ' <span class="sg les">· ' + sel.lesson.label + '</span>' +
-      (n ? ' <b>' + nfmt(n) + ' ' + L('questions', 'سؤال') + '</b>' : '');
+      (n ? ' <b>' + nfmt(n) + ' ' + LE('questions', 'سؤال') + '</b>' : '');
   } else {
-    sum.innerHTML = '<span class="dim">' + L('No bank picked yet — the match will use the general math questions.', 'لسه ماختارتش بنك — الماتش هيبدأ بالأسئلة الحسابية العامة.') + '</span>';
+    sum.innerHTML = '<span class="dim">' + LE('No bank picked yet — the match will use the general math questions.', 'لسه ماختارتش بنك — الماتش هيبدأ بالأسئلة الحسابية العامة.') + '</span>';
   }
   syncTp();
   try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {}
@@ -345,4 +348,3 @@ if ($('pickflow')) {
     if (badge) badge.style.display = (tp.value === 'pdf') ? 'inline-flex' : 'none';
   });
 }
-
