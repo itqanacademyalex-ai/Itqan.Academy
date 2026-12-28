@@ -107,6 +107,18 @@ export default {
       return json({ ok: true }, 200, origin);
     }
 
+    /* ===== نبض الجلسات =====
+       كل صفحة لعب (كورة/مطبخ) بتبعت وضعها كل ٥ ثواني: الوضع، الأسماء، البنك، التقدّم،
+       النتيجة، ووقت البدء. اللي بيوصل هنا هو اللي اللوحة بتعرضه. */
+    if (url.pathname === '/q/sess' && req.method === 'POST') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('sess:' + ipOf(req), Date.now(), 240, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      if (+(req.headers.get('content-length') || 0) > 1024) return json({ ok: false, e: 'big' }, 413, origin);
+      let b = {}; try { b = await req.json() } catch (e) {}
+      await regCall(env, '/sess', b);
+      return json({ ok: true }, 200, origin);
+    }
+
     /* ===== بنوك الأسئلة: بتتبعت للجهاز بس، ومفيش ليها ملف في الصفحة ===== */
     if (url.pathname === '/q/banks' && req.method === 'POST') {
       if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
