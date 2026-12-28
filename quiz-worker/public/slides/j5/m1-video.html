@@ -196,7 +196,7 @@ function seekTo(g){
   } else { try{ au.currentTime=off }catch(e){} paintAudio(); setBar(g); if(wasPlaying && au.paused) playNow() }
 }
 
-au.addEventListener('playing',function(){ setAudio('ok', muted?'Sound playing (muted)':'Sound playing'); });
+au.addEventListener('playing',function(){ setAudio('ok', muted?'Sound playing (muted)':'Sound playing'); liveEl.textContent='narrated · playing'; });
 au.addEventListener('pause',function(){ if(!au.ended) setAudio('ok','Paused'); });
 au.addEventListener('timeupdate',function(){ paintAudio(); setBar(globalNow()) });
 au.addEventListener('ended',function(){
