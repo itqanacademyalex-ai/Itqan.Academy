@@ -15,9 +15,9 @@ const ONLINE_MS = 5 * 60 * 1000;              /* «دلوقتي» = زائر ن�
 /* مواد جونيور ٥: ماث / عربي / دراسات. البنوك الحسابية كلها ماث،
    وأي بنك جديد مش معروف بيتحسب «مواد تانية» لحد ما يتضاف هنا. */
 const MATH = ['prep1', 'j2', 'prim3', 'g5', 'j6', 'mul', 'add', 'div', 'frac', 'gcf', 'lcm', 'pct', 'mix'];
-const BANK_SUBJ = { ar5t1: 'ar', soc5t1: 'soc' };
-const SUBJ_LABEL = { math: 'ماث', ar: 'لغة عربية', soc: 'دراسات اجتماعية', other: 'مواد تانية' };
-const SUBJ_ORDER = ['math', 'ar', 'soc', 'other'];
+const BANK_SUBJ = { ar5t1: 'ar', soc5t1: 'soc', sci5t1: 'sci' };
+const SUBJ_LABEL = { math: 'ماث', ar: 'لغة عربية', soc: 'دراسات اجتماعية', sci: 'علوم', other: 'مواد تانية' };
+const SUBJ_ORDER = ['math', 'ar', 'soc', 'sci', 'other'];
 const AR_TOPIC = { mul: 'ضرب', add: 'جمع وطرح', div: 'قسمة', frac: 'كسور', gcf: 'ق.م.أ', lcm: 'م.م.أ', pct: 'نسبة مئوية', mix: 'منوّع' };
 
 export function subjectOf(bank) {
@@ -42,7 +42,7 @@ export function dayKey(now) {
   return d.toISOString().slice(0, 10);
 }
 
-const blankDay = () => ({ visits: 0, visitors: 0, plays: 0, subj: { math: 0, ar: 0, soc: 0, other: 0 } });
+const blankDay = () => ({ visits: 0, visitors: 0, plays: 0, subj: { math: 0, ar: 0, soc: 0, sci: 0, other: 0 } });
 
 export function blankStats() {
   return { v: 1, first: 0, visits: 0, visitors: 0, plays: 0, subj: blankDay().subj, banks: {}, days: {}, seen: {} };
