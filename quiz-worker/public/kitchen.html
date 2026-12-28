@@ -316,6 +316,7 @@ const TOPICS = ['mul', 'add', 'div', 'frac', 'gcf', 'lcm', 'pct'];
 const TLABEL = { mul: 'ضرب', add: 'جمع وطرح', div: 'قسمة', frac: 'كسور', gcf: 'ق.م.أ', lcm: 'م.م.أ', pct: 'نسبة مئوية' };
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+const ARW = n => ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة'][n] || String(n);
 
 /* ===== المسرح: مطبخ + بنت + أدوات ===== */
 const STAGE = `
@@ -1191,7 +1192,7 @@ function drawEnd() {
   show('scEnd');
   const w = S.winner;
   $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
-  $('esub').textContent = 'المحطات: ' + AR(S.st[w]) + ' من ' + AR(TOTAL_ST) + ' · ' + AR(S.inv[w].length) + ' مكوّن';
+  $('esub').textContent = 'المحطات: ' + ARW(S.st[w]) + ' من ' + ARW(TOTAL_ST) + ' · ' + AR(S.inv[w].length) + ' مكوّن';
   let h = '';
   for (let s = 0; s < 2; s++) {
     h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
