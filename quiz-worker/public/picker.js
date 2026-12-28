@@ -346,4 +346,3 @@ if ($('pickflow')) {
   });
 }
 
-export { build, lessonsFor, subjectOf, splitLabel, model as _model };
