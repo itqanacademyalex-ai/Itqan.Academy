@@ -857,6 +857,7 @@ function dishSvg(n, st, recipe, big) {
 }
 
 const sideName = s => (mode !== 'local' ? (s === mySeat ? 'You' : 'Opponent') : 'Player ' + AR(s + 1));
+const who = s => (mode !== 'local' ? sideName(s) : nameOf(s));
 const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">' + sideName(s) + '</b><b class="firebadge" id="fb' + s + '">🔥 Fire!</b><span id="s' + s + 'c">0 ingredients</span></div>' +
   '<div class="stations" id="s' + s + 'st"></div>' +
   '<div class="plate" id="s' + s + 'pl"></div>' +
@@ -1137,7 +1138,7 @@ function answer(seat, i) {
   if (i === S.q.c) {
     const fast = (now - S.qAt) <= FAST_MS;
     let gain = fast ? 2 : 1;
-    if (S.gold) { gain += 1; pushLog('<b>' + nameOf(seat) + '</b> took the golden ingredient!'); }
+    if (S.gold) { gain += 1; pushLog('<b>' + who(seat) + '</b> took the golden ingredient!'); }
     let restored = 0;
     if (S.stolen[seat] > 0) {
       const back = Math.min(S.stolen[seat], gain);
@@ -1147,7 +1148,7 @@ function answer(seat, i) {
       for (let r = 0; r < back; r++) {
         const got = S.inv[other].length ? S.inv[other].pop() : ING[S.inv[seat].length % ING.length];
         S.inv[seat].push(got);
-        pushLog('<b>' + nameOf(seat) + '</b> got back ' + got);
+        pushLog('<b>' + who(seat) + '</b> got back ' + got);
         flyIg(other, seat, got);
         dropIng(seat, got);
       }
@@ -1160,40 +1161,40 @@ function answer(seat, i) {
       S.st[other] = Math.max(0, S.st[other] - 1);
       S.lost[other]++;
       S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
-      pushLog('<b>' + nameOf(seat) + '</b> snatched the ' + STATIONS[k].n + ' tool from ' + nameOf(other));
+      pushLog('<b>' + who(seat) + '</b> snatched the ' + STATIONS[k].n + ' tool from ' + who(other));
       flyIcon(other, seat, ST_ICON[STATIONS[k].k]);
       snatchAnim(seat, other);
       snd('steal');
-      toast('Steal! ' + nameOf(seat) + ' took the ' + STATIONS[k].n + ' tool');
+      toast('Steal! ' + who(seat) + ' took the ' + STATIONS[k].n + ' tool');
     }
     /* the first correct answer returns the stolen tool before anything else */
     if (S.lost[seat] > 0) {
       S.lost[seat]--;
       S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
       S.st[other] = Math.max(0, S.st[other] - 1);
-      pushLog('<b>' + nameOf(seat) + '</b> got back the ' + STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].n + ' tool');
+      pushLog('<b>' + who(seat) + '</b> got back the ' + STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].n + ' tool');
       flyIcon(other, seat, ST_ICON[STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].k]);
-      toast(nameOf(seat) + ' got the stolen tool back');
+      toast(who(seat) + ' got the stolen tool back');
     }
     S.streak[seat] = (S.streak[seat] || 0) + 1;
     S.wrun[seat] = 0;
-    if (S.streak[seat] >= 3) { S.streak[seat] = 0; gain += 1; pushLog('<b>' + nameOf(seat) + '</b> 3 in a row, bonus ingredient!'); }
+    if (S.streak[seat] >= 3) { S.streak[seat] = 0; gain += 1; pushLog('<b>' + who(seat) + '</b> 3 in a row, bonus ingredient!'); }
     for (let g = 0; g < gain; g++) S.inv[seat].push(ING[(S.inv[seat].length + S.inv[other].length + g) % ING.length]);
     const openTo = Math.min(STATIONS.length, Math.max(0, Math.floor(S.inv[seat].length / PER_STATION) - S.lost[seat]));
     if (openTo > S.st[seat]) {
-      for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + nameOf(seat) + '</b> ran the ' + STATIONS[k].n + ' station');
+      for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + who(seat) + '</b> ran the ' + STATIONS[k].n + ' station');
       S.st[seat] = openTo;
     }
-    if (gain > 0) pushLog('<b>' + nameOf(seat) + '</b> took ' + gain + ' ingredients' + (fast ? ' (fast!)' : ''));
+    if (gain > 0) pushLog('<b>' + who(seat) + '</b> took ' + AR(gain) + (gain === 1 ? ' ingredient' : ' ingredients') + (fast ? ' (fast!)' : ''));
     S.done = true;
     markBtn(seat, i, true);
     snd('ok');
     setGirl(seat, 'happy');
     pulseTool(seat, STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].k);
     if (gain > 0) dropIng(seat, S.inv[seat][S.inv[seat].length - 1]);
-    toast(nameOf(seat) + (restored ? ' got an ingredient back' : (' took ' + AR(gain) + ' ingredients' + (fast ? ' (fast!)' : ''))));
+    toast(who(seat) + (restored ? ' got an ingredient back' : (' took ' + AR(gain) + (gain === 1 ? ' ingredient' : ' ingredients') + (fast ? ' (fast!)' : ''))));
     if (S.st[seat] >= STATIONS.length && S.inv[seat].length >= WIN) {
-      S.winner = seat; S.phase = 'done'; pushLog('<b>' + nameOf(seat) + '</b> finished the dish'); push(); return;
+      S.winner = seat; S.phase = 'done'; pushLog('<b>' + who(seat) + '</b> finished the dish'); push(); return;
     }
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 1150);
     push();
@@ -1201,27 +1202,27 @@ function answer(seat, i) {
     /* wrong answer: a stumble and lost time only - no steal */
     if (S.shield[seat]) {
       S.shield[seat] = false;
-      pushLog('<b>' + nameOf(seat) + '</b> shield absorbed it');
+      pushLog('<b>' + who(seat) + '</b> shield absorbed it');
       toast('🛡️ The shield absorbed it');
     } else {
       S.lock[seat] = now + LOCK_MS;
     }
     S.streak[seat] = 0;
     S.wrun[seat] = (S.wrun[seat] || 0) + 1;
-    if (S.q && S.wrongs.length < 12) S.wrongs.push({ q: S.q.q, c: S.q.o[S.q.c], who: nameOf(seat) });
+    if (S.q && S.wrongs.length < 12) S.wrongs.push({ q: S.q.q, c: S.q.o[S.q.c], who: who(seat) });
     markBtn(seat, i, false);
     snd('no');
     setGirl(seat, 'sad');
     surprise(seat);
-    pushLog('<b>' + nameOf(seat) + '</b> wrong, locked for 3 seconds');
-    toast('Wrong, ' + nameOf(seat) + ' lost time');
+    pushLog('<b>' + who(seat) + '</b> wrong, locked for 3 seconds');
+    toast('Wrong, ' + who(seat) + ' lost time');
     if (S.wrun[seat] >= 2) {
       S.wrun[seat] = 0;
       S.fire[seat] = Date.now() + 5200;
       S.lock[seat] = Math.max(S.lock[seat], Date.now() + 5200);
       if (S.inv[seat].length) S.inv[seat].pop();
-      pushLog('<b>' + nameOf(seat) + '</b> 🔥 the kitchen caught fire, an ingredient burned');
-      toast('🔥 ' + nameOf(seat) + ' kitchen is on fire!');
+      pushLog('<b>' + who(seat) + '</b> 🔥 the kitchen caught fire, an ingredient burned');
+      toast('🔥 ' + who(seat) + ' kitchen is on fire!');
       snd('no');
     }
     push();
@@ -1658,18 +1659,18 @@ function useCard(seat, i) {
   S.cards[seat][i] = null;
   if (kind === 'freeze') {
     S.lock[other] = Math.max(S.lock[other] || 0, Date.now() + 5000);
-    pushLog('<b>' + nameOf(seat) + '</b> froze ' + nameOf(other) + ' for 5 seconds');
-    toast('❄️ ' + nameOf(other) + ' is frozen for 5 seconds');
+    pushLog('<b>' + who(seat) + '</b> froze ' + who(other) + ' for 5 seconds');
+    toast('❄️ ' + who(other) + ' is frozen for 5 seconds');
     snd('steal');
   } else if (kind === 'shield') {
     S.shield[seat] = true;
-    pushLog('<b>' + nameOf(seat) + '</b> put on a shield, the next mistake is free');
-    toast('🛡️ Shield for ' + nameOf(seat));
+    pushLog('<b>' + who(seat) + '</b> put on a shield, the next mistake is free');
+    toast('🛡️ Shield for ' + who(seat));
     snd('ok');
   } else if (kind === 'cut') {
     const wrongs = [0, 1, 2, 3].filter(k => k !== S.q.c);
     S.hide[seat] = wrongs.sort(() => Math.random() - .5).slice(0, 2);
-    pushLog('<b>' + nameOf(seat) + '</b> removed two answers');
+    pushLog('<b>' + who(seat) + '</b> removed two answers');
     toast('✂️ Two answers removed');
     snd('steal');
   }
