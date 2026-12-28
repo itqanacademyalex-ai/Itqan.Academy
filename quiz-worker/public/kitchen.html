@@ -80,6 +80,7 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 @keyframes sparkle{0%{transform:scale(.5);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:.85}}
 .tool{opacity:1}
 .tool.held{opacity:0}
+.tool.on{filter:drop-shadow(0 0 4px rgba(255,206,120,.95)) drop-shadow(0 0 9px rgba(255,170,60,.5))}
 .tool.on .glowRing{opacity:.35}
 .tool.on .knifeBlade{animation:chop .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 90%}
 @keyframes chop{from{transform:translateY(-9px) rotate(-7deg)}to{transform:translateY(3px) rotate(3deg)}}
@@ -225,11 +226,11 @@ body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
   box-shadow:inset 0 0 150px rgba(224,49,47,.55), inset 0 0 40px rgba(224,49,47,.35);animation:fgpulse 1.2s ease-in-out infinite alternate}
 @keyframes fbpulse{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
 @keyframes fgpulse{from{opacity:.55}to{opacity:1}}
-.firefx{display:none}
-.gw.burn .firefx{display:block}
-.firefx .fl{transform-box:fill-box;transform-origin:bottom center;animation:flick .42s ease-in-out infinite alternate}
-.firefx .fl:nth-child(3n){animation-duration:.31s}
-.firefx .fl:nth-child(2n){animation-duration:.5s}
+.fire-layer{display:none}
+.fire-layer.burn{display:block}
+.fire-layer .fl{transform-box:fill-box;transform-origin:bottom center;animation:flick .42s ease-in-out infinite alternate}
+.fire-layer .fl:nth-child(3n){animation-duration:.31s}
+.fire-layer .fl:nth-child(2n){animation-duration:.5s}
 @keyframes flick{from{transform:scaleY(.72) scaleX(1.06);opacity:.85}to{transform:scaleY(1.2) scaleX(.9);opacity:1}}
 .gw.burn .girlA,.gw.burn .girlB{animation:panik .26s ease-in-out infinite}
 @keyframes panik{0%,100%{transform:translateX(0)}50%{transform:translateX(2.5px)}}
@@ -423,6 +424,90 @@ const FR = (function () {
 })();
 
 /* ===== the stage: kitchen + girl + tools ===== */
+/* one girl's own tools: pot on the stove, blender, hand blender, board and knife, plate, bowl and whisk */
+const TOOLS = `
+      <g class="tool" data-k="stove">
+        <ellipse cx="178" cy="171" rx="18" ry="2.8" fill="#00000022"/>
+        <rect x="162" y="159" width="32" height="10" rx="2.8" fill="#2f2d2b"/>
+        <rect x="162" y="159" width="32" height="2.4" rx="1.2" fill="#4a4744"/>
+        <ellipse cx="178" cy="160" rx="10.4" ry="2.2" fill="#1f1d1b"/>
+        <ellipse cx="178" cy="160" rx="8" ry="1.8" fill="url(#flameGlow)"/>
+        <g class="flame">
+          <path d="M178 160 q-5.4 -4.2 0 -8.2 q5.4 4 0 8.2" fill="#ff9f3a" opacity=".95"/>
+          <path d="M178 160 q-2.7 -2.6 0 -5 q2.7 2.4 0 5" fill="#ffe27a"/>
+          <path d="M172 160 q-2.4 -2.8 0 -5 q2.4 2 0 5" fill="#ffb54a" opacity=".8"/>
+          <path d="M184 160 q-2.4 -2.8 0 -5 q2.4 2 0 5" fill="#ffb54a" opacity=".8"/>
+        </g>
+        <path d="M164 145 h28 l-2.2 13.4 h-23.6 z" fill="url(#steel)" stroke="#848d94" stroke-width="1"/>
+        <path d="M166 146.6 l-1.4 10.2" stroke="#fff" stroke-width="1.7" opacity=".5"/>
+        <rect x="160" y="141" width="36" height="4.2" rx="2.1" fill="#c3cbd1"/>
+        <ellipse cx="178" cy="143" rx="16" ry="2.4" fill="#eef3f6"/>
+        <path d="M173 139 q5 -3 10 0" stroke="#9aa4ac" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+        <g class="bubbles"><circle cx="171" cy="153" r="1.5" fill="#fff" opacity=".7"/><circle cx="178" cy="155" r="1.2" fill="#fff" opacity=".6"/><circle cx="184" cy="152" r="1.6" fill="#fff" opacity=".55"/></g>
+        <g class="steam"><circle cx="172" cy="136" r="2" fill="#fff" opacity=".45"/><circle cx="182" cy="133" r="1.6" fill="#fff" opacity=".4"/></g>
+      </g>
+      <g class="tool" data-k="mix">
+        <ellipse cx="146" cy="171" rx="13" ry="2.4" fill="#00000020"/>
+        <rect x="136" y="162" width="20" height="8" rx="2.8" fill="#33302e"/>
+        <rect x="136" y="162" width="20" height="2.4" rx="1.2" fill="#4e4a47"/>
+        <path d="M138.5 137 h15 l-1.2 23 h-12.6 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1"/>
+        <path d="M140.6 139.6 l-.8 17.4" stroke="#fff" stroke-width="1.6" opacity=".55"/>
+        <g class="swirl"><circle cx="143" cy="147" r="2.3" fill="#e5492f" opacity=".92"/><circle cx="149" cy="151" r="1.9" fill="#3f9a45" opacity=".85"/><circle cx="144" cy="154" r="1.7" fill="#f2c14e" opacity=".9"/></g>
+        <g class="blenderBlades"><path d="M146 153 l-3.4 2 3.4 2 z" fill="#9aa4ae"/><path d="M146 153 l3.4 2 -3.4 2 z" fill="#9aa4ae"/><circle cx="146" cy="155" r="1.2" fill="#6f7a84"/></g>
+        <rect x="137" y="133.4" width="18" height="4.4" rx="2.2" fill="#aeb9c0"/>
+        <rect x="137" y="133.4" width="18" height="1.8" rx=".9" fill="#d6dee3"/>
+      </g>
+      <g class="tool" data-k="hand">
+        <ellipse cx="126" cy="171" rx="5.4" ry="1.8" fill="#00000020"/>
+        <g class="hb"><g class="hbv">
+          <rect x="122.4" y="153" width="7.2" height="13.6" rx="3.2" fill="url(#steel)"/>
+          <rect x="120.6" y="145.6" width="10.8" height="8.6" rx="3.6" fill="#3f4a54"/>
+          <rect x="121.6" y="146.6" width="8.8" height="2.8" rx="1.4" fill="#5b6873"/>
+          <rect x="124" y="147.8" width="2.8" height="3.4" rx="1.1" fill="#8ee0b0"/>
+          <path d="M126 166.6 v3.2" stroke="#c8cfd4" stroke-width="3"/>
+        </g></g>
+      </g>
+      <g class="tool" data-k="cut">
+        <ellipse cx="95" cy="171" rx="21" ry="2.6" fill="#00000020"/>
+        <rect x="74" y="162" width="42" height="8.4" rx="2.2" fill="url(#wood)"/>
+        <rect x="74" y="162" width="42" height="2" rx="1" fill="#f3d3a4" opacity=".8"/>
+        <g stroke="#b07c46" stroke-width=".7" opacity=".5"><path d="M78 167 h34"/></g>
+        <path d="M83 161 a4.2 4.2 0 0 1 0 -7.4 z" fill="#e5492f"/><path d="M83 153.6 a4.2 4.2 0 0 1 0 7.4 z" fill="#c33a22"/>
+        <g fill="#e5492f"><path d="M88 161 q2.8 -4.6 5.6 0 z"/><path d="M95 161 q2.8 -4.6 5.6 0 z"/></g>
+        <g class="knifeBlade">
+          <path d="M78 151 h24 a3.8 3.8 0 0 1 0 7.6 h-24 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1"/>
+          <path d="M80 152.1 h21" stroke="#fff" stroke-width="1.3" opacity=".9"/>
+          <rect x="102" y="151.6" width="11" height="5" rx="2" fill="#4a3122"/>
+        </g>
+      </g>
+      <g class="tool" data-k="serve">
+        <ellipse cx="56" cy="171" rx="15" ry="2.6" fill="#00000020"/>
+        <ellipse cx="56" cy="166.4" rx="15" ry="5.4" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.1"/>
+        <ellipse cx="56" cy="165.6" rx="11.4" ry="3.8" fill="#ffffff"/>
+        <g class="garnish"><g><circle cx="52.6" cy="164.8" r="2.1" fill="#4fa85f"/></g><g><circle cx="58" cy="164" r="1.9" fill="#e5492f"/></g><g><circle cx="61.4" cy="165.6" r="1.6" fill="#f2c14e"/></g></g>
+      </g>
+      <g class="tool" data-k="bowl">
+        <ellipse cx="32" cy="171" rx="11" ry="2.2" fill="#00000018"/>
+        <path d="M21 161 h22 q-1.8 9.4 -11 9.4 q-9.2 0 -11 -9.4 z" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1"/>
+        <ellipse cx="32" cy="161" rx="11" ry="3.2" fill="#ffffff" stroke="#c9d3d9" stroke-width=".8"/>
+        <path d="M32 158.4 v-7.6" stroke="#b9c3ca" stroke-width="1.5"/>
+        <path d="M29.6 150.8 q2.4 -6.4 4.8 0 q-2.4 3.4 -4.8 0" fill="none" stroke="#c9d3d9" stroke-width="1.1"/>
+      </g>
+`;
+/* the fire burns in front of the girl: her face stays clear, and it covers her tools so it reads as fire */
+const FIRE = `
+        <ellipse cx="60" cy="156" rx="44" ry="6.2" fill="#ff6a1f" opacity=".34"/>
+        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(18,154)" fill="#ff6a1f"/></g>
+        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(35,154)" fill="#ff8a24"/></g>
+        <g class="fl"><path d="M0 0 c-8.8 -11.6 -7.5 -24.5 0 -34 c7.5 9.5 8.8 22.4 0 34 z" transform="translate(53,154)" fill="#ffd24a"/></g>
+        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(71,154)" fill="#ff8a24"/></g>
+        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(88,154)" fill="#ff6a1f"/></g>
+        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4 -13 0 -18 c4 5 4.7 11.9 0 18 z" transform="translate(44,152)" fill="#fff0a8" opacity=".9"/></g>
+        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4 -13 0 -18 c4 5 4.7 11.9 0 18 z" transform="translate(63,152)" fill="#fff0a8" opacity=".9"/></g>
+`;
+/* the same set mirrored on the other side of the counter, so each girl owns hers */
+const tset = s => '<g class="tset" data-seat="' + s + '"' + (s ? ' transform="translate(460,0) scale(-1,1)"' : '') + '>' + TOOLS + '</g>';
+
 const STAGE = `
 <svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice" aria-label="Kitchen">
   <defs>
@@ -562,16 +647,6 @@ const STAGE = `
       <g class="grab"><path d="M276 116 Q 246 82 220 70" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="220" cy="70" r="6.6" fill="#ffdcc4"/></g>
       <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><g class="hands" data-k="cut"><g transform="translate(-114,0)"><path d="M276 118 L252 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 128 L240 138" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(240,138)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L296 132" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M296 132 L268 140" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="296" cy="132" r="5.4" fill="#ffdcc4"/><g transform="translate(268,140)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="mix"><g transform="translate(-68,0)"><path d="M276 118 L254 126" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M254 126 L244 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="254" cy="126" r="5.4" fill="#ffdcc4"/><g transform="translate(244,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 130" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 130 L272 134" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="130" r="5.4" fill="#ffdcc4"/><g transform="translate(272,134)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="hand"><g transform="translate(-38,0)"><path d="M276 118 L252 124" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 124 L242 128" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="124" r="5.4" fill="#ffdcc4"/><g transform="translate(242,128)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 128 L274 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(274,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="stove"><g transform="translate(0,0)"><path d="M276 118 L250 126" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M250 126 L238 130" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="250" cy="126" r="5.4" fill="#ffdcc4"/><g transform="translate(238,130)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L296 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M296 128 L258 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="296" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(258,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="serve"><g transform="translate(-181,0)"><path d="M276 118 L252 132" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 132 L240 146" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="132" r="5.4" fill="#ffdcc4"/><g transform="translate(240,146)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 134" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 134 L266 148" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="134" r="5.4" fill="#ffdcc4"/><g transform="translate(266,148)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g>
     </g>
-      <g class="firefx">
-        <ellipse cx="302" cy="154" rx="46" ry="6.4" fill="#ff6a1f" opacity=".34"/>
-        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(266,152)" fill="#ff6a1f"/></g>
-        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(283,152)" fill="#ff8a24"/></g>
-        <g class="fl"><path d="M0 0 c-8.8 -11.6 -7.5 -24.5 0 -34 c7.5 9.5 8.8 22.4 0 34 z" transform="translate(301,152)" fill="#ffd24a"/></g>
-        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(319,152)" fill="#ff8a24"/></g>
-        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(336,152)" fill="#ff6a1f"/></g>
-        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4.0 -13.0 0 -18 c4.0 5.0 4.7 11.9 0 18 z" transform="translate(292,152)" fill="#fff0a8" opacity=".9"/></g>
-        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4.0 -13.0 0 -18 c4.0 5.0 4.7 11.9 0 18 z" transform="translate(311,152)" fill="#fff0a8" opacity=".9"/></g>
-      </g>
 </g></g>
   <g class="gw" data-seat="1"><g transform="translate(64,2) scale(1.12)">
     <!-- ===== girl (drawn twice: right and left) ===== -->
@@ -658,16 +733,6 @@ const STAGE = `
       <g class="grab"><path d="M276 116 Q 246 82 220 70" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="220" cy="70" r="6.6" fill="#ffdcc4"/></g>
       <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><g class="hands" data-k="cut"><g transform="translate(-114,0)"><path d="M276 118 L252 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 128 L240 138" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(240,138)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L296 132" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M296 132 L268 140" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="296" cy="132" r="5.4" fill="#ffdcc4"/><g transform="translate(268,140)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="mix"><g transform="translate(-68,0)"><path d="M276 118 L254 126" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M254 126 L244 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="254" cy="126" r="5.4" fill="#ffdcc4"/><g transform="translate(244,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 130" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 130 L272 134" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="130" r="5.4" fill="#ffdcc4"/><g transform="translate(272,134)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="hand"><g transform="translate(-38,0)"><path d="M276 118 L252 124" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 124 L242 128" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="124" r="5.4" fill="#ffdcc4"/><g transform="translate(242,128)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 128 L274 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(274,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="stove"><g transform="translate(0,0)"><path d="M276 118 L250 126" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M250 126 L238 130" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="250" cy="126" r="5.4" fill="#ffdcc4"/><g transform="translate(238,130)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L296 128" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M296 128 L258 132" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="296" cy="128" r="5.4" fill="#ffdcc4"/><g transform="translate(258,132)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g><g class="hands" data-k="serve"><g transform="translate(-181,0)"><path d="M276 118 L252 132" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M252 132 L240 146" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="252" cy="132" r="5.4" fill="#ffdcc4"/><g transform="translate(240,146)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g><path d="M324 118 L298 134" stroke="#ffdcc4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M298 134 L266 148" stroke="#ffdcc4" stroke-width="8.5" fill="none" stroke-linecap="round"/><circle cx="298" cy="134" r="5.4" fill="#ffdcc4"/><g transform="translate(266,148)"><ellipse rx="8" ry="7" fill="#ffdcc4"/><path d="M-6 -4 q6 -3 12 0" stroke="#e8a887" stroke-width="1.4" fill="none"/><path d="M-6 0 q6 -3 12 0" stroke="#e8a887" stroke-width="1.2" fill="none"/></g></g></g>
     </g>
-      <g class="firefx">
-        <ellipse cx="302" cy="154" rx="46" ry="6.4" fill="#ff6a1f" opacity=".34"/>
-        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(266,152)" fill="#ff6a1f"/></g>
-        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(283,152)" fill="#ff8a24"/></g>
-        <g class="fl"><path d="M0 0 c-8.8 -11.6 -7.5 -24.5 0 -34 c7.5 9.5 8.8 22.4 0 34 z" transform="translate(301,152)" fill="#ffd24a"/></g>
-        <g class="fl"><path d="M0 0 c-7.8 -10.2 -6.6 -21.6 0 -30 c6.6 8.4 7.8 19.8 0 30 z" transform="translate(319,152)" fill="#ff8a24"/></g>
-        <g class="fl"><path d="M0 0 c-6.2 -8.2 -5.3 -17.3 0 -24 c5.3 6.7 6.2 15.8 0 24 z" transform="translate(336,152)" fill="#ff6a1f"/></g>
-        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4.0 -13.0 0 -18 c4.0 5.0 4.7 11.9 0 18 z" transform="translate(292,152)" fill="#fff0a8" opacity=".9"/></g>
-        <g class="fl"><path d="M0 0 c-4.7 -6.1 -4.0 -13.0 0 -18 c4.0 5.0 4.7 11.9 0 18 z" transform="translate(311,152)" fill="#fff0a8" opacity=".9"/></g>
-      </g>
 </g></g>
 
   <!-- ===== shared counter + cupboard ===== -->
@@ -679,81 +744,29 @@ const STAGE = `
   <g stroke="#2f1d12" stroke-width="1.4" opacity=".65"><line x1="77" y1="189" x2="77" y2="240"/><line x1="153" y1="189" x2="153" y2="240"/><line x1="230" y1="189" x2="230" y2="240"/><line x1="307" y1="189" x2="307" y2="240"/><line x1="384" y1="189" x2="384" y2="240"/></g>
   <g fill="#e0b978"><circle cx="73" cy="212" r="2.2"/><circle cx="149" cy="212" r="2.2"/><circle cx="226" cy="212" r="2.2"/><circle cx="303" cy="212" r="2.2"/><circle cx="380" cy="212" r="2.2"/></g>
 
-  <!-- ===== 1) cutting board + knife + tomato ===== -->
-  <g class="tool" data-k="cut">
-    <ellipse cx="200" cy="170" rx="40" ry="4" fill="#00000022"/>
-    <rect x="160" y="156" width="80" height="14" rx="4" fill="url(#wood)"/>
-    <rect x="160" y="156" width="80" height="3.4" rx="1.7" fill="#f3d3a4" opacity=".8"/>
-    <g stroke="#b07c46" stroke-width=".8" opacity=".5"><path d="M166 163 h68"/><path d="M166 166 h68"/></g>
-    <path d="M180 154 a7.5 7.5 0 0 1 0 -13 z" fill="#e5492f"/><path d="M180 141 a7.5 7.5 0 0 1 0 13 z" fill="#c33a22"/>
-    <path d="M198 153 a6.5 6.5 0 0 1 0 -11 z" fill="#e5492f"/><path d="M198 142 a6.5 6.5 0 0 1 0 11 z" fill="#c33a22"/>
-    <g fill="#e5492f"><path d="M208 154 q4 -7 8 0 z"/><path d="M218 154 q4 -7 8 0 z"/><path d="M228 154 q4 -6 6 0 z"/></g>
-    <circle class="drop" cx="212" cy="152" r="2" fill="none"/>
-    <g class="knifeBlade">
-      <path d="M168 146 h40 a5.5 5.5 0 0 1 0 11 h-40 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1.1"/>
-      <path d="M170 147.4 h36" stroke="#fff" stroke-width="1.7" opacity=".9"/>
-      <rect x="206" y="148" width="19" height="7.6" rx="3" fill="#4a3122"/>
-    </g>
+  <!-- ===== each girl has her own tools on her side of the counter ===== -->
+  ${tset(0)}
+  ${tset(1)}
+
+  <!-- ===== the shared ingredients stay in the middle ===== -->
+  <g class="pantry">
+    <ellipse cx="230" cy="172" rx="30" ry="3.6" fill="#00000018"/>
+    <path d="M202 162 h56 l-4 8 h-48 z" fill="url(#wood)" stroke="#a9764a" stroke-width="1"/>
+    <ellipse cx="230" cy="162" rx="28" ry="4.6" fill="#c08a52"/>
+    <ellipse cx="230" cy="163" rx="24" ry="3.2" fill="#8a5a34" opacity=".5"/>
+    <circle cx="216" cy="158" r="4.6" fill="#e5492f"/>
+    <path d="M216 153.4 q1.8 -2.4 3.2 -1.3 q-1.6 1.6 -3.2 1.3" fill="#4a9a52"/>
+    <ellipse cx="228" cy="157" rx="4.8" ry="4.4" fill="#f0e2cf"/>
+    <path d="M228 152.6 q-1.4 -2.2 0 -3.2 q1.4 1 0 3.2" fill="#9db87a"/>
+    <path d="M239 162 q-4.8 -1.2 -4.8 -5.6 q0 -3.6 4.8 -3.6 q4.8 0 4.8 3.6 q0 4.4 -4.8 5.6" fill="#3f9a45"/>
+    <path d="M239 152.8 q-1.8 -2.8 0 -3.6 q1.8 0.8 0 3.6" fill="#2f6f34"/>
+    <path d="M249 162 q-2.6 -5.4 -.8 -8 q3.4 1.8 2.6 8" fill="#e8892f"/>
+    <circle class="drop" cx="230" cy="151" r="2" fill="none"/>
   </g>
 
-  <!-- ===== 2) blender ===== -->
-  <g class="tool" data-k="mix">
-    <ellipse cx="256" cy="171" rx="22" ry="3.4" fill="#00000022"/>
-    <rect x="240" y="160" width="34" height="10" rx="4" fill="#33302e"/>
-    <rect x="240" y="160" width="34" height="3.4" rx="1.7" fill="#4e4a47"/>
-    <rect x="245" y="155" width="24" height="5" rx="2.5" fill="#5a5654"/>
-    <path d="M243 122 h28 l-2 32 h-24 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/>
-    <path d="M247 125 l-1.5 26" stroke="#fff" stroke-width="2.6" opacity=".55"/>
-    <g class="swirl"><circle cx="252" cy="138" r="4" fill="#e5492f" opacity=".92"/><circle cx="261" cy="143" r="3.2" fill="#3f9a45" opacity=".85"/><circle cx="255" cy="148" r="2.8" fill="#f2c14e" opacity=".9"/></g>
-    <g class="blenderBlades"><path d="M257 145 l-6 3.4 6 3.4 z" fill="#9aa4ae"/><path d="M257 145 l6 3.4 -6 3.4 z" fill="#9aa4ae"/><circle cx="257" cy="148.4" r="2" fill="#6f7a84"/></g>
-    <rect x="241" y="116" width="32" height="7" rx="3.5" fill="#aeb9c0"/>
-    <rect x="241" y="116" width="32" height="2.6" rx="1.3" fill="#d6dee3"/>
-  </g>
-
-  <!-- ===== 3) hand blender ===== -->
-  <g class="tool" data-k="hand">
-    <ellipse cx="290" cy="171" rx="10" ry="2.4" fill="#00000020"/>
-    <g class="hb"><g class="hbv">
-      <rect x="285" y="132" width="10" height="22" rx="4.5" fill="url(#steel)"/>
-      <rect x="282" y="122" width="17" height="13" rx="5.5" fill="#3f4a54"/>
-      <rect x="283" y="123" width="15" height="4.6" rx="2.3" fill="#5b6873"/>
-      <rect x="288" y="125" width="4.4" height="5.4" rx="1.8" fill="#8ee0b0"/>
-      <path d="M290 154 v10" stroke="#c8cfd4" stroke-width="4.6"/>
-      <path d="M285 164 q5 5.4 10 0" stroke="#aab3ba" stroke-width="1.8" fill="none"/>
-    </g></g>
-  </g>
-
-  <!-- ===== 4) stove + pot ===== -->
-  <g class="tool" data-k="stove">
-    <ellipse cx="336" cy="171" rx="36" ry="3.4" fill="#00000022"/>
-    <rect x="302" y="154" width="68" height="17" rx="4" fill="#2f2d2b"/>
-    <rect x="302" y="154" width="68" height="3.6" rx="1.8" fill="#4a4744"/>
-    <ellipse cx="336" cy="155" rx="23" ry="4.6" fill="#1f1d1b"/>
-    <g stroke="#5a5652" stroke-width="1.1"><path d="M316 153 h40"/><path d="M336 150 v9"/><path d="M321 150 l29 9"/><path d="M351 150 l-29 9"/></g>
-    <ellipse cx="336" cy="155" rx="15" ry="2.8" fill="url(#flameGlow)"/>
-    <g class="flame">
-      <path d="M336 155 q-10 -8 0 -15 q10 7 0 15" fill="#ff9f3a" opacity=".95"/>
-      <path d="M336 155 q-4.5 -5.4 0 -10 q4.5 4.6 0 10" fill="#ffe27a"/>
-      <path d="M325 155 q-4.5 -5.4 0 -9 q4.5 3.6 0 9" fill="#ffb54a" opacity=".8"/>
-      <path d="M347 155 q-4.5 -5.4 0 -9 q4.5 3.6 0 9" fill="#ffb54a" opacity=".8"/>
-    </g>
-    <path d="M310 130 h52 l-3.5 24 h-45 z" fill="url(#steel)" stroke="#848d94" stroke-width="1.1"/>
-    <path d="M313 132 l-2 19" stroke="#fff" stroke-width="2.2" opacity=".5"/>
-    <rect x="306" y="126" width="60" height="5.4" rx="2.7" fill="#c3cbd1"/>
-    <ellipse cx="336" cy="130" rx="26" ry="3.6" fill="#eef3f6"/>
-    <path d="M329 124 q7 -4.4 14 0" stroke="#9aa4ac" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <g class="bubbles"><circle cx="324" cy="145" r="2" fill="#fff" opacity=".7"/><circle cx="336" cy="148" r="1.7" fill="#fff" opacity=".6"/><circle cx="347" cy="144" r="2.2" fill="#fff" opacity=".55"/></g>
-    <g class="steam"><circle cx="325" cy="119" r="3.2" fill="#fff" opacity=".45"/><circle cx="337" cy="115" r="2.4" fill="#fff" opacity=".4"/><circle cx="348" cy="120" r="2.8" fill="#fff" opacity=".35"/></g>
-  </g>
-
-  <!-- ===== 5) serving plate ===== -->
-  <g class="tool" data-k="serve">
-    <ellipse cx="130" cy="171" rx="26" ry="3.2" fill="#00000020"/>
-    <ellipse cx="130" cy="164" rx="27" ry="9" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.3"/>
-    <ellipse cx="130" cy="162" rx="23" ry="7.4" fill="#ffffff"/>
-    <ellipse cx="130" cy="160" rx="16" ry="5.4" fill="#fbfdfe"/>
-    <g class="garnish"><g><circle cx="123" cy="158" r="3.4" fill="#4fa85f"/></g><g><circle cx="131" cy="156" r="3" fill="#e5492f"/></g><g><circle cx="138" cy="159" r="2.6" fill="#f2c14e"/></g></g>
-  </g>
+  <!-- ===== the fire, in front of everything on that girl's side ===== -->
+  <g class="fire-layer" data-seat="0">${FIRE}</g>
+  <g class="fire-layer" data-seat="1" transform="translate(460,0) scale(-1,1)">${FIRE}</g>
 </svg>`;
 
 /* ===== ingredient drawings ===== */
@@ -783,6 +796,7 @@ const ST_ICON = {
 let mode = 'local', mySeat = 0, botMode = false;
 let S = null, ws = null, roomCode = '', peerOn = false;
 let toastT = 0, girlT = 0, toolT = 0, botT = 0, botClicking = false;
+const heldUntil = [0, 0];
 
 function toast(t) {
   const el = $('toast');
@@ -949,15 +963,22 @@ function setGirl(s, state) {
 
 /* tools and ingredients in the shared kitchen: the running tool is the one that moves,
       and the hand of the girl whose turn it is reaches for it */
+function paintTools(s, k, held) {
+  const root = stg(s);
+  if (!root) return;
+  root.querySelectorAll('.tset').forEach(set => {
+    const mine = +set.getAttribute('data-seat') === s;
+    set.querySelectorAll('.tool').forEach(t => {
+      const on = mine && t.getAttribute('data-k') === k;
+      t.classList.toggle('on', on);
+      t.classList.toggle('held', on && !!held);
+    });
+  });
+}
 function showTool(s, k) {
   const root = stg(s);
   if (!root) return;
-  const HELD = ['cut', 'mix', 'hand', 'serve'];
-  root.querySelectorAll('.tool').forEach(t => {
-    const kk = t.getAttribute('data-k');
-    t.classList.toggle('on', kk === k);
-    t.classList.toggle('held', kk === k && HELD.indexOf(kk) >= 0);
-  });
+  paintTools(s, k, Date.now() < (heldUntil[s] || 0));
   root.querySelectorAll('.girlA .hands, .girlB .hands').forEach(a => {
     const mine = a.closest('.girlA') ? 0 : 1;
     a.classList.toggle('on', mine === s && a.getAttribute('data-k') === k);
@@ -965,12 +986,18 @@ function showTool(s, k) {
 }
 /* the girl moves herself: she runs to the station in the shared kitchen, works and comes back */
 const RUN = {
-  0: { cut: -195, mix: -143, hand: -110, stove: -70, serve: -270 },
-  1: { cut: 145, mix: 197, hand: 230, stove: 270, serve: 70 }
+  0: { bowl: -30, serve: -26, cut: 12, hand: 44, mix: 62, stove: 96 },
+  1: { bowl: 30, serve: 26, cut: -12, hand: -44, mix: -62, stove: -96 }
 };
 function runTo(s, k) {
   const root = stg(0);
   if (!root) return;
+  root.querySelectorAll('.fire-layer').forEach(g => {
+    const mine = +g.getAttribute('data-seat') === s;
+    const dx = mine ? (RUN[s] && RUN[s][k] || 0) : 0;
+    g.style.transitionDuration = mine ? '.72s' : '.3s';
+    g.style.transform = 'translateX(' + dx + 'px)';
+  });
   root.querySelectorAll('.gw').forEach(g => {
     const mine = +g.getAttribute('data-seat') === s;
     const dx = mine ? (RUN[s] && RUN[s][k] || 0) : 0;
@@ -986,13 +1013,17 @@ function runTo(s, k) {
   });
 }
 function pulseTool(s, k) {
+  heldUntil[s] = Date.now() + 1900;
   runTo(s, k);
   showTool(s, k);
   setGirl(s, 'cook');
   clearTimeout(toolT);
   toolT = setTimeout(() => {
+    heldUntil[s] = 0;
+    if (S) paintTools(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k, false);
     setGirl(s, null);
     const r2 = stg(0);
+    if (r2) r2.querySelectorAll('.fire-layer').forEach(g => { g.style.transform = 'translateX(0px)'; g.style.transitionDuration = '.34s' });
     if (r2) r2.querySelectorAll('.gw').forEach(g => {
       g.style.transform = 'translateX(0px)';
       g.classList.remove('work');
@@ -1301,22 +1332,13 @@ function drawSide(s) {
     : '<span class="none">No ingredients</span>';
   const sideEl = $('s' + s);
   if (sideEl) sideEl.classList.toggle('me', (mode === 'local') || s === mySeat);
-  if (mode !== 'local') showTool(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k);
+  if (mode !== 'local') paintTools(s, STATIONS[Math.min(S.st[s], STATIONS.length - 1)].k, false);
 }
 
 function draw() {
   if (!S) return;
   if (mode === 'local') {
-    const ra = stg(0);
-    if (ra) {
-      const k = STATIONS[Math.min(Math.max(S.st[0], S.st[1]), STATIONS.length - 1)].k;
-      const HELD = ['cut', 'mix', 'hand', 'serve'];
-      ra.querySelectorAll('.tool').forEach(t => {
-        const kk = t.getAttribute('data-k');
-        t.classList.toggle('on', kk === k);
-        t.classList.toggle('held', false);
-      });
-    }
+    for (const sd of [0, 1]) paintTools(sd, STATIONS[Math.min(S.st[sd], STATIONS.length - 1)].k, Date.now() < (heldUntil[sd] || 0));
   }
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
@@ -1380,6 +1402,8 @@ function syncFire() {
     if (half) half.classList.toggle('burning', on);
     const gw = document.querySelector('.gw[data-seat="' + s + '"]');
     if (gw) gw.classList.toggle('burn', on);
+    const fl = document.querySelector('.fire-layer[data-seat="' + s + '"]');
+    if (fl) fl.classList.toggle('burn', on);
   }
 }
 
@@ -1751,3 +1775,4 @@ $('bAgain').onclick = () => {
 </script>
 <script src="/sess.js"></script>
 </body></html>
+
