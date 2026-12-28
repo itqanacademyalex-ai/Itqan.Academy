@@ -43,8 +43,9 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
 .girl.sad .mouth{transform:scaleY(-.9);transform-box:fill-box;transform-origin:center}
 .girl.sad .brows{transform:translateY(1.4px);transform-box:fill-box;transform-origin:center}
-.tool{opacity:.42;transition:opacity .3s}
-.tool.on{opacity:1}
+.tool{opacity:1}
+.tool.held{opacity:0}
+.tool.on .glowRing{opacity:.35}
 .tool.on .knifeBlade{animation:chop .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 90%}
 @keyframes chop{from{transform:translateY(-9px) rotate(-7deg)}to{transform:translateY(3px) rotate(3deg)}}
 .tool.on .blenderBlades{animation:spin .28s linear infinite;transform-box:fill-box;transform-origin:center}
@@ -71,18 +72,25 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 .tool.on .garnish g:nth-child(3){animation-delay:.3s}
 @keyframes pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
 .garnish g{transform-box:fill-box;transform-origin:center}
-.act{opacity:0;transition:opacity .18s;transform-box:view-box}
+.act{opacity:0;transition:opacity .15s;transform-box:view-box}
 .act.on{opacity:1}
-.act.on[data-k="cut"]{animation:aChop .42s ease-in-out infinite alternate;transform-origin:176px 120px}
-@keyframes aChop{from{transform:rotate(-6deg)}to{transform:rotate(4deg)}}
-.act.on[data-k="mix"]{animation:aPress .9s ease-in-out infinite;transform-origin:224px 120px}
-@keyframes aPress{0%,100%{transform:rotate(0)}50%{transform:rotate(-5deg)}}
-.act.on[data-k="hand"]{animation:aDip 1.7s ease-in-out infinite;transform-origin:224px 120px}
-@keyframes aDip{0%,100%{transform:translateY(0)}45%{transform:translateY(4px)}55%{transform:translateY(3px)}}
-.act.on[data-k="stove"]{animation:aStir 1.5s ease-in-out infinite;transform-origin:224px 120px}
-@keyframes aStir{0%,100%{transform:rotate(0)}50%{transform:rotate(4deg)}}
-.act.on[data-k="serve"]{animation:aServe 1.2s ease-in-out infinite alternate;transform-origin:224px 122px}
-@keyframes aServe{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.act.on[data-k="cut"]{animation:seqCut 2.4s ease-in-out infinite;transform-origin:276px 116px}
+@keyframes seqCut{0%{transform:rotate(0)}12%{transform:rotate(-14deg)}22%{transform:rotate(6deg)}32%{transform:rotate(-12deg)}42%{transform:rotate(6deg)}52%{transform:rotate(-12deg)}62%{transform:rotate(6deg)}78%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+.act.on[data-k="mix"]{animation:seqMix 2.6s ease-in-out infinite;transform-origin:276px 116px}
+@keyframes seqMix{0%{transform:translate(0,0)}18%{transform:translate(-10px,-4px)}45%{transform:translate(-6px,3px) rotate(4deg)}70%{transform:translate(-8px,-2px)}100%{transform:translate(0,0)}}
+.act.on[data-k="hand"]{animation:seqHand 2.4s ease-in-out infinite;transform-origin:276px 116px}
+@keyframes seqHand{0%{transform:translate(0,0)}20%{transform:translate(-12px,10px)}40%{transform:translate(-12px,14px) rotate(3deg)}55%{transform:translate(-12px,11px) rotate(-3deg)}75%{transform:translate(-6px,4px)}100%{transform:translate(0,0)}}
+.act.on[data-k="stove"]{animation:seqStir 2.8s ease-in-out infinite;transform-origin:276px 116px}
+@keyframes seqStir{0%{transform:rotate(0)}20%{transform:rotate(-6deg)}35%{transform:rotate(7deg)}50%{transform:rotate(-6deg)}65%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
+.act.on[data-k="serve"]{animation:seqServe 2.6s ease-in-out infinite;transform-origin:276px 116px}
+@keyframes seqServe{0%{transform:rotate(0)}25%{transform:rotate(8deg) translateY(-3px)}50%{transform:rotate(-4deg) translateY(-1px)}75%{transform:rotate(6deg) translateY(-2px)}100%{transform:rotate(0)}}
+.girlA.snatch,.girlB.snatch{animation:snatch 1.2s ease-out 1}
+@keyframes snatch{0%{transform:translateX(0)}18%{transform:translateX(-16px) rotate(-4deg)}38%{transform:translateX(10px) rotate(4deg)}60%{transform:translateX(-6px)}100%{transform:translateX(0)}}
+.girlA.shock,.girlB.shock{animation:shock .6s ease-out 2}
+@keyframes shock{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.04)}}
+.girlB .shock{opacity:0}
+.girlA.shock .shock,.girlB.shock .shock{opacity:1}
+.shock text{font-family:Cairo,Arial,sans-serif}
 .grab{opacity:0;transition:opacity .2s}
 .grab.on{opacity:1}
 .girl.surprise .mouth{opacity:0}
@@ -215,7 +223,7 @@ const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 /* ===== المسرح: مطبخ + بنت + أدوات ===== */
 const STAGE = `
-<svg viewBox="0 0 400 215" preserveAspectRatio="xMidYMid slice" aria-label="مطبخ">
+<svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice" aria-label="مطبخ">
   <defs>
     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf0dc"/><stop offset=".55" stop-color="#f3ddc0"/><stop offset="1" stop-color="#e3c49f"/></linearGradient>
     <linearGradient id="light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8dd" stop-opacity=".95"/><stop offset="1" stop-color="#ffd88a" stop-opacity="0"/></linearGradient>
@@ -224,9 +232,9 @@ const STAGE = `
     <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5539"/><stop offset=".5" stop-color="#5d3d27"/><stop offset="1" stop-color="#3d2618"/></linearGradient>
     <linearGradient id="cabTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6242"/><stop offset="1" stop-color="#5a3a24"/></linearGradient>
     <linearGradient id="hair" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#7a482c"/><stop offset=".45" stop-color="#4a2413"/><stop offset="1" stop-color="#241009"/></linearGradient>
+    <linearGradient id="hair2" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#3c2a4a"/><stop offset=".45" stop-color="#241832"/><stop offset="1" stop-color="#120b19"/></linearGradient>
     <linearGradient id="hairHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c98a58" stop-opacity=".85"/><stop offset="1" stop-color="#c98a58" stop-opacity="0"/></linearGradient>
     <linearGradient id="dress" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa985"/><stop offset=".6" stop-color="#f08256"/><stop offset="1" stop-color="#cf5733"/></linearGradient>
-    <linearGradient id="hair2" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#3c2a4a"/><stop offset=".45" stop-color="#241832"/><stop offset="1" stop-color="#120b19"/></linearGradient>
     <linearGradient id="dress2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3d8"/><stop offset=".6" stop-color="#4fb8a8"/><stop offset="1" stop-color="#2b7f76"/></linearGradient>
     <linearGradient id="apron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#eddfc8"/></linearGradient>
     <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3cd"/><stop offset="1" stop-color="#f8c6a8"/></linearGradient>
@@ -238,228 +246,282 @@ const STAGE = `
     <radialGradient id="lampGlow" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd07a" stop-opacity="0"/></radialGradient>
     <radialGradient id="flameGlow" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#ffb04a" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
     <pattern id="tiles" width="20" height="14" patternUnits="userSpaceOnUse">
-      <rect width="20" height="14" fill="#f7e7d2"/>
-      <rect x="0" y="0" width="19" height="13" fill="#fbf1e1"/>
-      <path d="M0 13.6 H20" stroke="#e4d0b6" stroke-width=".6"/>
-      <path d="M19.6 0 V14" stroke="#e4d0b6" stroke-width=".6"/>
+      <rect width="20" height="14" fill="#f7e7d2"/><rect x="0" y="0" width="19" height="13" fill="#fbf1e1"/>
+      <path d="M0 13.6 H20" stroke="#e4d0b6" stroke-width=".6"/><path d="M19.6 0 V14" stroke="#e4d0b6" stroke-width=".6"/>
     </pattern>
   </defs>
 
-  <!-- ===== خلفية: حيطة + بلاط + شباك + لمبة ===== -->
-  <rect width="400" height="215" fill="url(#wall)"/>
-  <rect x="0" y="96" width="400" height="54" fill="url(#tiles)" opacity=".85"/>
-  <rect x="0" y="96" width="400" height="54" fill="#000" opacity=".05"/>
-  <rect x="18" y="12" width="100" height="64" rx="5" fill="#8fc7d8"/>
-  <rect x="18" y="12" width="100" height="64" rx="5" fill="#bfe4ef" opacity=".55"/>
-  <circle cx="96" cy="30" r="13" fill="#fff8d6" opacity=".75"/>
-  <rect x="18" y="12" width="100" height="64" rx="5" fill="none" stroke="#8a6242" stroke-width="4"/>
-  <rect x="22" y="16" width="92" height="56" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".5"/>
-  <line x1="68" y1="12" x2="68" y2="76" stroke="#8a6242" stroke-width="3"/>
-  <line x1="18" y1="44" x2="118" y2="44" stroke="#8a6242" stroke-width="3"/>
-  <rect x="12" y="76" width="112" height="5" rx="2" fill="#c9a878"/>
-  <path d="M120 18 L300 150 L104 150 Z" fill="url(#light)" opacity=".42"/>
-  <g opacity=".9"><path d="M300 0 v14" stroke="#6b4a33" stroke-width="2"/><path d="M282 14 h36 l-6 10 h-24 z" fill="#c98a4a"/><ellipse cx="300" cy="24" rx="9" ry="4" fill="#ffe7ad"/></g>
-  <ellipse cx="300" cy="30" rx="46" ry="40" fill="url(#lampGlow)" opacity=".5"/>
+  <rect width="460" height="240" fill="url(#wall)"/>
+  <rect x="0" y="112" width="460" height="58" fill="url(#tiles)" opacity=".85"/>
+  <rect x="0" y="112" width="460" height="58" fill="#000" opacity=".05"/>
+  <rect x="196" y="16" width="90" height="60" rx="5" fill="#8fc7d8"/>
+  <rect x="196" y="16" width="90" height="60" rx="5" fill="#bfe4ef" opacity=".55"/>
+  <circle cx="262" cy="34" r="12" fill="#fff8d6" opacity=".75"/>
+  <rect x="196" y="16" width="90" height="60" rx="5" fill="none" stroke="#8a6242" stroke-width="4"/>
+  <rect x="200" y="20" width="82" height="52" fill="none" stroke="#fff" stroke-width="1.4" opacity=".5"/>
+  <line x1="241" y1="16" x2="241" y2="76" stroke="#8a6242" stroke-width="3"/>
+  <line x1="196" y1="46" x2="286" y2="46" stroke="#8a6242" stroke-width="3"/>
+  <rect x="190" y="76" width="102" height="5" rx="2" fill="#c9a878"/>
+  <path d="M286 20 L400 170 L286 170 Z" fill="url(#light)" opacity=".38"/>
+  <g><path d="M230 0 v12" stroke="#6b4a33" stroke-width="2"/><path d="M212 12 h36 l-6 10 h-24 z" fill="#c98a4a"/><ellipse cx="230" cy="22" rx="9" ry="4" fill="#ffe7ad"/></g>
+  <ellipse cx="230" cy="28" rx="52" ry="44" fill="url(#lampGlow)" opacity=".45"/>
 
-  <!-- ===== الدولاب العلوي ===== -->
-  <rect x="140" y="2" width="252" height="38" rx="4" fill="url(#cabTop)"/>
-  <rect x="140" y="2" width="252" height="38" rx="4" fill="none" stroke="#3a2416" stroke-width="1.6"/>
-  <g stroke="#3a2416" stroke-width="1.2" opacity=".55">
-    <line x1="203" y1="4" x2="203" y2="38"/><line x1="266" y1="4" x2="266" y2="38"/><line x1="329" y1="4" x2="329" y2="38"/>
-  </g>
-  <g fill="#d9b06a"><rect x="186" y="30" width="8" height="2.4" rx="1.2"/><rect x="249" y="30" width="8" height="2.4" rx="1.2"/><rect x="312" y="30" width="8" height="2.4" rx="1.2"/></g>
-  <g stroke="#8a6a4a" stroke-width="2" fill="none">
-    <line x1="156" y1="40" x2="156" y2="50"/><ellipse cx="156" cy="58" rx="7" ry="8" fill="#c2c8ce"/><ellipse cx="154" cy="56" rx="2" ry="3" fill="#eef2f5" opacity=".8"/>
-    <line x1="176" y1="40" x2="176" y2="50"/><rect x="169" y="50" width="14" height="16" rx="3" fill="#c96a4a"/><rect x="171" y="52" width="4" height="12" rx="2" fill="#e08a6a" opacity=".8"/>
-  </g>
+  <rect x="0" y="8" width="150" height="34" rx="4" fill="url(#cabTop)"/>
+  <rect x="310" y="8" width="150" height="34" rx="4" fill="url(#cabTop)"/>
+  <g stroke="#3a2416" stroke-width="1.2" opacity=".5"><line x1="75" y1="10" x2="75" y2="40"/><line x1="385" y1="10" x2="385" y2="40"/></g>
+  <g fill="#d9b06a"><rect x="62" y="32" width="8" height="2.4" rx="1.2"/><rect x="372" y="32" width="8" height="2.4" rx="1.2"/></g>
 
-  <!-- ===== الرخامة + الدولاب السفلي ===== -->
-  <rect x="0" y="150" width="400" height="16" fill="url(#marble)"/>
-  <g stroke="#c9bfb2" stroke-width=".8" fill="none" opacity=".55">
-    <path d="M8 156 q30 -5 58 0 t54 2"/><path d="M150 161 q26 -4 52 0 t60 -2"/><path d="M280 154 q34 -4 60 1"/>
-  </g>
-  <rect x="0" y="149" width="400" height="2" fill="url(#edge)"/>
-  <rect x="0" y="166" width="400" height="49" fill="url(#cab)"/>
-  <rect x="0" y="166" width="400" height="3" fill="#8a6242"/>
-  <g stroke="#2f1d12" stroke-width="1.4" opacity=".7">
-    <line x1="66" y1="169" x2="66" y2="215"/><line x1="133" y1="169" x2="133" y2="215"/>
-    <line x1="200" y1="169" x2="200" y2="215"/><line x1="267" y1="169" x2="267" y2="215"/><line x1="334" y1="169" x2="334" y2="215"/>
-  </g>
-  <g stroke="#8a6242" stroke-width="1" opacity=".45">
-    <rect x="10" y="174" width="46" height="34" rx="3" fill="none"/><rect x="76" y="174" width="46" height="34" rx="3" fill="none"/>
-    <rect x="143" y="174" width="46" height="34" rx="3" fill="none"/><rect x="210" y="174" width="46" height="34" rx="3" fill="none"/>
-    <rect x="277" y="174" width="46" height="34" rx="3" fill="none"/><rect x="344" y="174" width="46" height="34" rx="3" fill="none"/>
-  </g>
-  <g fill="#e0b978"><circle cx="62" cy="190" r="2.2"/><circle cx="129" cy="190" r="2.2"/><circle cx="196" cy="190" r="2.2"/><circle cx="263" cy="190" r="2.2"/><circle cx="330" cy="190" r="2.2"/></g>
+  <!-- ===== البنتين على الطرفين ===== -->
+  <g transform="translate(100,20)">
+    <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
+    <g class="girlA">
+      <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
+      <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
+      <path d="M268 52 q14 -12 32 -12 q20 0 32 12 q-14 -6 -32 -6 q-18 0 -32 6" fill="url(#hairHi)" opacity=".55"/>
+      <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
+      <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="url(#apron)"/>
+      <path d="M286 112 q14 -6 28 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
+      <path d="M290 108 q10 8 20 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
+      <path d="M300 118 v34" stroke="#fff" stroke-width="1.6" opacity=".7"/>
+      <circle cx="300" cy="112" r="2.2" fill="#f2c14e"/>
+      <path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <circle cx="300" cy="78" r="28" fill="url(#skin)"/>
+      <ellipse cx="288" cy="92" rx="7" ry="4" fill="#ff9d94" opacity=".35"/>
+      <path d="M272 74 q6 -28 28 -28 q22 0 28 28 q-10 -13 -28 -13 q-18 0 -28 13" fill="url(#hair)"/>
+      <path d="M280 56 q10 -8 22 -8 q12 0 20 8" stroke="#b0764a" stroke-width="1.6" fill="none" opacity=".5"/>
+      <path d="M328 68 q12 6 10 22 q-7 -9 -12 -11" fill="url(#hair)"/>
+      <path d="M331 78 q15 11 10 32 q-6 -15 -15 -19 z" fill="url(#hair)"/>
+      <path d="M275 84 q-5 15 0 28 q-9 -9 -6 -28 z" fill="url(#hair)"/>
+      <ellipse cx="290" cy="80" rx="7.6" ry="8.8" fill="#fff"/><ellipse cx="310" cy="80" rx="7.6" ry="8.8" fill="#fff"/>
+      <ellipse cx="290" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/><ellipse cx="310" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/>
+      <ellipse cx="290" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/><ellipse cx="310" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/>
+      <circle cx="292.2" cy="77.8" r="2.2" fill="#fff"/><circle cx="312.2" cy="77.8" r="2.2" fill="#fff"/>
+      <path d="M283 74 q7 -4 14 -1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M303 73 q7 -3 14 1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <g class="lids"><ellipse cx="290" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/><ellipse cx="310" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/></g>
+      <g class="brows"><path d="M283 68 q7 -4 14 -1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M303 67 q7 -3 14 1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/></g>
+      <ellipse cx="279" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/><ellipse cx="321" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/>
+      <path class="mouth" d="M294 93 q6 5 12 0" stroke="#b5564a" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouthO" cx="300" cy="95" rx="5" ry="4.4" fill="#b5564a" opacity="0"/>
+      <path d="M272 66 q28 -24 56 0 q-6 -18 -28 -18 q-22 0 -28 18" fill="#fffdf7"/>
+      <path d="M272 66 q28 -24 56 0" stroke="#e2cdb0" stroke-width="1.4" fill="none"/>
+      <g class="bow"><path d="M326 50 l12 -6 -3 12 z" fill="#ffb3a7"/><path d="M326 50 l10 8 -12 1 z" fill="#ff8f7d"/><circle cx="326" cy="50" r="3" fill="#ff9d8c"/></g>
+      <!-- إيدينها وهي شغالة -->
+      <!-- الأداة نفسها في كفها: بتتحرك مع الإيد بالظبط -->
+      <g class="act" data-k="cut">
+        <path d="M276 116 Q 220 132 168 122" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(168,121)">
+          <circle r="6" fill="#ffdcc4"/>
+          <rect x="-9" y="-4" width="16" height="8" rx="3.4" fill="#4a3122"/>
+          <path d="M-26 -3.6 h18 a4.4 4.4 0 0 1 0 8.6 h-18 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1"/>
+          <path d="M-24 -2.2 h14" stroke="#fff" stroke-width="1.4" opacity=".9"/>
+        </g>
+      </g>
+      <g class="act" data-k="mix">
+        <path d="M276 116 Q 226 100 186 106" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(186,106)">
+          <circle r="6" fill="#ffdcc4"/>
+          <path d="M-13 -22 h26 l-2 26 h-22 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/>
+          <rect x="-14" y="-28" width="28" height="7" rx="3.4" fill="#aeb9c0"/>
+          <circle cx="4" cy="-15" r="3.4" fill="#e5492f" opacity=".95"/>
+        </g>
+      </g>
+      <g class="act" data-k="hand">
+        <path d="M276 116 Q 230 112 196 114" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(196,114)">
+          <circle r="6" fill="#ffdcc4"/>
+          <rect x="-5" y="-20" width="10" height="20" rx="4.4" fill="url(#steel)"/>
+          <rect x="-8" y="-30" width="16" height="12" rx="5" fill="#3f4a54"/>
+          <path d="M0 0 v9" stroke="#c8cfd4" stroke-width="4.4"/>
+        </g>
+      </g>
+      <g class="act" data-k="stove">
+        <path d="M276 116 Q 226 104 190 110" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(190,110)">
+          <circle r="6" fill="#ffdcc4"/>
+          <path d="M0 0 l5 -16" stroke="#b98a4f" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="6" cy="-19" rx="4.6" ry="5.6" fill="#d9a86a"/>
+        </g>
+      </g>
+      <g class="act" data-k="serve">
+        <path d="M276 116 Q 220 118 176 128" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(176,128)">
+          <circle r="6" fill="#ffdcc4"/>
+          <ellipse cx="-4" cy="-6" rx="16" ry="5.4" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.2"/>
+          <circle cx="-10" cy="-8" r="2.6" fill="#4fa85f"/><circle cx="-3" cy="-9" r="2.2" fill="#e5492f"/>
+        </g>
+      </g>
+      <g class="grab"><path d="M276 116 Q 232 78 198 66" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="198" cy="66" r="6.6" fill="#ffdcc4"/></g>
+      <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+    </g>
+</g>
+  <g transform="translate(360,20) scale(-1,1)">
+    <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
+    <g class="girlB">
+      <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
+      <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
+      <path d="M268 52 q14 -12 32 -12 q20 0 32 12 q-14 -6 -32 -6 q-18 0 -32 6" fill="url(#hairHi)" opacity=".55"/>
+      <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
+      <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="url(#apron)"/>
+      <path d="M286 112 q14 -6 28 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
+      <path d="M290 108 q10 8 20 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
+      <path d="M300 118 v34" stroke="#fff" stroke-width="1.6" opacity=".7"/>
+      <circle cx="300" cy="112" r="2.2" fill="#f2c14e"/>
+      <path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <circle cx="300" cy="78" r="28" fill="url(#skin)"/>
+      <ellipse cx="288" cy="92" rx="7" ry="4" fill="#ff9d94" opacity=".35"/>
+      <path d="M272 74 q6 -28 28 -28 q22 0 28 28 q-10 -13 -28 -13 q-18 0 -28 13" fill="url(#hair)"/>
+      <path d="M280 56 q10 -8 22 -8 q12 0 20 8" stroke="#b0764a" stroke-width="1.6" fill="none" opacity=".5"/>
+      <path d="M328 68 q12 6 10 22 q-7 -9 -12 -11" fill="url(#hair)"/>
+      <path d="M331 78 q15 11 10 32 q-6 -15 -15 -19 z" fill="url(#hair)"/>
+      <path d="M275 84 q-5 15 0 28 q-9 -9 -6 -28 z" fill="url(#hair)"/>
+      <ellipse cx="290" cy="80" rx="7.6" ry="8.8" fill="#fff"/><ellipse cx="310" cy="80" rx="7.6" ry="8.8" fill="#fff"/>
+      <ellipse cx="290" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/><ellipse cx="310" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/>
+      <ellipse cx="290" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/><ellipse cx="310" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/>
+      <circle cx="292.2" cy="77.8" r="2.2" fill="#fff"/><circle cx="312.2" cy="77.8" r="2.2" fill="#fff"/>
+      <path d="M283 74 q7 -4 14 -1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M303 73 q7 -3 14 1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <g class="lids"><ellipse cx="290" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/><ellipse cx="310" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/></g>
+      <g class="brows"><path d="M283 68 q7 -4 14 -1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M303 67 q7 -3 14 1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/></g>
+      <ellipse cx="279" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/><ellipse cx="321" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/>
+      <path class="mouth" d="M294 93 q6 5 12 0" stroke="#b5564a" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouthO" cx="300" cy="95" rx="5" ry="4.4" fill="#b5564a" opacity="0"/>
+      <path d="M272 66 q28 -24 56 0 q-6 -18 -28 -18 q-22 0 -28 18" fill="#fffdf7"/>
+      <path d="M272 66 q28 -24 56 0" stroke="#e2cdb0" stroke-width="1.4" fill="none"/>
+      <g class="bow"><path d="M326 50 l12 -6 -3 12 z" fill="#ffb3a7"/><path d="M326 50 l10 8 -12 1 z" fill="#ff8f7d"/><circle cx="326" cy="50" r="3" fill="#ff9d8c"/></g>
+      <!-- إيدينها وهي شغالة -->
+      <!-- الأداة نفسها في كفها: بتتحرك مع الإيد بالظبط -->
+      <g class="act" data-k="cut">
+        <path d="M276 116 Q 220 132 168 122" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(168,121)">
+          <circle r="6" fill="#ffdcc4"/>
+          <rect x="-9" y="-4" width="16" height="8" rx="3.4" fill="#4a3122"/>
+          <path d="M-26 -3.6 h18 a4.4 4.4 0 0 1 0 8.6 h-18 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1"/>
+          <path d="M-24 -2.2 h14" stroke="#fff" stroke-width="1.4" opacity=".9"/>
+        </g>
+      </g>
+      <g class="act" data-k="mix">
+        <path d="M276 116 Q 226 100 186 106" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(186,106)">
+          <circle r="6" fill="#ffdcc4"/>
+          <path d="M-13 -22 h26 l-2 26 h-22 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/>
+          <rect x="-14" y="-28" width="28" height="7" rx="3.4" fill="#aeb9c0"/>
+          <circle cx="4" cy="-15" r="3.4" fill="#e5492f" opacity=".95"/>
+        </g>
+      </g>
+      <g class="act" data-k="hand">
+        <path d="M276 116 Q 230 112 196 114" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(196,114)">
+          <circle r="6" fill="#ffdcc4"/>
+          <rect x="-5" y="-20" width="10" height="20" rx="4.4" fill="url(#steel)"/>
+          <rect x="-8" y="-30" width="16" height="12" rx="5" fill="#3f4a54"/>
+          <path d="M0 0 v9" stroke="#c8cfd4" stroke-width="4.4"/>
+        </g>
+      </g>
+      <g class="act" data-k="stove">
+        <path d="M276 116 Q 226 104 190 110" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(190,110)">
+          <circle r="6" fill="#ffdcc4"/>
+          <path d="M0 0 l5 -16" stroke="#b98a4f" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="6" cy="-19" rx="4.6" ry="5.6" fill="#d9a86a"/>
+        </g>
+      </g>
+      <g class="act" data-k="serve">
+        <path d="M276 116 Q 220 118 176 128" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+        <g transform="translate(176,128)">
+          <circle r="6" fill="#ffdcc4"/>
+          <ellipse cx="-4" cy="-6" rx="16" ry="5.4" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.2"/>
+          <circle cx="-10" cy="-8" r="2.6" fill="#4fa85f"/><circle cx="-3" cy="-9" r="2.2" fill="#e5492f"/>
+        </g>
+      </g>
+      <g class="grab"><path d="M276 116 Q 232 78 198 66" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="198" cy="66" r="6.6" fill="#ffdcc4"/></g>
+      <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+    </g>
+</g>
 
-  <!-- ===== البنت ===== -->
-  <g transform="translate(-154,-27) scale(1.18)">
-  <g class="girl">
-    <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
-    <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
-    <path d="M268 52 q14 -12 32 -12 q20 0 32 12 q-14 -6 -32 -6 q-18 0 -32 6" fill="url(#hairHi)" opacity=".55"/>
-    <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
-    <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="url(#apron)"/>
-    <path d="M286 112 q14 -6 28 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
-    <path d="M290 108 q10 8 20 0" stroke="#e2cdb0" stroke-width="1.8" fill="none"/>
-    <path d="M296 116 v36" stroke="#e2cdb0" stroke-width="1.2" fill="none"/>
-    <path d="M300 118 v34" stroke="#fff" stroke-width="1.6" opacity=".7"/>
-    <circle cx="300" cy="112" r="2.2" fill="#f2c14e"/>
-    <path d="M276 114 q-14 8 -14 24" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <g class="armR"><path d="M324 114 q16 6 14 22" stroke="url(#skin)" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="338" cy="138" r="5" fill="#ffdcc4"/><path d="M338 140 l-6 -14" stroke="#b98a4f" stroke-width="3" stroke-linecap="round"/><ellipse cx="331" cy="123" rx="4.5" ry="6" fill="#d9a86a"/></g>
-    <circle cx="300" cy="78" r="28" fill="url(#skin)"/>
-    <ellipse cx="288" cy="92" rx="7" ry="4" fill="#ff9d94" opacity=".35"/>
-    <path d="M272 74 q6 -28 28 -28 q22 0 28 28 q-10 -13 -28 -13 q-18 0 -28 13" fill="url(#hair)"/>
-    <path d="M280 56 q10 -8 22 -8 q12 0 20 8" stroke="#b0764a" stroke-width="1.6" fill="none" opacity=".5"/>
-    <path d="M328 68 q12 6 10 22 q-7 -9 -12 -11" fill="url(#hair)"/>
-    <path d="M331 78 q15 11 10 32 q-6 -15 -15 -19 z" fill="url(#hair)"/>
-    <path d="M275 84 q-5 15 0 28 q-9 -9 -6 -28 z" fill="url(#hair)"/>
-    <path d="M281 66 q9 -6 18 -6" stroke="#c08a58" stroke-width="1.6" fill="none" opacity=".55"/>
-    <path d="M318 62 q8 3 11 10" stroke="#c08a58" stroke-width="1.4" fill="none" opacity=".5"/>
-    <ellipse cx="290" cy="80" rx="7.6" ry="8.8" fill="#fff"/>
-    <ellipse cx="310" cy="80" rx="7.6" ry="8.8" fill="#fff"/>
-    <ellipse cx="290" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/>
-    <ellipse cx="310" cy="81" rx="5.2" ry="6.6" fill="url(#iris)"/>
-    <ellipse cx="290" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/>
-    <ellipse cx="310" cy="83" rx="2.6" ry="3.2" fill="#1b0e07"/>
-    <circle cx="292.2" cy="77.8" r="2.2" fill="#fff"/>
-    <circle cx="312.2" cy="77.8" r="2.2" fill="#fff"/>
-    <circle cx="288" cy="84.8" r="1.2" fill="#fff" opacity=".9"/>
-    <circle cx="308" cy="84.8" r="1.2" fill="#fff" opacity=".9"/>
-    <path d="M283 74 q7 -4 14 -1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M303 73 q7 -3 14 1" stroke="#2b170d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M283 73.5 l-4 -2.5 M296 72.5 l3.5 -2" stroke="#2b170d" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M303 72.5 l-3.5 -2 M317 73.5 l4 -2.5" stroke="#2b170d" stroke-width="1.6" stroke-linecap="round"/>
-    <g class="lids"><ellipse cx="290" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/><ellipse cx="310" cy="76" rx="7.6" ry="5.6" fill="#ffe3cd"/></g>
-    <g class="brows"><path d="M283 68 q7 -4 14 -1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M303 67 q7 -3 14 1" stroke="#6b3d26" stroke-width="2.1" fill="none" stroke-linecap="round"/></g>
-    <ellipse cx="279" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/>
-    <ellipse cx="321" cy="90" rx="5.2" ry="3.4" fill="#ff9d94" opacity=".45"/>
-    <path d="M299 87 q2 2 3 0" stroke="#d98b78" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    <path class="mouth" d="M294 93 q6 5 12 0" stroke="#b5564a" stroke-width="2.3" fill="none" stroke-linecap="round"/>
-    <ellipse class="mouthO" cx="300" cy="95" rx="5" ry="4.4" fill="#b5564a" opacity="0"/>
-    <path d="M272 66 q28 -24 56 0 q-6 -18 -28 -18 q-22 0 -28 18" fill="#fffdf7"/>
-    <path d="M272 66 q28 -24 56 0" stroke="#e2cdb0" stroke-width="1.4" fill="none"/>
-    <g><path d="M326 50 l12 -6 -3 12 z" fill="#ffb3a7"/><path d="M326 50 l10 8 -12 1 z" fill="#ff8f7d"/><circle cx="326" cy="50" r="3" fill="#ff9d8c"/></g>
-  </g>
-  </g>
+  <!-- ===== الرخامة المشتركة + الدولاب ===== -->
+  <rect x="0" y="170" width="460" height="16" fill="url(#marble)"/>
+  <g stroke="#c9bfb2" stroke-width=".8" fill="none" opacity=".55"><path d="M20 176 q30 -5 58 0 t54 2"/><path d="M180 181 q26 -4 52 0 t60 -2"/><path d="M320 174 q34 -4 60 1"/></g>
+  <rect x="0" y="169" width="460" height="2" fill="url(#edge)"/>
+  <rect x="0" y="186" width="460" height="54" fill="url(#cab)"/>
+  <rect x="0" y="186" width="460" height="3" fill="#8a6242"/>
+  <g stroke="#2f1d12" stroke-width="1.4" opacity=".65"><line x1="77" y1="189" x2="77" y2="240"/><line x1="153" y1="189" x2="153" y2="240"/><line x1="230" y1="189" x2="230" y2="240"/><line x1="307" y1="189" x2="307" y2="240"/><line x1="384" y1="189" x2="384" y2="240"/></g>
+  <g fill="#e0b978"><circle cx="73" cy="212" r="2.2"/><circle cx="149" cy="212" r="2.2"/><circle cx="226" cy="212" r="2.2"/><circle cx="303" cy="212" r="2.2"/><circle cx="380" cy="212" r="2.2"/></g>
 
   <!-- ===== ١) التختة + السكينة + الطماطم ===== -->
   <g class="tool" data-k="cut">
-    <ellipse cx="50" cy="150" rx="44" ry="4" fill="#00000022"/>
-    <rect x="6" y="136" width="86" height="14" rx="4" fill="url(#wood)"/>
-    <rect x="6" y="136" width="86" height="3.4" rx="1.7" fill="#f3d3a4" opacity=".8"/>
-    <g stroke="#b07c46" stroke-width=".8" opacity=".5"><path d="M12 143 h74"/><path d="M12 146 h74"/></g>
-    <g>
-      <path d="M26 134 a8 8 0 0 1 0 -14 z" fill="#e5492f"/><path d="M26 120 a8 8 0 0 1 0 14 z" fill="#c33a22"/>
-      <ellipse cx="23" cy="127" rx="3" ry="4.4" fill="#ff8f74" opacity=".65"/>
-      <path d="M46 133 a7 7 0 0 1 0 -12 z" fill="#e5492f"/><path d="M46 121 a7 7 0 0 1 0 12 z" fill="#c33a22"/>
-    </g>
-    <g fill="#e5492f"><path d="M58 134 q4 -8 8 0 z"/><path d="M68 134 q4 -8 8 0 z"/><path d="M78 134 q4 -7 7 0 z"/></g>
-    <g fill="#ffb199" opacity=".55"><circle cx="62" cy="132" r="1.1"/><circle cx="72" cy="132" r="1.1"/><circle cx="82" cy="132" r="1"/></g>
-    <circle class="drop" cx="60" cy="132" r="2" fill="none"/>
+    <ellipse cx="200" cy="170" rx="40" ry="4" fill="#00000022"/>
+    <rect x="160" y="156" width="80" height="14" rx="4" fill="url(#wood)"/>
+    <rect x="160" y="156" width="80" height="3.4" rx="1.7" fill="#f3d3a4" opacity=".8"/>
+    <g stroke="#b07c46" stroke-width=".8" opacity=".5"><path d="M166 163 h68"/><path d="M166 166 h68"/></g>
+    <path d="M180 154 a7.5 7.5 0 0 1 0 -13 z" fill="#e5492f"/><path d="M180 141 a7.5 7.5 0 0 1 0 13 z" fill="#c33a22"/>
+    <path d="M198 153 a6.5 6.5 0 0 1 0 -11 z" fill="#e5492f"/><path d="M198 142 a6.5 6.5 0 0 1 0 11 z" fill="#c33a22"/>
+    <g fill="#e5492f"><path d="M208 154 q4 -7 8 0 z"/><path d="M218 154 q4 -7 8 0 z"/><path d="M228 154 q4 -6 6 0 z"/></g>
+    <circle class="drop" cx="212" cy="152" r="2" fill="none"/>
     <g class="knifeBlade">
-      <path d="M16 112 h44 a6 6 0 0 1 0 12 h-44 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1.1"/>
-      <path d="M18 113.6 h40" stroke="#ffffff" stroke-width="1.8" opacity=".9"/>
-      <path d="M16 124 h44" stroke="#7d868e" stroke-width="1" opacity=".7"/>
-      <rect x="60" y="114.5" width="21" height="8.4" rx="3.4" fill="#4a3122"/>
-      <circle cx="66" cy="118.7" r="1" fill="#d9b06a"/><circle cx="74" cy="118.7" r="1" fill="#d9b06a"/>
+      <path d="M168 132 h40 a5.5 5.5 0 0 1 0 11 h-40 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1.1"/>
+      <path d="M170 133.4 h36" stroke="#fff" stroke-width="1.7" opacity=".9"/>
+      <rect x="206" y="134" width="19" height="7.6" rx="3" fill="#4a3122"/>
     </g>
   </g>
 
   <!-- ===== ٢) الخلاط ===== -->
   <g class="tool" data-k="mix">
-    <ellipse cx="120" cy="151" rx="26" ry="3.6" fill="#00000022"/>
-    <rect x="98" y="140" width="44" height="11" rx="4" fill="#33302e"/>
-    <rect x="98" y="140" width="44" height="4" rx="2" fill="#4e4a47"/>
-    <rect x="104" y="135" width="32" height="6" rx="3" fill="#5a5654"/>
-    <circle cx="134" cy="145" r="2.4" fill="#ffd166"/>
-    <path d="M102 96 h36 l-3 40 h-30 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.2"/>
-    <path d="M108 100 l-2 32" stroke="#fff" stroke-width="3" opacity=".55"/>
-    <g stroke="#ffffff" stroke-width=".8" opacity=".5"><path d="M106 112 h4"/><path d="M106 120 h6"/><path d="M106 128 h4"/></g>
-    <g class="swirl"><circle cx="114" cy="118" r="5" fill="#e5492f" opacity=".92"/><circle cx="124" cy="124" r="4" fill="#3f9a45" opacity=".85"/><circle cx="118" cy="129" r="3.4" fill="#f2c14e" opacity=".9"/></g>
-    <g class="blenderBlades"><path d="M120 126 l-8 4 8 4 z" fill="#9aa4ae"/><path d="M120 126 l8 4 -8 4 z" fill="#9aa4ae"/><circle cx="120" cy="130" r="2.4" fill="#6f7a84"/></g>
-    <rect x="100" y="89" width="40" height="8" rx="4" fill="#aeb9c0"/>
-    <rect x="100" y="89" width="40" height="3" rx="1.5" fill="#d6dee3"/>
-    <circle cx="136" cy="98" r="3" fill="#8e979e"/>
+    <ellipse cx="256" cy="171" rx="22" ry="3.4" fill="#00000022"/>
+    <rect x="240" y="160" width="34" height="10" rx="4" fill="#33302e"/>
+    <rect x="240" y="160" width="34" height="3.4" rx="1.7" fill="#4e4a47"/>
+    <rect x="245" y="155" width="24" height="5" rx="2.5" fill="#5a5654"/>
+    <path d="M243 122 h28 l-2 32 h-24 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/>
+    <path d="M247 125 l-1.5 26" stroke="#fff" stroke-width="2.6" opacity=".55"/>
+    <g class="swirl"><circle cx="252" cy="138" r="4" fill="#e5492f" opacity=".92"/><circle cx="261" cy="143" r="3.2" fill="#3f9a45" opacity=".85"/><circle cx="255" cy="148" r="2.8" fill="#f2c14e" opacity=".9"/></g>
+    <g class="blenderBlades"><path d="M257 145 l-6 3.4 6 3.4 z" fill="#9aa4ae"/><path d="M257 145 l6 3.4 -6 3.4 z" fill="#9aa4ae"/><circle cx="257" cy="148.4" r="2" fill="#6f7a84"/></g>
+    <rect x="241" y="116" width="32" height="7" rx="3.5" fill="#aeb9c0"/>
+    <rect x="241" y="116" width="32" height="2.6" rx="1.3" fill="#d6dee3"/>
   </g>
 
   <!-- ===== ٣) الهاند بلندر ===== -->
   <g class="tool" data-k="hand">
-    <ellipse cx="201" cy="151" rx="12" ry="2.6" fill="#00000020"/>
+    <ellipse cx="290" cy="171" rx="10" ry="2.4" fill="#00000020"/>
     <g class="hb"><g class="hbv">
-      <rect x="196" y="106" width="11" height="24" rx="5" fill="url(#steel)"/>
-      <rect x="192" y="95" width="19" height="14" rx="6" fill="#3f4a54"/>
-      <rect x="193" y="96" width="17" height="5" rx="2.5" fill="#5b6873"/>
-      <rect x="199" y="98" width="5" height="6" rx="2" fill="#8ee0b0"/>
-      <path d="M201 130 v11" stroke="#c8cfd4" stroke-width="5"/>
-      <path d="M195 141 q6 6 12 0" stroke="#aab3ba" stroke-width="2" fill="none"/>
-      <path d="M197 143 h8" stroke="#7f888f" stroke-width="1.4"/>
+      <rect x="285" y="132" width="10" height="22" rx="4.5" fill="url(#steel)"/>
+      <rect x="282" y="122" width="17" height="13" rx="5.5" fill="#3f4a54"/>
+      <rect x="283" y="123" width="15" height="4.6" rx="2.3" fill="#5b6873"/>
+      <rect x="288" y="125" width="4.4" height="5.4" rx="1.8" fill="#8ee0b0"/>
+      <path d="M290 154 v10" stroke="#c8cfd4" stroke-width="4.6"/>
+      <path d="M285 164 q5 5.4 10 0" stroke="#aab3ba" stroke-width="1.8" fill="none"/>
     </g></g>
   </g>
 
   <!-- ===== ٤) البوتاجاز + الطنجرة ===== -->
   <g class="tool" data-k="stove">
-    <ellipse cx="266" cy="151" rx="40" ry="3.6" fill="#00000022"/>
-    <rect x="228" y="132" width="76" height="19" rx="4" fill="#2f2d2b"/>
-    <rect x="228" y="132" width="76" height="4" rx="2" fill="#4a4744"/>
-    <ellipse cx="266" cy="133" rx="26" ry="5" fill="#1f1d1b"/>
-    <g stroke="#5a5652" stroke-width="1.2"><path d="M244 131 h44"/><path d="M266 128 v10"/><path d="M250 128 l32 10"/><path d="M282 128 l-32 10"/></g>
-    <ellipse cx="266" cy="133" rx="16" ry="3" fill="url(#flameGlow)"/>
+    <ellipse cx="336" cy="171" rx="36" ry="3.4" fill="#00000022"/>
+    <rect x="302" y="154" width="68" height="17" rx="4" fill="#2f2d2b"/>
+    <rect x="302" y="154" width="68" height="3.6" rx="1.8" fill="#4a4744"/>
+    <ellipse cx="336" cy="155" rx="23" ry="4.6" fill="#1f1d1b"/>
+    <g stroke="#5a5652" stroke-width="1.1"><path d="M316 153 h40"/><path d="M336 150 v9"/><path d="M321 150 l29 9"/><path d="M351 150 l-29 9"/></g>
+    <ellipse cx="336" cy="155" rx="15" ry="2.8" fill="url(#flameGlow)"/>
     <g class="flame">
-      <path d="M266 133 q-11 -9 0 -17 q11 8 0 17" fill="#ff9f3a" opacity=".95"/>
-      <path d="M266 133 q-5 -6 0 -11 q5 5 0 11" fill="#ffe27a"/>
-      <path d="M253 133 q-5 -6 0 -10 q5 4 0 10" fill="#ffb54a" opacity=".8"/>
-      <path d="M279 133 q-5 -6 0 -10 q5 4 0 10" fill="#ffb54a" opacity=".8"/>
+      <path d="M336 155 q-10 -8 0 -15 q10 7 0 15" fill="#ff9f3a" opacity=".95"/>
+      <path d="M336 155 q-4.5 -5.4 0 -10 q4.5 4.6 0 10" fill="#ffe27a"/>
+      <path d="M325 155 q-4.5 -5.4 0 -9 q4.5 3.6 0 9" fill="#ffb54a" opacity=".8"/>
+      <path d="M347 155 q-4.5 -5.4 0 -9 q4.5 3.6 0 9" fill="#ffb54a" opacity=".8"/>
     </g>
-    <path d="M236 104 h60 l-4 27 h-52 z" fill="url(#steel)" stroke="#848d94" stroke-width="1.2"/>
-    <path d="M240 106 l-2 22" stroke="#ffffff" stroke-width="2.4" opacity=".5"/>
-    <rect x="232" y="100" width="68" height="6" rx="3" fill="#c3cbd1"/>
-    <ellipse cx="266" cy="104" rx="30" ry="4" fill="#eef3f6"/>
-    <ellipse cx="266" cy="104" rx="22" ry="2.6" fill="#dbe3e8"/>
-    <path d="M258 98 q8 -5 16 0" stroke="#9aa4ac" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="266" cy="96" r="2.4" fill="#3f4a54"/>
-    <g class="bubbles"><circle cx="252" cy="122" r="2.2" fill="#fff" opacity=".7"/><circle cx="266" cy="126" r="1.8" fill="#fff" opacity=".6"/><circle cx="278" cy="121" r="2.4" fill="#fff" opacity=".55"/></g>
-    <g class="steam"><circle cx="254" cy="93" r="3.4" fill="#fff" opacity=".45"/><circle cx="268" cy="89" r="2.6" fill="#fff" opacity=".4"/><circle cx="280" cy="94" r="3" fill="#fff" opacity=".35"/></g>
+    <path d="M310 130 h52 l-3.5 24 h-45 z" fill="url(#steel)" stroke="#848d94" stroke-width="1.1"/>
+    <path d="M313 132 l-2 19" stroke="#fff" stroke-width="2.2" opacity=".5"/>
+    <rect x="306" y="126" width="60" height="5.4" rx="2.7" fill="#c3cbd1"/>
+    <ellipse cx="336" cy="130" rx="26" ry="3.6" fill="#eef3f6"/>
+    <path d="M329 124 q7 -4.4 14 0" stroke="#9aa4ac" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <g class="bubbles"><circle cx="324" cy="145" r="2" fill="#fff" opacity=".7"/><circle cx="336" cy="148" r="1.7" fill="#fff" opacity=".6"/><circle cx="347" cy="144" r="2.2" fill="#fff" opacity=".55"/></g>
+    <g class="steam"><circle cx="325" cy="119" r="3.2" fill="#fff" opacity=".45"/><circle cx="337" cy="115" r="2.4" fill="#fff" opacity=".4"/><circle cx="348" cy="120" r="2.8" fill="#fff" opacity=".35"/></g>
   </g>
 
   <!-- ===== ٥) طبق التقديم ===== -->
   <g class="tool" data-k="serve">
-    <ellipse cx="348" cy="151" rx="30" ry="3.4" fill="#00000020"/>
-    <ellipse cx="348" cy="144" rx="31" ry="10" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.4"/>
-    <ellipse cx="348" cy="142" rx="27" ry="8.2" fill="#ffffff"/>
-    <ellipse cx="348" cy="140" rx="19" ry="6.2" fill="#fbfdfe"/>
-    <path d="M322 143 q26 8 52 0" stroke="#dfe7ec" stroke-width="1.2" fill="none"/>
-    <g class="garnish"><g><circle cx="340" cy="138" r="3.8" fill="#4fa85f"/><circle cx="339" cy="137" r="1.2" fill="#8fe0a0" opacity=".8"/></g><g><circle cx="349" cy="136" r="3.3" fill="#e5492f"/><circle cx="348.2" cy="135.2" r="1" fill="#ffb199" opacity=".8"/></g><g><circle cx="357" cy="139" r="2.9" fill="#f2c14e"/></g></g>
-  </g>
-
-  <!-- ===== إيدين البنت وهي شغالة ===== -->
-  <g class="act" data-k="cut">
-    <path d="M176 118 Q 140 134 96 120" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <path d="M176 118 Q 140 134 96 120" stroke="#f8c6a8" stroke-width="2" fill="none" opacity=".35"/>
-    <circle cx="96" cy="119" r="5.6" fill="#ffdcc4"/>
-    <rect x="84" y="115" width="14" height="7" rx="3" fill="#4a3122"/>
-  </g>
-  <g class="act" data-k="mix">
-    <path d="M224 120 Q 186 100 142 100" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <circle cx="142" cy="100" r="5.6" fill="#ffdcc4"/>
-  </g>
-  <g class="act" data-k="hand">
-    <path d="M224 120 Q 212 106 204 104" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <circle cx="204" cy="104" r="5.6" fill="#ffdcc4"/>
-  </g>
-  <g class="act" data-k="stove">
-    <path d="M224 120 Q 248 96 268 102" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <circle cx="268" cy="102" r="5.6" fill="#ffdcc4"/>
-    <path d="M268 104 l4 -14" stroke="#b98a4f" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="274" cy="90" rx="4" ry="5" fill="#d9a86a"/>
-  </g>
-  <g class="act" data-k="serve">
-    <path d="M224 122 Q 288 110 340 134" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <circle cx="340" cy="134" r="5.6" fill="#ffdcc4"/>
-  </g>
-  <g class="grab">
-    <path d="M224 118 Q 248 76 278 58" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
-    <circle cx="278" cy="58" r="6.6" fill="#ffdcc4"/>
+    <ellipse cx="130" cy="171" rx="26" ry="3.2" fill="#00000020"/>
+    <ellipse cx="130" cy="164" rx="27" ry="9" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.3"/>
+    <ellipse cx="130" cy="162" rx="23" ry="7.4" fill="#ffffff"/>
+    <ellipse cx="130" cy="160" rx="16" ry="5.4" fill="#fbfdfe"/>
+    <g class="garnish"><g><circle cx="123" cy="158" r="3.4" fill="#4fa85f"/></g><g><circle cx="131" cy="156" r="3" fill="#e5492f"/></g><g><circle cx="138" cy="159" r="2.6" fill="#f2c14e"/></g></g>
   </g>
 </svg>`;
 
@@ -532,36 +594,34 @@ const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">لاعب ' + AR(s + 1
 function mountStage() {
   const b = $('board');
   if (mode === 'local') {
+    /* نصين للاعبين + مطبخ مشترك في النص فيه الرخامة وكل الأدوات والمقادير */
     document.body.classList.add('split-mode');
     b.innerHTML =
-      '<div class="split">' +
-        '<div class="half p1">' + sideHtml(0) + '<div class="stage" id="stage0"></div><div class="grids" id="gridA"></div></div>' +
-        '<div class="mid">' + qHtml() + '</div>' +
-        '<div class="half p2">' + sideHtml(1) + '<div class="stage" id="stage1"></div><div class="grids" id="gridB"></div></div>' +
+      '<div class="split3">' +
+        '<div class="half p1">' + sideHtml(0) + '<div class="grids" id="gridA"></div></div>' +
+        '<div class="mid"><div class="stage" id="stage0"></div>' + qHtml() + '</div>' +
+        '<div class="half p2">' + sideHtml(1) + '<div class="grids" id="gridB"></div></div>' +
       '</div>';
-    STAGES[0] = $('stage0'); STAGES[1] = $('stage1');
+    STAGES[0] = $('stage0'); STAGES[1] = null;
   } else {
     document.body.classList.remove('split-mode');
-    b.innerHTML = '<div class="stage" id="stage0"></div>' +
+    b.innerHTML = '<div class="stage solo" id="stage0"></div>' +
       '<div class="kitchen"><div class="side" id="s0">' + sideHtml(0) + '</div><div class="side" id="s1">' + sideHtml(1) + '</div></div>' +
       qHtml() + '<div class="grids" id="grids"></div>';
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
-  if (STAGES[1]) {
-    /* البنت التانية بشكل مختلف: شعر غامق وهدوم تركواز، عشان كل لاعب يعرف بتاعته */
-    STAGES[1].innerHTML = STAGE
-      .replace(/url\(#hair\)/g, 'url(#hair2)')
-      .replace(/url\(#dress\)/g, 'url(#dress2)')
-      .replace(/#ffb3a7/g, '#9fd7ff').replace(/#ff8f7d/g, '#6fb6e8').replace(/#ff9d8c/g, '#8ec9f0');
-  }
 }
 const stg = s => STAGES[s] || STAGES[0];
 
-function setGirl(s, state) {
+function girlOf(s) {
   const root = stg(s);
-  if (!root) return;
-  const g = root.querySelector('.girl');
+  if (!root) return null;
+  return root.querySelector(s === 0 ? '.girlA' : '.girlB');
+}
+
+function setGirl(s, state) {
+  const g = girlOf(s);
   if (!g) return;
   g.classList.remove('cook', 'happy', 'sad');
   if (state) g.classList.add(state);
@@ -569,28 +629,42 @@ function setGirl(s, state) {
   if (state === 'happy' || state === 'sad') girlT = setTimeout(() => { g.classList.remove('happy', 'sad') }, 1400);
 }
 
-/* الأدوات أغراض واقفة على الرخامة: كل أداة ظاهرة دايمًا، واللي بتشتغل بس هي اللي بتتحرك */
+/* الأدوات والمقادير في المطبخ المشترك: الأداة اللي شغالة هي اللي بتتحرك،
+   وإيد البنت صاحبة الدور هي اللي بتمددها */
 function showTool(s, k) {
   const root = stg(s);
   if (!root) return;
-  root.querySelectorAll('.tool').forEach(t => t.classList.toggle('on', t.getAttribute('data-k') === k));
-  root.querySelectorAll('.act').forEach(a => a.classList.toggle('on', a.getAttribute('data-k') === k));
+  const HELD = ['cut', 'mix', 'hand', 'serve'];
+  root.querySelectorAll('.tool').forEach(t => {
+    const kk = t.getAttribute('data-k');
+    t.classList.toggle('on', kk === k);
+    t.classList.toggle('held', kk === k && HELD.indexOf(kk) >= 0);
+  });
+  root.querySelectorAll('.girlA .act, .girlB .act').forEach(a => {
+    const mine = a.closest('.girlA') ? 0 : 1;
+    a.classList.toggle('on', mine === s && a.getAttribute('data-k') === k);
+  });
 }
-/* لحظة الخطف: البنت تتفاجئ وتمد إيدها تحاول تمسك المكوّن */
-function surprise(s) {
-  const root = stg(s);
-  if (!root) return;
-  const g = root.querySelector('.girl'), gr = root.querySelector('.grab');
-  if (g) g.classList.add('surprise');
-  if (gr) gr.classList.add('on');
-  setTimeout(() => { if (g) g.classList.remove('surprise'); if (gr) gr.classList.remove('on') }, 950);
-}
-
 function pulseTool(s, k) {
   showTool(s, k);
   setGirl(s, 'cook');
   clearTimeout(toolT);
   toolT = setTimeout(() => setGirl(s, null), 1600);
+}
+
+/* لحظة الخطف الكوميدية: اللي خطفت تمد إيدها بسرعة وتلف، والتانية تتفاجئ */
+function snatchAnim(thief, victim) {
+  const a = girlOf(thief), b = girlOf(victim);
+  const ra = stg(thief);
+  if (a) { a.classList.add('snatch'); setTimeout(() => a.classList.remove('snatch'), 1200) }
+  if (b) { b.classList.add('shock'); setTimeout(() => b.classList.remove('shock'), 1200) }
+  const gr = ra && ra.querySelector('.girlA .grab, .girlB .grab');
+  if (ra) ra.querySelectorAll('.grab').forEach((g, i) => {
+    const mine = g.closest('.girlA') ? 0 : 1;
+    if (mine === thief) { g.classList.add('on'); setTimeout(() => g.classList.remove('on'), 700) }
+  });
+  setGirl(thief, 'happy');
+  setGirl(victim, 'sad');
 }
 
 /* مكوّن بيطير من صينية اللاعب لحد التختة/الأداة اللي في مطبخه */
@@ -701,6 +775,17 @@ function answer(seat, i) {
       const openOther = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
       if (openOther < S.st[other]) S.st[other] = openOther;
     }
+    /* الخطف بقى على الإجابة الصح: بنتها تخطف أداة من نص الخصم لو عنده محطة مفتوحة */
+    if (S.st[other] > 0 && S.st[seat] < STATIONS.length) {
+      const k = Math.min(S.st[other] - 1, STATIONS.length - 1);
+      S.st[other] = Math.max(0, S.st[other] - 1);
+      S.lost[other]++;
+      S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
+      pushLog('<b>' + nameOf(seat) + '</b> خطف أداة ' + STATIONS[k].n + ' من ' + nameOf(other));
+      flyIcon(other, seat, ST_ICON[STATIONS[k].k]);
+      snatchAnim(seat, other);
+      toast('خطف! ' + nameOf(seat) + ' خد أداة ' + STATIONS[k].n);
+    }
     /* أول إجابة صح بترجّع الأداة اللي اتخطفت قبل أي حاجة */
     if (S.lost[seat] > 0) {
       S.lost[seat]--;
@@ -728,45 +813,13 @@ function answer(seat, i) {
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 460);
     push();
   } else {
+    /* الغلط: تلخبط وتضيّع وقت بس — مفيش خطف */
     S.lock[seat] = now + LOCK_MS;
     flash(seat, i, false);
     setGirl(seat, 'sad');
     surprise(seat);
-    /* خطف أداة الأول لو الخصم فاتح محطة، وإلا خطف مكوّن */
-    if (S.st[seat] > 0 && S.st[other] < STATIONS.length) {
-      const k = Math.min(S.st[seat] - 1, STATIONS.length - 1);
-      S.st[seat] = Math.max(0, S.st[seat] - 1);
-      S.lost[seat]++;
-      S.st[other] = Math.min(STATIONS.length, S.st[other] + 1);
-      pushLog('<b>' + nameOf(other) + '</b> خطف أداة ' + STATIONS[k].n + ' من ' + nameOf(seat));
-      flyIcon(seat, other, ST_ICON[STATIONS[k].k]);
-      toast('غلط! ' + nameOf(other) + ' خطف أداة ' + STATIONS[k].n);
-      setGirl(other, 'happy');
-      if (S.st[other] >= STATIONS.length && S.inv[other].length >= WIN) {
-        S.winner = other; S.phase = 'done'; push(); return;
-      }
-      push();
-      return;
-    }
-    if (S.inv[seat].length > 0) {
-      const got = S.inv[seat].pop();
-      S.inv[other].push(got);
-      S.stolen[seat]++;
-      const openTo = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
-      if (openTo > S.st[other]) {
-        for (let k = S.st[other]; k < openTo; k++) pushLog('<b>' + nameOf(other) + '</b> شغّل محطة ' + STATIONS[k].n);
-        S.st[other] = openTo;
-      }
-      pushLog('<b>' + nameOf(other) + '</b> خطف ' + got + ' من ' + nameOf(seat));
-      flyIg(seat, other, got);
-      toast('غلط! ' + nameOf(other) + ' خطف ' + got);
-      if (S.st[other] >= STATIONS.length && S.inv[other].length >= WIN) {
-        S.winner = other; S.phase = 'done'; push(); return;
-      }
-    } else {
-      pushLog('<b>' + nameOf(seat) + '</b> غلط (مفيش مكوّن يتخطف)');
-      toast('غلط — ' + nameOf(seat) + ' متقفل ٣ ثواني');
-    }
+    pushLog('<b>' + nameOf(seat) + '</b> غلط — متقفل ٣ ثواني');
+    toast('غلط — ' + nameOf(seat) + ' ضيّع وقت');
     push();
   }
 }
