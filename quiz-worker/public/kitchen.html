@@ -30,7 +30,7 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 .linkbox input{font-size:13px;direction:ltr;text-align:left}
 .hint{color:#e6cbb2;font-size:13.5px;margin:10px 0 0;min-height:1.2em}
 .stage{position:relative;border-radius:18px;overflow:hidden;margin-bottom:8px;background:#3b2418;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.stage svg{display:block;width:100%;height:auto}
+.stage svg{display:block;width:100%;height:clamp(150px,30vh,250px)}
 .stage .cap{position:absolute;inset-inline:0;bottom:5px;text-align:center;font-size:12px;font-weight:800;color:#fff3e0;text-shadow:0 1px 3px #000a}
 #girl{animation:breathe 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
@@ -275,17 +275,27 @@ const STAGE = `
     <path d="M276 108 q24 -10 48 0 l8 44 h-64 z" fill="url(#dress)"/>
     <path d="M286 112 q14 -6 28 0 l6 40 h-40 z" fill="#fff4e2"/>
     <path d="M286 112 q14 -6 28 0" stroke="#e8d6bd" stroke-width="2" fill="none"/>
+    <path d="M290 108 q10 8 20 0" stroke="#e8d6bd" stroke-width="2" fill="none"/>
+    <path d="M296 116 v36" stroke="#e8d6bd" stroke-width="1.4" fill="none"/>
+    <circle cx="300" cy="112" r="2" fill="#f2c14e"/>
     <!-- ذراعين -->
     <path d="M276 114 q-14 8 -14 24" stroke="#ffd0b8" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <g id="armR"><path d="M324 114 q16 6 14 22" stroke="#ffd0b8" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="338" cy="138" r="5" fill="#ffd0b8"/></g>
+    <g id="armR"><path d="M324 114 q16 6 14 22" stroke="#ffd0b8" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="338" cy="138" r="5" fill="#ffd0b8"/><path d="M338 140 l-6 -14" stroke="#b98a4f" stroke-width="3" stroke-linecap="round"/><ellipse cx="331" cy="123" rx="4.5" ry="6" fill="#d9a86a"/></g>
     <!-- رأس -->
     <circle cx="300" cy="78" r="27" fill="#ffdcc4"/>
     <path d="M273 74 q6 -26 27 -26 q21 0 27 26 q-10 -12 -27 -12 q-17 0 -27 12" fill="url(#hair)"/>
     <path d="M328 70 q10 6 8 20 q-6 -8 -10 -10" fill="url(#hair)"/>
+    <path d="M330 78 q14 10 10 30 q-6 -14 -14 -18 z" fill="url(#hair)"/>
+    <path d="M276 84 q-4 14 0 26 q-8 -8 -6 -26 z" fill="url(#hair)"/>
+    <path d="M283 62 q10 -6 20 -2" stroke="#8a5a3a" stroke-width="1.6" fill="none" opacity=".7"/>
     <!-- عيون -->
-    <ellipse cx="290" cy="80" rx="5.4" ry="6.4" fill="#fff"/><ellipse cx="310" cy="80" rx="5.4" ry="6.4" fill="#fff"/>
-    <ellipse cx="290" cy="81" rx="3.6" ry="4.6" fill="#4a2f22"/><ellipse cx="310" cy="81" rx="3.6" ry="4.6" fill="#4a2f22"/>
-    <circle cx="291.4" cy="79" r="1.4" fill="#fff"/><circle cx="311.4" cy="79" r="1.4" fill="#fff"/>
+    <ellipse cx="290" cy="80" rx="6.6" ry="7.6" fill="#fff"/><ellipse cx="310" cy="80" rx="6.6" ry="7.6" fill="#fff"/>
+    <ellipse cx="290" cy="81" rx="4.4" ry="5.6" fill="#5b3a26"/><ellipse cx="310" cy="81" rx="4.4" ry="5.6" fill="#5b3a26"/>
+    <ellipse cx="290" cy="83" rx="3.2" ry="3" fill="#2f1c12"/><ellipse cx="310" cy="83" rx="3.2" ry="3" fill="#2f1c12"/>
+    <circle cx="291.6" cy="78.6" r="1.7" fill="#fff"/><circle cx="311.6" cy="78.6" r="1.7" fill="#fff"/>
+    <circle cx="288.6" cy="84" r="1" fill="#fff" opacity=".8"/><circle cx="308.6" cy="84" r="1" fill="#fff" opacity=".8"/>
+    <path d="M283 74 q7 -3 13 -1" stroke="#3a2114" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M304 73 q7 -2 13 1" stroke="#3a2114" stroke-width="2.2" fill="none" stroke-linecap="round"/>
     <g id="lids"><rect x="283" y="73" width="14" height="7" rx="3" fill="#ffdcc4"/><rect x="303" y="73" width="14" height="7" rx="3" fill="#ffdcc4"/></g>
     <g id="brows"><path d="M284 71 q6 -3 12 0" stroke="#6b3d26" stroke-width="2" fill="none"/><path d="M304 71 q6 -3 12 0" stroke="#6b3d26" stroke-width="2" fill="none"/></g>
     <circle cx="282" cy="89" r="4" fill="#ff9d94" opacity=".55"/><circle cx="318" cy="89" r="4" fill="#ff9d94" opacity=".55"/>
@@ -354,6 +364,7 @@ function pushLog(t) {
 /* ===== المسرح ===== */
 function mountStage() {
   $('stage').innerHTML = STAGE;
+  showTool('cut');
 }
 function setGirl(state) {
   const g = document.getElementById('girl');
