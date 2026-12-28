@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junior 4 · Model 1 — Video Walkthrough</title>
+<style>:root{--bg:#f3f6fc;--c:#fff;--fg:#172f5b;--g:#e0a030;--s:#dce8ff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1729;--c:#1a2640;--fg:#eef2fb;--s:#2c4272}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Verdana,sans-serif}main{max-width:680px;margin:auto;padding:16px}
+h1{text-align:center}section{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:16px;margin:18px 0;text-align:center}h2{font-size:1.1rem;margin:0}
+.f{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px 0}b{background:var(--s);border-radius:10px;padding:6px 12px;animation:pop .5s var(--d,0s) both}
+i{color:var(--g);font-size:1.6rem;font-style:normal;animation:nudge 1s infinite}.d{position:relative;border:2px solid var(--g);border-radius:8px;padding:4px 10px}.hi{background:var(--g);color:#14203a}
+small{position:absolute;top:110%;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--fg)}.gap{height:42px}
+.bar .t{border-bottom:3px solid var(--g)}.bar div+div{display:flex}.bar span{flex:1;border:2px solid var(--g);padding:8px}
+.sq{width:90px;height:90px;border:5px solid var(--g);margin:12px auto;display:grid;place-items:center}table{margin:auto;border-collapse:collapse}td,th{border:2px solid var(--g);padding:6px 14px}
+button{font:inherit;background:var(--fg);color:var(--c);border:0;border-radius:20px;padding:6px 18px;cursor:pointer}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}@keyframes nudge{50%{transform:translateX(5px)}}@keyframes cheer{50%{transform:scale(1.25)}}
+.done{animation:cheer .5s;background:#2e9e5b;color:#fff}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+summary{display:inline-block;background:var(--fg);color:var(--c);border-radius:20px;padding:6px 18px;cursor:pointer;margin-top:10px}section{display:none}section.on{display:block}.k,.c,.w{border-radius:10px;padding:8px 12px;text-align:left;margin:10px 0;background:var(--s)}.w{border:2px dashed var(--g)}
+
+/* ===== video player ===== */
+html,body{height:100%}
+body{overflow:hidden;background:var(--bg)}
+.wrap{max-width:760px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:10px 10px 8px;box-sizing:border-box}
+.head{display:flex;align-items:center;gap:8px;padding:2px 4px 8px;font-size:.72rem;letter-spacing:.12em;color:var(--g);font-weight:700}
+.head .sp{flex:1}
+.head .live{color:var(--fg);opacity:.55;letter-spacing:0;font-weight:400;font-size:.72rem}
+.stage{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+section{display:none;background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:16px;
+ text-align:center;width:100%;max-height:100%;overflow:auto}
+section.on{display:block;animation:cardin .4s ease both}
+@keyframes cardin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.qnum{margin:0 0 8px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}
+h2{font-size:1.12rem;margin:0 0 6px;line-height:1.35}
+.blk{opacity:0;transform:translateY(10px);transition:opacity .38s ease,transform .38s ease}
+.blk.on{opacity:1;transform:none}
+.controls{display:flex;align-items:center;gap:8px;padding:10px 4px 2px}
+.controls button{background:var(--fg);color:var(--c);border:0;border-radius:12px;padding:8px 12px;font:inherit;font-size:.86rem;
+ font-weight:700;cursor:pointer;min-width:44px}
+.controls button.ghost{background:var(--s);color:var(--fg)}
+.seekwrap{flex:1;display:flex;align-items:center;gap:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;background:var(--s);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--g);border:2px solid #fff;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--g);border:2px solid #fff;cursor:pointer}
+.time{font-size:.76rem;font-variant-numeric:tabular-nums;color:var(--fg);opacity:.75;min-width:86px;text-align:center}
+.note{display:none;text-align:center;font-size:.76rem;opacity:.7;padding:4px 0 0}
+@media(max-width:420px){
+ h2{font-size:1rem}
+ section{padding:12px 12px 14px}
+ .controls{gap:6px}
+ .controls button{padding:8px 10px;min-width:40px;font-size:.8rem}
+ .time{min-width:74px;font-size:.7rem}
+ .head{font-size:.64rem}
+}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+/* static fallback: everything visible, no motion */
+body.static{overflow:auto}
+body.static .stage{display:block;overflow:visible}
+body.static section{display:block;margin:0 0 14px;max-height:none;overflow:visible}
+body.static .blk{opacity:1;transform:none}
+body.static .controls{display:none}
+body.static .note{display:block}
+body.static .wrap{height:auto}
+</style></head><body>
+<div class="wrap">
+ <div class="head"><span>JUNIOR 4 · MODEL 1</span><span class="sp"></span><span class="live" id="live">auto-playing · no sound</span></div>
+ <div class="stage" id="stage"></div>
+ <div class="note">Reduced motion is on, so the whole walkthrough is shown as one static page.</div>
+ <div class="controls">
+  <button id="pp" title="Play / pause" aria-label="Play or pause">⏸</button>
+  <button id="rst" class="ghost" title="Restart" aria-label="Restart">↺</button>
+  <div class="seekwrap"><input id="seek" type="range" min="0" max="1" step="0.05" value="0" aria-label="Seek"></div>
+  <span class="time" id="time">0:00 / 0:00</span>
+  <button id="spd" class="ghost" title="Speed" aria-label="Playback speed">1×</button>
+ </div>
+</div>
+<script>
+const SCENES = [{"n": 1, "h2": "Round 66,749 to the nearest thousand", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Rounding to thousands: look only at the hundreds digit (5–9 up, 0–4 stay).</div>", "d": 5.61}, {"h": "<p>💡 Look at the neighbor on the right. 5 or more: go up!</p>", "d": 4.27}, {"h": "<div class=\"f\"><span class=\"d\">6</span><span class=\"d\">6</span><span class=\"d hi\">7<small>⬆<br>7 ≥ 5</small></span><span class=\"d\">4</span><span class=\"d\">9</span></div><div class=\"gap\"></div><div class=\"f\"><b style=\"--d:0.0s\">66,749</b><i>➜</i><b style=\"--d:0.35s\">round up ⬆</b><i>➜</i><b style=\"--d:0.7s\">67,000</b></div><p><b class=\"done\" style=\"display:inline-block\">✅ a) 67,000</b></p><div class=\"c\">🔍 <strong>Check:</strong> 66,749 is between 66,000 and 67,000, and it is closer to 67,000.</div><div class=\"w\">⚠️ <strong>Watch out:</strong> Do not look at the tens or ones first.</div>", "d": 7.5}]}, {"n": 2, "h2": "Round 4581 to the nearest hundred", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Rounding to hundreds: look only at the tens digit.</div>", "d": 4.6}, {"h": "<p>💡 Check the tens digit.</p>", "d": 2.97}, {"h": "<div class=\"f\"><span class=\"d\">4</span><span class=\"d\">5</span><span class=\"d hi\">8<small>⬆<br>8 ≥ 5</small></span><span class=\"d\">1</span></div><div class=\"gap\"></div><div class=\"f\"><b style=\"--d:0.0s\">4,581</b><i>➜</i><b style=\"--d:0.35s\">round up ⬆</b><i>➜</i><b style=\"--d:0.7s\">4,600</b></div><p><b class=\"done\" style=\"display:inline-block\">✅ b) 4600</b></p><div class=\"c\">🔍 <strong>Check:</strong> 4,581 is between 4,500 and 4,600. It is closer to 4,600.</div><div class=\"w\">⚠️ <strong>Watch out:</strong> 4,500 is wrong because 81 is more than half of 100.</div>", "d": 7.5}]}, {"n": 3, "h2": "Which digit is in the thousands place in 874,631?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Each place is 10 times the place on its right.</div>", "d": 4.44}, {"h": "<p>💡 Count from the right: ones, tens, hundreds, thousands.</p>", "d": 4.35}, {"h": "<div class=\"f\"><span class=\"d\">8</span><span class=\"d\">7</span><span class=\"d hi\">4<small>⬆<br>thousands</small></span><span class=\"d\">6</span><span class=\"d\">3</span><span class=\"d\">1</span></div><div class=\"gap\"></div><p><b class=\"done\" style=\"display:inline-block\">✅ b) 4</b></p><div class=\"c\">🔍 <strong>Check:</strong> 874,631 = 870,000 + 4,000 + 631</div><div class=\"w\">⚠️ <strong>Watch out:</strong> Count from the right, not from the left.</div>", "d": 7.5}]}, {"n": 4, "h2": "5,328 ants, 2,164 are females. How many males?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Total = females + males, so males = total − females.</div>", "d": 4.69}, {"h": "<p>💡 Take the females away from all the ants.</p>", "d": 3.76}, {"h": "<div class=\"bar\"><div class=\"t\">All ants: 5,328</div><div><span>Females 2,164</span><span class=\"hi\">Males ?</span></div></div>", "d": 3.47}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">5,328</b><i>➜</i><b style=\"--d:0.35s\">− 2,164</b><i>➜</i><b style=\"--d:0.7s\">3,164</b></div>", "d": 3.6}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 3,164 male ants</b></p>", "d": 2.71}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 3,164 + 2,164 = 5,328 ✔</div>", "d": 3.34}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Do not add: males must be fewer than all the ants.</div>", "d": 4.69}]}, {"n": 5, "h2": "404 − 247 = ?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Break 247 into 200 + 40 + 7 and subtract each part.</div>", "d": 4.65}, {"h": "<p>💡 Subtract in small jumps.</p>", "d": 3.09}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">404</b><i>➜</i><b style=\"--d:0.35s\">−200 → 204</b><i>➜</i><b style=\"--d:0.7s\">−40 → 164</b><i>➜</i><b style=\"--d:1.0499999999999998s\">−7 → 157</b></div>", "d": 4.19}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ c) 157</b></p>", "d": 2.34}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 157 + 247 = 404 ✔</div>", "d": 3.09}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Do not take the smaller digit from the bigger one in each column.</div>", "d": 5.32}]}, {"n": 6, "h2": "A square has a perimeter of 20 cm. Side = ?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Perimeter of a square = 4 × side, so side = perimeter ÷ 4.</div>", "d": 4.94}, {"h": "<p>💡 4 equal sides, so share 20 into 4.</p>", "d": 3.51}, {"h": "<div class=\"sq\">? cm</div>", "d": 3.37}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">20</b><i>➜</i><b style=\"--d:0.35s\">÷ 4</b><i>➜</i><b style=\"--d:0.7s\">5 cm</b></div>", "d": 3.26}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ a) 5</b></p>", "d": 2.25}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 5 + 5 + 5 + 5 = 20 ✔</div>", "d": 3.22}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Do not multiply 20 by 4.</div>", "d": 3.6}]}, {"n": 7, "h2": "A square has a side of 8 cm. Perimeter = ?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Perimeter is the distance around the shape.</div>", "d": 4.31}, {"h": "<p>💡 Walk around all 4 sides.</p>", "d": 3.09}, {"h": "<div class=\"sq\">8 cm</div>", "d": 3.37}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">8+8+8+8</b><i>➜</i><b style=\"--d:0.35s\">32 cm</b></div>", "d": 3.35}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ d) 32</b></p>", "d": 2.29}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 32 ÷ 4 = 8 ✔</div>", "d": 2.88}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 8 × 8 = 64 is the area, not the perimeter.</div>", "d": 4.35}]}, {"n": 8, "h2": "1,232 Zalabya sold, 876 in the morning. How many later?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Sold in total = morning + rest of the day.</div>", "d": 4.27}, {"h": "<p>💡 Whole minus one part gives the other part.</p>", "d": 3.85}, {"h": "<div class=\"bar\"><div class=\"t\">Whole day: 1,232</div><div><span>Morning 876</span><span class=\"hi\">Rest ?</span></div></div>", "d": 3.39}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">1,232</b><i>➜</i><b style=\"--d:0.35s\">− 876</b><i>➜</i><b style=\"--d:0.7s\">356</b></div>", "d": 3.43}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 356 pieces</b></p>", "d": 2.5}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 876 + 356 = 1,232 ✔</div>", "d": 3.18}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Line up ones, tens and hundreds when you subtract.</div>", "d": 4.69}]}, {"n": 9, "h2": "35 is 5 times which number?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> “5 times a number” means 5 × number. Division undoes it.</div>", "d": 4.86}, {"h": "<p>💡 5 equal boxes make 35.</p>", "d": 3.01}, {"h": "<div class=\"f\"><span class=\"d\">7</span><span class=\"d\">7</span><span class=\"d\">7</span><span class=\"d\">7</span><span class=\"d\">7</span></div>", "d": 3.01}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">35</b><i>➜</i><b style=\"--d:0.35s\">÷ 5</b><i>➜</i><b style=\"--d:0.7s\">7</b></div>", "d": 3.14}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ b) 7</b></p>", "d": 2.25}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 5 × 7 = 35 ✔</div>", "d": 2.88}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 35 − 5 = 30 is wrong: times is not “more than”.</div>", "d": 4.56}]}, {"n": 10, "h2": "Which is a factor of 20: 5, 3, 7 or 9?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> A factor fits into a number exactly, with no remainder.</div>", "d": 4.81}, {"h": "<p>💡 A factor divides with nothing left.</p>", "d": 3.55}, {"h": "<div class=\"f\"><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span></div>", "d": 2.97}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">20 ÷ 5</b><i>➜</i><b style=\"--d:0.35s\">4, remainder 0</b></div>", "d": 3.68}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ a) 5</b></p>", "d": 2.25}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 4 × 5 = 20 ✔ (3, 7 and 9 leave remainders)</div>", "d": 4.14}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Factors are not bigger than the number.</div>", "d": 4.23}]}, {"n": 11, "h2": "Remainder of 57 ÷ 8 = ?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Dividend = divisor × quotient + remainder.</div>", "d": 4.27}, {"h": "<p>💡 Make 7 groups of 8. What is left?</p>", "d": 3.47}, {"h": "<div class=\"f\"><span class=\"d\">8</span><span class=\"d\">8</span><span class=\"d\">8</span><span class=\"d\">8</span><span class=\"d\">8</span><span class=\"d\">8</span><span class=\"d\">8</span></div>", "d": 3.09}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">7 × 8 = 56</b><i>➜</i><b style=\"--d:0.35s\">57 − 56</b><i>➜</i><b style=\"--d:0.7s\">1 left</b></div>", "d": 3.85}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ c) 1</b></p>", "d": 2.25}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 8 × 7 + 1 = 57 ✔</div>", "d": 3.05}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 7 is the quotient, not the remainder. The remainder is less than 8.</div>", "d": 5.4}]}, {"n": 12, "h2": "Write an equation: 7 times the number 5", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> An equation has an equals sign. A letter stands for the unknown.</div>", "d": 5.19}, {"h": "<p>💡 “Times” means multiply.</p>", "d": 3.05}, {"h": "<div class=\"f\"><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span><span class=\"d\">5</span></div>", "d": 3.09}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">n = 7 × 5</b><i>➜</i><b style=\"--d:0.35s\">n = 35</b></div>", "d": 3.47}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ n = 35</b></p>", "d": 2.34}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 35 ÷ 7 = 5 ✔</div>", "d": 2.88}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 7 + 5 means “7 more than 5”, not “7 times”.</div>", "d": 4.39}]}, {"n": 13, "h2": "G.C.F. of 21 and 14", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> G.C.F. is the Greatest Common Factor.</div>", "d": 4.06}, {"h": "<p>💡 List the factors, then pick the biggest shared one.</p>", "d": 4.23}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">21 → 1, 3, <u>7</u>, 21</b></div>", "d": 3.47}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">14 → 1, 2, <u>7</u>, 14</b></div>", "d": 3.47}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 7</b></p>", "d": 2.2}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 21 ÷ 7 = 3 and 14 ÷ 7 = 2 ✔</div>", "d": 3.51}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 1 is common too, but it is not the greatest.</div>", "d": 4.44}]}, {"n": 14, "h2": "864 rooms on 8 floors. Rooms per floor?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Equal sharing means division.</div>", "d": 3.72}, {"h": "<p>💡 Split 864 into easy parts.</p>", "d": 3.18}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">800 ÷ 8 = 100</b></div>", "d": 3.35}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">64 ÷ 8 = 8</b></div>", "d": 3.22}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">100 + 8</b><i>➜</i><b style=\"--d:0.35s\">108</b></div>", "d": 3.26}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 108 rooms</b></p>", "d": 2.46}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 108 × 8 = 864 ✔</div>", "d": 3.01}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> 100 + 8 = 108, not 18. Keep the place value.</div>", "d": 4.44}]}, {"n": 15, "h2": "6 people each won 145 pounds. Total?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Equal groups mean multiplication.</div>", "d": 3.89}, {"h": "<p>💡 Split 145 into 100, 40 and 5.</p>", "d": 3.3}, {"h": "<table><tr><th>×</th><th>100</th><th>40</th><th>5</th></tr><tr><th>6</th><td>600</td><td>240</td><td>30</td></tr></table>", "d": 3.87}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">600+240+30</b><i>➜</i><b style=\"--d:0.35s\">870</b></div>", "d": 3.39}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 870 pounds</b></p>", "d": 2.5}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 870 ÷ 6 = 145 ✔</div>", "d": 3.01}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Remember all three parts: 100, 40 and 5.</div>", "d": 4.27}]}, {"n": 16, "h2": "92 pencils for 4 students. How many each?", "blocks": [{"h": "<div class=\"k\">📌 <strong>Key idea:</strong> Equal sharing means division: total ÷ people.</div>", "d": 4.39}, {"h": "<p>💡 Share 80 first, then 12.</p>", "d": 3.09}, {"h": "<div class=\"f\"><span class=\"d\">23</span><span class=\"d\">23</span><span class=\"d\">23</span><span class=\"d\">23</span></div>", "d": 3.14}, {"h": "<div class=\"f\"><b style=\"--d:0.0s\">80÷4 = 20</b><i>➜</i><b style=\"--d:0.35s\">12÷4 = 3</b><i>➜</i><b style=\"--d:0.7s\">20+3 = 23</b></div>", "d": 3.98}, {"h": "<p><b class=\"done\" style=\"display:inline-block\">✅ 23 pencils</b></p>", "d": 2.5}, {"h": "<div class=\"c\">🔍 <strong>Check:</strong> 23 × 4 = 92 ✔</div>", "d": 2.92}, {"h": "<div class=\"w\">⚠️ <strong>Watch out:</strong> Do not forget to share the last 12 pencils.</div>", "d": 4.39}]}];
+const SCALE = 0.6927;
+</script>
+<script>
+(function(){
+'use strict';
+var stage=document.getElementById('stage'), seek=document.getElementById('seek'), timeEl=document.getElementById('time'),
+    pp=document.getElementById('pp'), spdBtn=document.getElementById('spd');
+var reduce=false;
+try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches }catch(e){}
+
+/* one card per question; every block stays hidden until its moment */
+var starts=[], total=0, beats=[];
+SCENES.forEach(function(sc,qi){
+  var s=document.createElement('section');
+  var h='<p class="qnum">Question '+sc.n+' of 16</p><h2>'+sc.h2+'</h2>';
+  sc.blocks.forEach(function(b,j){ h+='<div class="blk" data-q="'+qi+'" data-b="'+j+'">'+b.h+'</div>' });
+  s.innerHTML=h; stage.appendChild(s);
+});
+/* timeline: a moment to read the question, then one slot per block */
+SCENES.forEach(function(sc,qi){
+  starts.push(total);
+  total += 1.2;
+  sc.blocks.forEach(function(b,j){ beats.push({q:qi,b:j,at:total}); total += b.d*SCALE });
+});
+var TOTAL=total;
+seek.max=TOTAL;
+var AT={};
+beats.forEach(function(x){ AT[x.q+':'+x.b]=x.at });
+
+function fmt(x){ x=Math.max(0,Math.round(x)); return Math.floor(x/60)+':'+String(x%60).padStart(2,'0') }
+function currentQ(t){ var q=0; for(var i=0;i<starts.length;i++) if(t>=starts[i]) q=i; return q }
+var shown=-1;
+function render(t){
+  var q=currentQ(t);
+  if(q!==shown){
+    var secs=stage.querySelectorAll('section');
+    for(var i=0;i<secs.length;i++) secs[i].classList.toggle('on',i===q);
+    shown=q;
+  }
+  var blocks=stage.querySelectorAll('section.on .blk');
+  for(var i=0;i<blocks.length;i++){
+    var key=blocks[i].getAttribute('data-q')+':'+blocks[i].getAttribute('data-b');
+    blocks[i].classList.toggle('on', t>=(AT[key]||0));
+  }
+  seek.value=t;
+  timeEl.textContent=fmt(t)+' / '+fmt(TOTAL);
+}
+
+/* reduced motion: no moving picture, the whole walkthrough as one static page */
+if(reduce){
+  document.body.classList.add('static');
+  stage.querySelectorAll('section').forEach(function(s){ s.classList.add('on') });
+  stage.querySelectorAll('.blk').forEach(function(b){ b.classList.add('on') });
+  document.getElementById('live').textContent='static view · reduced motion';
+  timeEl.textContent=fmt(TOTAL);
+  return;
+}
+
+var t=0, playing=true, speed=1, last=0;
+function tick(now){
+  if(!last) last=now;
+  var dt=(now-last)/1000; last=now;
+  if(playing){
+    t+=dt*speed;
+    if(t>=TOTAL){ t=TOTAL; playing=false; pp.textContent='▶' }
+    render(t);
+  }
+  requestAnimationFrame(tick);
+}
+pp.onclick=function(){
+  if(t>=TOTAL){ t=0; playing=true; pp.textContent='⏸'; render(t); return }
+  playing=!playing; pp.textContent=playing?'⏸':'▶';
+};
+document.getElementById('rst').onclick=function(){ t=0; playing=true; pp.textContent='⏸'; render(0) };
+spdBtn.onclick=function(){ speed=speed===1?1.5:1; spdBtn.textContent=(speed===1?'1×':'1.5×') };
+seek.oninput=function(){ t=+seek.value; render(t) };
+document.addEventListener('keydown',function(e){
+  if(e.key===' '||e.code==='Space'){ e.preventDefault(); pp.click() }
+  else if(e.key==='ArrowRight'){ t=Math.min(TOTAL,t+5); render(t) }
+  else if(e.key==='ArrowLeft'){ t=Math.max(0,t-5); render(t) }
+});
+render(0);
+requestAnimationFrame(tick);
+})();
+</script>
+</body></html>
