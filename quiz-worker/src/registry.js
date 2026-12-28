@@ -7,6 +7,7 @@
    كل ده متخزن في تخزين الكائن نفسه، فالأرقام بتفضل موجودة بعد أي إعادة نشر. */
 
 export const ROOM_TTL = 6 * 60 * 1000;        /* غرفة من غير نبض ٦ دقايق = مش شغالة */
+export const SESS_TTL = 30 * 1000;            /* جلسة لعب من غير نبض ٣٠ ثانية = مش شغالة */
 const SEEN_TTL = 45 * 24 * 3600e3;            /* الزائر يفضل معروف ٤٥ يوم (مايتحسبش جديد) */
 const SEEN_MAX = 20000;
 const DAYS_MAX = 60;
@@ -93,6 +94,36 @@ export function onlineNow(s, now) {
   return n;
 }
 
+/* ===== نبض الجلسات: أي صفحة لعب (كورة أو مطبخ) بتبعت حالتها كل ٥ ثواني =====
+   الجلسة بتموت لوحدها بعد ٣٠ ثانية من غير نبض، فمفيش أي حاجة قديمة بتفضل معروضة. */
+export function sessEntry(body, now) {
+  const names = Array.isArray(body.names) ? body.names : [];
+  const score = Array.isArray(body.score) ? body.score : [];
+  return {
+    sid: String(body.sid || '').slice(0, 40),
+    page: String(body.page || 'football').slice(0, 12),
+    mode: String(body.mode || 'solo').slice(0, 10),
+    names: [0, 1].map(i => String(names[i] || '').slice(0, 18)),
+    bank: String(body.bank || '').slice(0, 40),
+    q: String(body.q || '').slice(0, 80),
+    score: [0, 1].map(i => +score[i] || 0),
+    started: +body.started || now,
+    seenAt: now
+  };
+}
+
+/* الجلسات الشغالة: اللي اتبعتلها نبض في آخر ٣٠ ثانية بس */
+export function liveSessions(sess, now) {
+  const out = [];
+  for (const k in sess) {
+    const x = sess[k];
+    if (!x || now - (x.seenAt || 0) > SESS_TTL) continue;
+    out.push(x);
+  }
+  out.sort((a, b) => b.seenAt - a.seenAt);
+  return out;
+}
+
 export function roomEntry(body, now) {
   const players = Array.isArray(body.players) ? body.players : [null, null];
   return {
@@ -158,12 +189,14 @@ export class Registry {
     this.state.blockConcurrencyWhile(async () => {
       this.s = (await this.state.storage.get('stats')) || blankStats();
       this.rooms = (await this.state.storage.get('rooms')) || {};
+      this.sess = (await this.state.storage.get('sess')) || {};
     });
   }
 
   async load() {
     if (!this.s) this.s = (await this.state.storage.get('stats')) || blankStats();
     if (!this.rooms) this.rooms = (await this.state.storage.get('rooms')) || {};
+    if (!this.sess) this.sess = (await this.state.storage.get('sess')) || {};
   }
 
   async fetch(req) {
@@ -183,6 +216,15 @@ export class Registry {
       /* تنضيف الغرف الميتة مع كل نبض: مفيش حد بيسأل عنها خلاص */
       for (const c in this.rooms) if (now - (this.rooms[c].seenAt || 0) > ROOM_TTL) delete this.rooms[c];
       await this.state.storage.put('rooms', this.rooms);
+      return out({ ok: true });
+    }
+
+    if (p === '/sess') {
+      const e = sessEntry(body, now);
+      if (!e.sid) return out({ ok: false, e: 'sid' }, 400);
+      this.sess[e.sid] = e;
+      for (const k in this.sess) if (now - (this.sess[k].seenAt || 0) > SESS_TTL) delete this.sess[k];
+      await this.state.storage.put('sess', this.sess);
       return out({ ok: true });
     }
 
@@ -240,12 +282,13 @@ export class Registry {
 
     if (p === '/diag') {
       /* since = وقت أول حدث اتسجل في العدّادات (مش عدد ولا أسماء): بيأكد إن العدّ شغال */
-      return out({ ok: true, rooms: liveRooms(this.rooms, now).length, since: this.s.first || 0 });
+      return out({ ok: true, rooms: liveRooms(this.rooms, now).length, sessions: liveSessions(this.sess, now).length, since: this.s.first || 0 });
     }
 
     if (p === '/live') {
       const rooms = liveRooms(this.rooms, now);
-      return out({ ok: true, rooms, stats: publicStats(this.s, now), now });
+      const sessions = liveSessions(this.sess, now);
+      return out({ ok: true, rooms, sessions, stats: publicStats(this.s, now), now });
     }
 
     /* مفتاح توقيع جلسة اللوحة: بيتولد هنا مرة واحدة ويفضل في التخزين.
