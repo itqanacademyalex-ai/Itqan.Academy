@@ -468,7 +468,7 @@ $('bOnline').onclick = async () => {
 };
 
 function openSocket(names) {
-  const url = (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/q/k/ws?code=' + roomCode;
+  const url = (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/q/k/ws?code=' + roomCode + '&role=' + (mode === 'host' ? 'h' : 'g');
   ws = new WebSocket(url);
   ws.onopen = () => { if (mode === 'guest') ws.send(JSON.stringify({ t: 'hi', name: names[1] })) };
   ws.onmessage = (ev) => {
