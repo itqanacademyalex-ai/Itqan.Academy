@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junior 5 · Model 1 — Full Solutions</title>
+<style>:root{--bg:#f3f6fc;--c:#fff;--fg:#172f5b;--g:#e0a030;--s:#dce8ff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1729;--c:#1a2640;--fg:#eef2fb;--s:#2c4272}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Verdana,sans-serif}main{max-width:680px;margin:auto;padding:16px}
+h1{text-align:center}section{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:16px;margin:18px 0;text-align:center}h2{font-size:1.1rem;margin:0}
+.f{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px 0}b{background:var(--s);border-radius:10px;padding:6px 12px;animation:pop .5s var(--d,0s) both}
+i{color:var(--g);font-size:1.6rem;font-style:normal;animation:nudge 1s infinite}.d{position:relative;border:2px solid var(--g);border-radius:8px;padding:4px 10px}.hi{background:var(--g);color:#14203a}
+small{position:absolute;top:110%;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--fg)}.gap{height:42px}
+.bar .t{border-bottom:3px solid var(--g)}.bar div+div{display:flex}.bar span{flex:1;border:2px solid var(--g);padding:8px}
+.sq{width:90px;height:90px;border:5px solid var(--g);margin:12px auto;display:grid;place-items:center}table{margin:auto;border-collapse:collapse}td,th{border:2px solid var(--g);padding:6px 14px}
+button{font:inherit;background:var(--fg);color:var(--c);border:0;border-radius:20px;padding:6px 18px;cursor:pointer}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}@keyframes nudge{50%{transform:translateX(5px)}}@keyframes cheer{50%{transform:scale(1.25)}}
+.done{animation:cheer .5s;background:#2e9e5b;color:#fff}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+summary{display:inline-block;background:var(--fg);color:var(--c);border-radius:20px;padding:6px 18px;cursor:pointer;margin-top:10px}section{display:none;margin:0 0 12px}section.on{display:block}.k,.c,.w{border-radius:10px;padding:8px 12px;text-align:left;margin:10px 0;background:var(--s)}.w{border:2px dashed var(--g)}
+button:disabled{opacity:.35;cursor:default}
+/* ===== one question per page ===== */
+html,body{min-height:100%}
+body{font-size:17px}
+main{max-width:720px;padding:18px 14px 96px}
+.hero{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:18px 16px;text-align:center;margin-bottom:14px}
+.hero .eyebrow{margin:0 0 6px;font-size:.72rem;letter-spacing:.14em;color:var(--g);font-weight:700}
+.hero h1{margin:0 0 6px;font-size:1.4rem;line-height:1.25}
+.hero .sub{margin:0;font-size:.85rem;opacity:.8}
+.jump{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 0}
+.jump a{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;
+ border-radius:10px;background:var(--s);color:var(--fg);text-decoration:none;font-size:.82rem;font-weight:700;border:1px solid transparent}
+.jump a:hover,.jump a:focus{border-color:var(--g)}
+.printbtn{margin-top:14px;font:inherit;background:var(--fg);color:var(--c);border:0;border-radius:20px;padding:8px 20px;cursor:pointer}
+.qnum{margin:0 0 8px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}
+section{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:18px 16px;text-align:center}
+section.on{display:block;animation:cardin .3s ease both}
+@keyframes cardin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+small{width:150px;white-space:normal;text-align:center;font-size:.72rem;line-height:1.3}
+footer{text-align:center;font-size:.75rem;opacity:.65;margin-top:18px;line-height:1.7}
+.nav{position:fixed;inset-inline:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:10px;
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);
+ backdrop-filter:blur(8px);border-top:1px solid var(--s)}
+.nav button{font:inherit;font-weight:700;background:var(--fg);color:var(--c);border:0;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:.9rem}
+.nav .cnt{font-size:.85rem;font-variant-numeric:tabular-nums;min-width:64px;text-align:center;opacity:.8}
+@media(max-width:420px){
+ body{font-size:16px}
+ main{padding:12px 10px 92px}
+ .hero h1{font-size:1.2rem}
+ .hero{padding:14px 12px}
+ section{padding:14px 12px}
+ .f{gap:6px}
+ b{padding:5px 9px}
+ .sq{width:74px;height:74px}
+ td,th{padding:5px 9px}
+}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+/* ===== print: exactly one question per A4 page ===== */
+@page{size:A4;margin:10mm}
+@media print{
+ :root{--bg:#fff;--c:#fff;--fg:#172f5b;--s:#eef3fb}
+ html,body{background:#fff;font-size:10pt}
+ main{max-width:none;padding:0}
+ .no-print,.hero,.jump,.printbtn,.nav,footer{display:none!important}
+ section{display:block!important;page-break-after:always;break-after:page;
+  page-break-inside:avoid;break-inside:avoid;margin:0;padding:0;border:0;border-radius:0;
+  box-shadow:none;max-height:none;overflow:visible}
+ section:last-of-type{page-break-after:auto;break-after:auto}
+ h2{font-size:12.5pt;margin:2mm 0}
+ .qnum{font-size:7.5pt;margin:0 0 1.5mm}
+ .f{margin:2mm 0;gap:4px}
+ b{padding:1mm 2.5mm;border-radius:2mm}
+ i{font-size:12pt}
+ .k,.c,.w{padding:1.5mm 3mm;margin:2mm 0;border-radius:2mm}
+ .sq{width:22mm;height:22mm;border-width:1mm;margin:2mm auto}
+ td,th{padding:1mm 3mm;font-size:9pt}
+ .d{padding:.6mm 2mm;border-width:1.2px}
+ small{font-size:7pt;width:34mm}
+ *{animation:none!important;opacity:1!important;transform:none!important}
+ a{color:inherit;text-decoration:none}
+}
+</style></head><body>
+<main>
+ <div class="hero">
+  <p class="eyebrow">MATHEMATICS · JUNIOR 5 · TERM 1</p>
+  <h1>Model 1 — Full Solutions</h1>
+  <p class="sub">All 17 questions, one per page: key idea, the working, the answer, a check and the common slip.</p>
+  <div class="jump"><a href="#q1" data-i="1">1</a><a href="#q2" data-i="2">2</a><a href="#q3" data-i="3">3</a><a href="#q4" data-i="4">4</a><a href="#q5" data-i="5">5</a><a href="#q6" data-i="6">6</a><a href="#q7" data-i="7">7</a><a href="#q8" data-i="8">8</a><a href="#q9" data-i="9">9</a><a href="#q10" data-i="10">10</a><a href="#q11" data-i="11">11</a><a href="#q12" data-i="12">12</a><a href="#q13" data-i="13">13</a><a href="#q14" data-i="14">14</a><a href="#q15" data-i="15">15</a><a href="#q16" data-i="16">16</a><a href="#q17" data-i="17">17</a></div>
+  <button class="printbtn" onclick="window.print()">🖨 Print / Save as PDF</button>
+ </div>
+<section id="q1">
+ <p class="qnum">Question 1 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>4 thousandths + 3 thousandths = ____ thousandths</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Thousandths are a unit of their own, so add the counts and keep the unit.</div>
+ <div class="f"><b style="--d:0s">4 thousandths</b><i>+</i><b style="--d:.3s">3 thousandths</b><i>➜</i><b style="--d:.6s">7 thousandths</b></div>
+ <p><b class="done" style="display:inline-block">✅ a) 7</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 0.004 + 0.003 = 0.007, and 0.007 is 7 thousandths.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Do not write 7,000. That is seven thousands, not seven thousandths.</div>
+</section>
+<section id="q2">
+ <p class="qnum">Question 2 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>The value of the digit 7 in the number 5.167 is</h2>
+ <div class="k">📌 <strong>Key idea:</strong> After the decimal point the places are tenths, hundredths, thousandths.</div>
+ <div class="f"><b style="--d:0s">5 . 1 6 7</b></div><div class="f"><b style="--d:.3s">tenths</b><b style="--d:.5s">hundredths</b><b style="--d:.7s">thousandths</b></div>
+ <p><b class="done" style="display:inline-block">✅ d) 0.007</b></p>
+ <div class="c">🔍 <strong>Check:</strong> The 7 is the third digit after the point, so it is worth 7 thousandths.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> 0.07 is the value of the 6, not the 7.</div>
+</section>
+<section id="q3">
+ <p class="qnum">Question 3 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>Estimate 0.7 + 0.5 by rounding to the nearest whole number</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Round each number to the nearest whole number first, then add.</div>
+ <div class="f"><b style="--d:0s">0.7 ➜ 1</b><i>+</i><b style="--d:.3s">0.5 ➜ 1</b><i>➜</i><b style="--d:.6s">2</b></div>
+ <p><b class="done" style="display:inline-block">✅ a) 2</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 0.7 is closer to 1, and 0.5 rounds up to 1. 1 + 1 = 2.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Do not add first: 0.7 + 0.5 = 1.2, and that is not what the question asks.</div>
+</section>
+<section id="q4">
+ <p class="qnum">Question 4 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>3.405 < ____</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Compare whole numbers first, then the digits after the point.</div>
+ <div class="f"><b style="--d:0s">3.405</b><i>&lt;</i><b style="--d:.3s">5.240</b></div><div class="f"><b style="--d:.5s">2.678 ✗</b><b style="--d:.6s">3.240 ✗</b><b style="--d:.7s">3.333 ✗</b></div>
+ <p><b class="done" style="display:inline-block">✅ b) 5.240</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 5 is bigger than 3, so 5.240 is the only number greater than 3.405.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> The other three all start with 2 or 3, so they are smaller than 3.405.</div>
+</section>
+<section id="q5">
+ <p class="qnum">Question 5 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>360 × 0.1 =</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Multiplying by 0.1 is the same as dividing by 10.</div>
+ <div class="f"><b style="--d:0s">360 × 0.1</b><i>➜</i><b style="--d:.3s">360 ÷ 10</b><i>➜</i><b style="--d:.6s">36</b></div>
+ <p><b class="done" style="display:inline-block">✅ c) 36</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 36 ÷ 10 = 3.6, and 3.6 × 10 = 36. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Do not add a zero. Multiplying by 0.1 makes the number smaller.</div>
+</section>
+<section id="q6">
+ <p class="qnum">Question 6 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>The number whose prime factors are 2, 2 and 5</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Multiply the prime factors together to get the number.</div>
+ <div class="f"><b style="--d:0s">2 × 2 = 4</b><i>➜</i><b style="--d:.3s">4 × 5 = 20</b></div>
+ <p><b class="done" style="display:inline-block">✅ d) 20</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 20 = 2 × 2 × 5, and 2 and 5 are both prime.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> 12 = 2 × 2 × 3, so its prime factors are 2, 2 and 3, not 5.</div>
+</section>
+<section id="q7">
+ <p class="qnum">Question 7 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>x + 2.45 = 7.1 is called</h2>
+ <div class="k">📌 <strong>Key idea:</strong> An equation always has an equals sign. An expression has no equals sign.</div>
+ <div class="f"><b style="--d:0s">x + 2.45 = 7.1</b><i>has =</i><b style="--d:.4s">an equation</b></div>
+ <p><b class="done" style="display:inline-block">✅ a) an equation</b></p>
+ <div class="c">🔍 <strong>Check:</strong> There is an equals sign, so it is an equation.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> x + 2.45 alone would be an expression, because nothing is equal to anything.</div>
+</section>
+<section id="q8">
+ <p class="qnum">Question 8 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>The rule of the pattern: 2, 5, 8, 11 is</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Find how much each term grows by, then add that amount to the term before.</div>
+ <div class="f"><b style="--d:0s">2</b><i>+3</i><b style="--d:.3s">5</b><i>+3</i><b style="--d:.6s">8</b><i>+3</i><b style="--d:.9s">11</b></div>
+ <p><b class="done" style="display:inline-block">✅ b) n + 3</b></p>
+ <div class="c">🔍 <strong>Check:</strong> Each term is 3 more than the one before it, so the rule is add 3.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> n + 2 would give 2, 4, 6, 8, and that is not this pattern.</div>
+</section>
+<section id="q9">
+ <p class="qnum">Question 9 of 17 · Section 1 · Choose the correct answer</p>
+ <h2>0.7 m = ____ cm</h2>
+ <div class="k">📌 <strong>Key idea:</strong> One metre is 100 centimetres, so multiply by 100.</div>
+ <div class="f"><b style="--d:0s">0.7 × 100</b><i>➜</i><b style="--d:.3s">70</b></div>
+ <p><b class="done" style="display:inline-block">✅ b) 70</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 70 ÷ 100 = 0.7. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Multiplying by 10 gives 7, and that is wrong. Metres to centimetres is times 100.</div>
+</section>
+<section id="q10">
+ <p class="qnum">Question 10 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Amira saved 17.28 pounds. Her sister saved 12.23 pounds. Find the total with them.</h2>
+ <div class="k">📌 <strong>Key idea:</strong> A total means addition. Line up the decimal points.</div>
+ <div class="f"><b style="--d:0s">17.28</b><i>+</i><b style="--d:.3s">12.23</b><i>➜</i><b style="--d:.6s">29.51</b></div>
+ <p><b class="done" style="display:inline-block">✅ 29.51 pounds</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 29.51 − 12.23 = 17.28. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Line up the points. 8 hundredths plus 3 hundredths is 11 hundredths, so carry one.</div>
+</section>
+<section id="q11">
+ <p class="qnum">Question 11 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Selim had 43.75 L.E. He spent 37.05 L.E. Find the remainder with him.</h2>
+ <div class="k">📌 <strong>Key idea:</strong> A remainder after spending means subtraction.</div>
+ <div class="f"><b style="--d:0s">43.75</b><i>−</i><b style="--d:.3s">37.05</b><i>➜</i><b style="--d:.6s">6.70</b></div>
+ <p><b class="done" style="display:inline-block">✅ 6.70 L.E.</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 6.70 + 37.05 = 43.75. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Borrow carefully: 5 minus 0 is 5, 7 minus 0 is 7, then 3 minus 7 needs a borrow.</div>
+</section>
+<section id="q12">
+ <p class="qnum">Question 12 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Ali drives his car for 60 km per day. How many kilometres will he drive in 123 days?</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Equal groups of 60, repeated 123 times, means multiplication.</div>
+ <div class="f"><b style="--d:0s">60 × 123</b><i>➜</i><b style="--d:.3s">6 × 123 = 738</b><i>➜</i><b style="--d:.7s">7,380</b></div>
+ <p><b class="done" style="display:inline-block">✅ 7,380 km</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 7,380 ÷ 123 = 60. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> 60 is 6 tens, so work out 6 × 123 and then add the zero.</div>
+</section>
+<section id="q13">
+ <p class="qnum">Question 13 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Find the result of: 3.1 × 3.7</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Multiply as if there were no points, then put back two decimal places.</div>
+ <div class="f"><b style="--d:0s">31 × 37 = 1,147</b><i>➜</i><b style="--d:.4s">11.47</b></div>
+ <p><b class="done" style="display:inline-block">✅ 11.47</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 11.47 ÷ 3.7 = 3.1. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> One decimal place in each number means two decimal places in the answer.</div>
+</section>
+<section id="q14">
+ <p class="qnum">Question 14 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Find: 2,425 ÷ 11</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Divide, then write the quotient and what is left over as the remainder.</div>
+ <div class="f"><b style="--d:0s">11 × 220 = 2,420</b><i>➜</i><b style="--d:.4s">2,425 − 2,420 = 5</b></div>
+ <p><b class="done" style="display:inline-block">✅ 220 remainder 5</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 220 × 11 + 5 = 2,425. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> The remainder must be less than the divisor. 5 is less than 11, so it is right.</div>
+</section>
+<section id="q15">
+ <p class="qnum">Question 15 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Find the greatest common factor (G.C.F) of the two numbers: 15 and 35</h2>
+ <div class="k">📌 <strong>Key idea:</strong> List the factors of each number, then pick the biggest one they share.</div>
+ <div class="f"><b style="--d:0s">15 ➜ 1, 3, <u>5</u>, 15</b></div><div class="f"><b style="--d:.3s">35 ➜ 1, 5, <u>7</u>, 35</b></div>
+ <p><b class="done" style="display:inline-block">✅ 5</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 15 ÷ 5 = 3 and 35 ÷ 5 = 7. Both divide exactly.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> 1 is a common factor too, but it is not the greatest one.</div>
+</section>
+<section id="q16">
+ <p class="qnum">Question 16 of 17 · Section 2 · Answer the following questions</p>
+ <h2>If D − 2.405 = 3.712, then D =</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Undo the subtraction by adding the same number to both sides.</div>
+ <div class="f"><b style="--d:0s">D = 3.712 + 2.405</b><i>➜</i><b style="--d:.4s">6.117</b></div>
+ <p><b class="done" style="display:inline-block">✅ D = 6.117</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 6.117 − 2.405 = 3.712. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Do not subtract again. To find the whole, add the part back.</div>
+</section>
+<section id="q17">
+ <p class="qnum">Question 17 of 17 · Section 2 · Answer the following questions</p>
+ <h2>Evaluate: 34 ÷ 10 + 0.1 × 4.2</h2>
+ <div class="k">📌 <strong>Key idea:</strong> Divide and multiply before you add.</div>
+ <div class="f"><b style="--d:0s">34 ÷ 10 = 3.4</b><b style="--d:.3s">0.1 × 4.2 = 0.42</b><i>➜</i><b style="--d:.7s">3.82</b></div>
+ <p><b class="done" style="display:inline-block">✅ 3.82</b></p>
+ <div class="c">🔍 <strong>Check:</strong> 3.4 + 0.42 = 3.82. Correct.</div>
+ <div class="w">⚠️ <strong>Watch out:</strong> Working from left to right without the rules gives a wrong answer. Divide and multiply first.</div>
+</section>
+ <footer>Braem Taibbah Azharian Language Institute · Mathematics · Junior 5<br>Model 1 · Term 1 revision · answers match the book's answer key (page 23)</footer>
+</main>
+<nav class="nav no-print">
+ <button id="back" aria-label="Previous question">← Back</button>
+ <span class="cnt" id="cnt">1 / 17</span>
+ <button id="next" aria-label="Next question">Next →</button>
+</nav>
+<script>
+(function(){
+'use strict';
+var secs=[].slice.call(document.querySelectorAll('main > section'));
+var i=0, cnt=document.getElementById('cnt'), back=document.getElementById('back'), next=document.getElementById('next');
+function go(n){
+  i=Math.max(0,Math.min(secs.length-1,n));
+  secs.forEach(function(s,k){ s.classList.toggle('on',k===i) });
+  cnt.textContent=(i+1)+' / '+secs.length;
+  back.disabled=!i; next.disabled=i===secs.length-1;
+  scrollTo(0,0);
+}
+back.onclick=function(){ go(i-1) };
+next.onclick=function(){ go(i+1) };
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight') go(i+1);
+  else if(e.key==='ArrowLeft') go(i-1);
+});
+[].slice.call(document.querySelectorAll('.jump a')).forEach(function(a){
+  a.addEventListener('click',function(ev){ ev.preventDefault(); go(+a.getAttribute('data-i')-1) });
+});
+/* deep link: #q7 opens that question */
+var m=String(location.hash||'').match(/^#q(\d+)$/);
+go(m?+m[1]-1:0);
+})();
+</script>
+</body></html>
