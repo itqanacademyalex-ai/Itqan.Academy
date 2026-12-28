@@ -28,7 +28,7 @@ const MAP = [
   ['lang', 'Junior 2', ['j2']],
   ['lang', 'Junior 3', ['prim3']],
   ['lang', 'Junior 4', []],
-  ['lang', 'Junior 5', ['g5']],
+  ['lang', 'Junior 5', ['g5', 'sci5t1']],
   ['lang', 'Junior 6', ['j6']],
   ['lang', 'Middle 1', ['prep1']],
   ['ar', 'خامسة ابتدائي', ['ar5t1', 'soc5t1']]
@@ -76,8 +76,9 @@ function lessonGroups(k) {
 
 /* اسم المادة: تحت «لغات» المادة اسمها Math (بنوك لغات كلها ماث)، وتحت «عربي»
    الاسم من عنوان البنك نفسه (لغة عربية / دراسات اجتماعية). */
+const SUBJ_NAME = { sci5t1: 'Science' };
 function subjectOf(k, branch) {
-  if (branch === 'lang') return L('Math', 'Math');
+  if (branch === 'lang') return SUBJ_NAME[k] || L('Math', 'Math');
   const m = splitLabel(labelOf(k));
   return (m && m.subject) || labelOf(k);
 }
@@ -344,3 +345,5 @@ if ($('pickflow')) {
     if (badge) badge.style.display = (tp.value === 'pdf') ? 'inline-flex' : 'none';
   });
 }
+
+export { build, lessonsFor, subjectOf, splitLabel, model as _model };
