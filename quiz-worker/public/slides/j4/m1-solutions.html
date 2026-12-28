@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junior 4 · Model 1 — Full Solutions</title>
+<style>:root{--bg:#f3f6fc;--c:#fff;--fg:#172f5b;--g:#e0a030;--s:#dce8ff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1729;--c:#1a2640;--fg:#eef2fb;--s:#2c4272}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Verdana,sans-serif}main{max-width:680px;margin:auto;padding:16px}
+h1{text-align:center}section{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:16px;margin:18px 0;text-align:center}h2{font-size:1.1rem;margin:0}
+.f{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px 0}b{background:var(--s);border-radius:10px;padding:6px 12px;animation:pop .5s var(--d,0s) both}
+i{color:var(--g);font-size:1.6rem;font-style:normal;animation:nudge 1s infinite}.d{position:relative;border:2px solid var(--g);border-radius:8px;padding:4px 10px}.hi{background:var(--g);color:#14203a}
+small{position:absolute;top:110%;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--fg)}.gap{height:42px}
+.bar .t{border-bottom:3px solid var(--g)}.bar div+div{display:flex}.bar span{flex:1;border:2px solid var(--g);padding:8px}
+.sq{width:90px;height:90px;border:5px solid var(--g);margin:12px auto;display:grid;place-items:center}table{margin:auto;border-collapse:collapse}td,th{border:2px solid var(--g);padding:6px 14px}
+button{font:inherit;background:var(--fg);color:var(--c);border:0;border-radius:20px;padding:6px 18px;cursor:pointer}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}@keyframes nudge{50%{transform:translateX(5px)}}@keyframes cheer{50%{transform:scale(1.25)}}
+.done{animation:cheer .5s;background:#2e9e5b;color:#fff}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+summary{display:inline-block;background:var(--fg);color:var(--c);border-radius:20px;padding:6px 18px;cursor:pointer;margin-top:10px}section{display:block;margin:0 0 14px}section.on{display:block}.k,.c,.w{border-radius:10px;padding:8px 12px;text-align:left;margin:10px 0;background:var(--s)}.w{border:2px dashed var(--g)}
+
+/* ===== one scrolling solutions page ===== */
+/* everything is visible from the first paint: no slide-in animations on a reading page */
+b,i,.done{animation:none!important}
+body{font-size:17px}
+main{max-width:720px;padding:18px 14px 40px}
+.hero{background:var(--c);border-radius:16px;border-top:6px solid var(--g);padding:18px 16px;text-align:center;margin-bottom:16px}
+.hero .eyebrow{margin:0 0 6px;font-size:.72rem;letter-spacing:.14em;color:var(--g);font-weight:700}
+.hero h1{margin:0 0 6px;font-size:1.45rem;line-height:1.25}
+.hero .sub{margin:0;font-size:.86rem;opacity:.8}
+.jump{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 0}
+.jump a{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;
+ border-radius:10px;background:var(--s);color:var(--fg);text-decoration:none;font-size:.82rem;font-weight:700;border:1px solid transparent}
+.jump a:hover,.jump a:focus{border-color:var(--g)}
+.printbtn{margin-top:14px;font:inherit;background:var(--fg);color:var(--c);border:0;border-radius:20px;padding:8px 20px;cursor:pointer}
+.qnum{margin:0 0 8px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}
+section{scroll-margin-top:12px}
+footer{text-align:center;font-size:.76rem;opacity:.65;margin-top:22px;line-height:1.7}
+@media(max-width:420px){
+ body{font-size:16px}
+ main{padding:12px 10px 32px}
+ .hero h1{font-size:1.2rem}
+ .hero{padding:14px 12px}
+ section{padding:14px 12px}
+ .f{gap:6px}
+ b{padding:5px 9px}
+ .sq{width:74px;height:74px}
+ td,th{padding:5px 9px}
+}
+/* ===== print ===== */
+@media print{
+ :root{--bg:#fff;--c:#fff;--fg:#172f5b;--s:#eef3fb}
+ body{background:#fff;font-size:11.5pt}
+ main{max-width:none;padding:0}
+ .no-print{display:none!important}
+ .hero{border:0;border-top:4px solid #e0a030;padding:0 0 10px;margin-bottom:10px}
+ .hero h1{font-size:18pt}
+ section{break-inside:avoid;page-break-inside:avoid;border:1px solid #c9d6ea;border-top:4px solid #e0a030;
+  box-shadow:none;margin:0 0 8mm;padding:10pt}
+ h2{font-size:12pt}
+ .k,.c,.w{background:#f4f7fd}
+ *{animation:none!important;opacity:1!important;transform:none!important}
+ a{color:inherit;text-decoration:none}
+}
+</style></head><body><main>
+<header class="hero">
+<p class="eyebrow">MATHEMATICS · JUNIOR 4 · TERM 1</p>
+<h1>Model 1 — Full Solutions</h1>
+<p class="sub">All 16 questions, worked step by step: key idea, the working, the answer, a check and the common slip.</p>
+<div class="jump no-print"><a href="#q1">1</a><a href="#q2">2</a><a href="#q3">3</a><a href="#q4">4</a><a href="#q5">5</a><a href="#q6">6</a><a href="#q7">7</a><a href="#q8">8</a><a href="#q9">9</a><a href="#q10">10</a><a href="#q11">11</a><a href="#q12">12</a><a href="#q13">13</a><a href="#q14">14</a><a href="#q15">15</a><a href="#q16">16</a></div>
+<button class="printbtn no-print" onclick="print()">🖨 Print / Save as PDF</button>
+</header>
+<section id="q1"><p class="qnum">Question 1 of 16</p><h2>Round 66,749 to the nearest thousand</h2><div class="k">📌 <strong>Key idea:</strong> Rounding to thousands: look only at the hundreds digit (5–9 up, 0–4 stay).</div><p>💡 Look at the neighbor on the right. 5 or more: go up!</p><div class="f"><span class="d">6</span><span class="d">6</span><span class="d hi">7<small>⬆<br>7 ≥ 5</p></span><span class="d">4</span><span class="d">9</span></div><div class="gap"></div><div class="f"><b style="--d:0.0s">66,749</b><i>➜</i><b style="--d:0.35s">round up ⬆</b><i>➜</i><b style="--d:0.7s">67,000</b></div><p><b class="done" style="display:inline-block">✅ a) 67,000</b></p><div class="c">🔍 <strong>Check:</strong> 66,749 is between 66,000 and 67,000, and it is closer to 67,000.</div><div class="w">⚠️ <strong>Watch out:</strong> Do not look at the tens or ones first.</div></section>
+<section id="q2"><p class="qnum">Question 2 of 16</p><h2>Round 4581 to the nearest hundred</h2><div class="k">📌 <strong>Key idea:</strong> Rounding to hundreds: look only at the tens digit.</div><p>💡 Check the tens digit.</p><div class="f"><span class="d">4</span><span class="d">5</span><span class="d hi">8<small>⬆<br>8 ≥ 5</p></span><span class="d">1</span></div><div class="gap"></div><div class="f"><b style="--d:0.0s">4,581</b><i>➜</i><b style="--d:0.35s">round up ⬆</b><i>➜</i><b style="--d:0.7s">4,600</b></div><p><b class="done" style="display:inline-block">✅ b) 4600</b></p><div class="c">🔍 <strong>Check:</strong> 4,581 is between 4,500 and 4,600. It is closer to 4,600.</div><div class="w">⚠️ <strong>Watch out:</strong> 4,500 is wrong because 81 is more than half of 100.</div></section>
+<section id="q3"><p class="qnum">Question 3 of 16</p><h2>Which digit is in the thousands place in 874,631?</h2><div class="k">📌 <strong>Key idea:</strong> Each place is 10 times the place on its right.</div><p>💡 Count from the right: ones, tens, hundreds, thousands.</p><div class="f"><span class="d">8</span><span class="d">7</span><span class="d hi">4<small>⬆<br>thousands</p></span><span class="d">6</span><span class="d">3</span><span class="d">1</span></div><div class="gap"></div><p><b class="done" style="display:inline-block">✅ b) 4</b></p><div class="c">🔍 <strong>Check:</strong> 874,631 = 870,000 + 4,000 + 631</div><div class="w">⚠️ <strong>Watch out:</strong> Count from the right, not from the left.</div></section>
+<section id="q4"><p class="qnum">Question 4 of 16</p><h2>5,328 ants, 2,164 are females. How many males?</h2><div class="k">📌 <strong>Key idea:</strong> Total = females + males, so males = total − females.</div><p>💡 Take the females away from all the ants.</p><div class="bar"><div class="t">All ants: 5,328</div><div><span>Females 2,164</span><span class="hi">Males ?</span></div></div><div class="f"><b style="--d:0.0s">5,328</b><i>➜</i><b style="--d:0.35s">− 2,164</b><i>➜</i><b style="--d:0.7s">3,164</b></div><p><b class="done" style="display:inline-block">✅ 3,164 male ants</b></p><div class="c">🔍 <strong>Check:</strong> 3,164 + 2,164 = 5,328 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Do not add: males must be fewer than all the ants.</div></section>
+<section id="q5"><p class="qnum">Question 5 of 16</p><h2>404 − 247 = ?</h2><div class="k">📌 <strong>Key idea:</strong> Break 247 into 200 + 40 + 7 and subtract each part.</div><p>💡 Subtract in small jumps.</p><div class="f"><b style="--d:0.0s">404</b><i>➜</i><b style="--d:0.35s">−200 → 204</b><i>➜</i><b style="--d:0.7s">−40 → 164</b><i>➜</i><b style="--d:1.0499999999999998s">−7 → 157</b></div><p><b class="done" style="display:inline-block">✅ c) 157</b></p><div class="c">🔍 <strong>Check:</strong> 157 + 247 = 404 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Do not take the smaller digit from the bigger one in each column.</div></section>
+<section id="q6"><p class="qnum">Question 6 of 16</p><h2>A square has a perimeter of 20 cm. Side = ?</h2><div class="k">📌 <strong>Key idea:</strong> Perimeter of a square = 4 × side, so side = perimeter ÷ 4.</div><p>💡 4 equal sides, so share 20 into 4.</p><div class="sq">? cm</div><div class="f"><b style="--d:0.0s">20</b><i>➜</i><b style="--d:0.35s">÷ 4</b><i>➜</i><b style="--d:0.7s">5 cm</b></div><p><b class="done" style="display:inline-block">✅ a) 5</b></p><div class="c">🔍 <strong>Check:</strong> 5 + 5 + 5 + 5 = 20 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Do not multiply 20 by 4.</div></section>
+<section id="q7"><p class="qnum">Question 7 of 16</p><h2>A square has a side of 8 cm. Perimeter = ?</h2><div class="k">📌 <strong>Key idea:</strong> Perimeter is the distance around the shape.</div><p>💡 Walk around all 4 sides.</p><div class="sq">8 cm</div><div class="f"><b style="--d:0.0s">8+8+8+8</b><i>➜</i><b style="--d:0.35s">32 cm</b></div><p><b class="done" style="display:inline-block">✅ d) 32</b></p><div class="c">🔍 <strong>Check:</strong> 32 ÷ 4 = 8 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 8 × 8 = 64 is the area, not the perimeter.</div></section>
+<section id="q8"><p class="qnum">Question 8 of 16</p><h2>1,232 Zalabya sold, 876 in the morning. How many later?</h2><div class="k">📌 <strong>Key idea:</strong> Sold in total = morning + rest of the day.</div><p>💡 Whole minus one part gives the other part.</p><div class="bar"><div class="t">Whole day: 1,232</div><div><span>Morning 876</span><span class="hi">Rest ?</span></div></div><div class="f"><b style="--d:0.0s">1,232</b><i>➜</i><b style="--d:0.35s">− 876</b><i>➜</i><b style="--d:0.7s">356</b></div><p><b class="done" style="display:inline-block">✅ 356 pieces</b></p><div class="c">🔍 <strong>Check:</strong> 876 + 356 = 1,232 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Line up ones, tens and hundreds when you subtract.</div></section>
+<section id="q9"><p class="qnum">Question 9 of 16</p><h2>35 is 5 times which number?</h2><div class="k">📌 <strong>Key idea:</strong> “5 times a number” means 5 × number. Division undoes it.</div><p>💡 5 equal boxes make 35.</p><div class="f"><span class="d">7</span><span class="d">7</span><span class="d">7</span><span class="d">7</span><span class="d">7</span></div><div class="f"><b style="--d:0.0s">35</b><i>➜</i><b style="--d:0.35s">÷ 5</b><i>➜</i><b style="--d:0.7s">7</b></div><p><b class="done" style="display:inline-block">✅ b) 7</b></p><div class="c">🔍 <strong>Check:</strong> 5 × 7 = 35 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 35 − 5 = 30 is wrong: times is not “more than”.</div></section>
+<section id="q10"><p class="qnum">Question 10 of 16</p><h2>Which is a factor of 20: 5, 3, 7 or 9?</h2><div class="k">📌 <strong>Key idea:</strong> A factor fits into a number exactly, with no remainder.</div><p>💡 A factor divides with nothing left.</p><div class="f"><span class="d">5</span><span class="d">5</span><span class="d">5</span><span class="d">5</span></div><div class="f"><b style="--d:0.0s">20 ÷ 5</b><i>➜</i><b style="--d:0.35s">4, remainder 0</b></div><p><b class="done" style="display:inline-block">✅ a) 5</b></p><div class="c">🔍 <strong>Check:</strong> 4 × 5 = 20 ✔ (3, 7 and 9 leave remainders)</div><div class="w">⚠️ <strong>Watch out:</strong> Factors are not bigger than the number.</div></section>
+<section id="q11"><p class="qnum">Question 11 of 16</p><h2>Remainder of 57 ÷ 8 = ?</h2><div class="k">📌 <strong>Key idea:</strong> Dividend = divisor × quotient + remainder.</div><p>💡 Make 7 groups of 8. What is left?</p><div class="f"><span class="d">8</span><span class="d">8</span><span class="d">8</span><span class="d">8</span><span class="d">8</span><span class="d">8</span><span class="d">8</span></div><div class="f"><b style="--d:0.0s">7 × 8 = 56</b><i>➜</i><b style="--d:0.35s">57 − 56</b><i>➜</i><b style="--d:0.7s">1 left</b></div><p><b class="done" style="display:inline-block">✅ c) 1</b></p><div class="c">🔍 <strong>Check:</strong> 8 × 7 + 1 = 57 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 7 is the quotient, not the remainder. The remainder is less than 8.</div></section>
+<section id="q12"><p class="qnum">Question 12 of 16</p><h2>Write an equation: 7 times the number 5</h2><div class="k">📌 <strong>Key idea:</strong> An equation has an equals sign. A letter stands for the unknown.</div><p>💡 “Times” means multiply.</p><div class="f"><span class="d">5</span><span class="d">5</span><span class="d">5</span><span class="d">5</span><span class="d">5</span><span class="d">5</span><span class="d">5</span></div><div class="f"><b style="--d:0.0s">n = 7 × 5</b><i>➜</i><b style="--d:0.35s">n = 35</b></div><p><b class="done" style="display:inline-block">✅ n = 35</b></p><div class="c">🔍 <strong>Check:</strong> 35 ÷ 7 = 5 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 7 + 5 means “7 more than 5”, not “7 times”.</div></section>
+<section id="q13"><p class="qnum">Question 13 of 16</p><h2>G.C.F. of 21 and 14</h2><div class="k">📌 <strong>Key idea:</strong> G.C.F. is the Greatest Common Factor.</div><p>💡 List the factors, then pick the biggest shared one.</p><div class="f"><b style="--d:0.0s">21 → 1, 3, <u>7</u>, 21</b></div><div class="f"><b style="--d:0.0s">14 → 1, 2, <u>7</u>, 14</b></div><p><b class="done" style="display:inline-block">✅ 7</b></p><div class="c">🔍 <strong>Check:</strong> 21 ÷ 7 = 3 and 14 ÷ 7 = 2 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 1 is common too, but it is not the greatest.</div></section>
+<section id="q14"><p class="qnum">Question 14 of 16</p><h2>864 rooms on 8 floors. Rooms per floor?</h2><div class="k">📌 <strong>Key idea:</strong> Equal sharing means division.</div><p>💡 Split 864 into easy parts.</p><div class="f"><b style="--d:0.0s">800 ÷ 8 = 100</b></div><div class="f"><b style="--d:0.0s">64 ÷ 8 = 8</b></div><div class="f"><b style="--d:0.0s">100 + 8</b><i>➜</i><b style="--d:0.35s">108</b></div><p><b class="done" style="display:inline-block">✅ 108 rooms</b></p><div class="c">🔍 <strong>Check:</strong> 108 × 8 = 864 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> 100 + 8 = 108, not 18. Keep the place value.</div></section>
+<section id="q15"><p class="qnum">Question 15 of 16</p><h2>6 people each won 145 pounds. Total?</h2><div class="k">📌 <strong>Key idea:</strong> Equal groups mean multiplication.</div><p>💡 Split 145 into 100, 40 and 5.</p><table><tr><th>×</th><th>100</th><th>40</th><th>5</th></tr><tr><th>6</th><td>600</td><td>240</td><td>30</td></tr></table><div class="f"><b style="--d:0.0s">600+240+30</b><i>➜</i><b style="--d:0.35s">870</b></div><p><b class="done" style="display:inline-block">✅ 870 pounds</b></p><div class="c">🔍 <strong>Check:</strong> 870 ÷ 6 = 145 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Remember all three parts: 100, 40 and 5.</div></section>
+<section id="q16"><p class="qnum">Question 16 of 16</p><h2>92 pencils for 4 students. How many each?</h2><div class="k">📌 <strong>Key idea:</strong> Equal sharing means division: total ÷ people.</div><p>💡 Share 80 first, then 12.</p><div class="f"><span class="d">23</span><span class="d">23</span><span class="d">23</span><span class="d">23</span></div><div class="f"><b style="--d:0.0s">80÷4 = 20</b><i>➜</i><b style="--d:0.35s">12÷4 = 3</b><i>➜</i><b style="--d:0.7s">20+3 = 23</b></div><p><b class="done" style="display:inline-block">✅ 23 pencils</b></p><div class="c">🔍 <strong>Check:</strong> 23 × 4 = 92 ✔</div><div class="w">⚠️ <strong>Watch out:</strong> Do not forget to share the last 12 pencils.</div></section>
+<footer>Braem Taibbah Azharian Language Institute · Mathematics · Junior 4<br>Model 1 · Term 1 revision · answers match the book's answer key (page 23)</footer>
+</main></body></html>
