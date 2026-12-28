@@ -8,12 +8,13 @@ import {
 } from './room.js';
 import { ensureBanks, BANKS, banksVersion } from './quiz-data.js';
 import { BankStore } from './bankstore.js';
+import { KitchenRoom } from './kroom.js';
 import { Registry } from './registry.js';
 import { ADMIN_PATH, handleAdmin, adminShell } from './admin.js';
 import { wmMark } from './wm.js';
 import { codeId, ANON, SEED_HASH, sha256 } from './licenses.js';
 
-export { BankStore, Registry };
+export { BankStore, Registry, KitchenRoom };
 
 /* ===== حماية البنوك =====
    بنوك الأسئلة مفيش منها نسخة في المستودع ولا في الصفحة. الخادم بيقراها من مخزن واحد
@@ -169,6 +170,51 @@ export default {
       const code = String(url.searchParams.get('code') || '').toUpperCase();
       if (!CODE_RE.test(code)) return json({ ok: false, e: 'code' }, 400, origin);
       return env.QUIZ.get(env.QUIZ.idFromName(code)).fetch(req);
+    }
+
+    /* ===== تحدي المطبخ: لعبة موازية للعبة الكورة ومستقلة عنها تمامًا =====
+       نفس بنوك الأسئلة ونفس محرك الأسئلة، وغرفة أونلاين لوحدها (ترحيل بس: مفيش حالة لعب على السيرفر).
+       مفيش أي مسار هنا بيلمس أي حاجة في لعبة الكورة. */
+    if ((url.pathname === '/kitchen' || url.pathname === '/kitchen/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (!env.ASSETS) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const r = await env.ASSETS.fetch(new Request(new URL('/kitchen.html', url).toString(), { method: 'GET', headers: req.headers }));
+      if (!r.ok) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const h = new Headers(r.headers);
+      h.set('Content-Type', 'text/html; charset=utf-8');
+      h.set('Cache-Control', 'no-store');
+      h.set('X-Robots-Tag', 'noindex');
+      return new Response(r.body, { status: 200, headers: h });
+    }
+
+    if (url.pathname === '/q/k/new' && req.method === 'POST') {
+      if (!ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('knew:' + ipOf(req), Date.now(), 60, 600000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      for (let i = 0; i < 6; i++) {
+        const code = randomCode();
+        const r = await env.KROOM.get(env.KROOM.idFromName('k' + code)).fetch('https://kroom/init', { method: 'POST', body: JSON.stringify({ code }) });
+        const j = await r.json().catch(() => ({}));
+        if (j && j.ok) return json({ ok: true, code }, 200, origin);
+      }
+      return json({ ok: false, e: 'busy' }, 503, origin);
+    }
+
+    if (url.pathname === '/q/k/room') {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('kroom:' + ipOf(req), Date.now(), 180, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      const code = String(url.searchParams.get('code') || '').toUpperCase();
+      if (!CODE_RE.test(code)) return json({ ok: false, e: 'code' }, 400, origin);
+      const r = await env.KROOM.get(env.KROOM.idFromName('k' + code)).fetch('https://kroom/peek');
+      const j = await r.json().catch(() => ({ ok: false, e: 'noroom' }));
+      return json(j, 200, origin);
+    }
+
+    if (url.pathname === '/q/k/ws') {
+      if (req.headers.get('Upgrade') !== 'websocket') return json({ ok: false, e: 'ws' }, 426);
+      if (!ORIGINS.includes(origin)) return json({ ok: false, e: 'origin' }, 403, origin);
+      if (!rateOk('kws:' + ipOf(req), Date.now(), 120, 60000)) return json({ ok: false, e: 'slow' }, 429, origin);
+      const code = String(url.searchParams.get('code') || '').toUpperCase();
+      if (!CODE_RE.test(code)) return json({ ok: false, e: 'code' }, 400, origin);
+      return env.KROOM.get(env.KROOM.idFromName('k' + code)).fetch(req);
     }
     /* الصفحة بكود معلّم: العلامة المخفية بتتحقن في المصدر اللي بيتقدّم للجهاز ده بس */
     if ((url.pathname === '/' || url.pathname === '/index.html') && req.method === 'GET') {
