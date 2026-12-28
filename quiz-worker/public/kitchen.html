@@ -1494,7 +1494,7 @@ function drawBetween() {
     h += '<div class="brow' + (lead ? ' lead' : '') + '">' +
       '<span class="bn">' + esc(sideName(sd)) + '</span>' +
       '<span class="bst">' + starTxt(ms[sd]) + '</span>' +
-      '<span class="btot">' + S.stars[sd] + ' stars in the championship · ' + S.wins[sd] + (S.wins[sd] === 1 ? ' win' : ' wins') + '</span></div>';
+      '<span class="btot">' + (S.stars[sd] === 1 ? '1 star' : S.stars[sd] + ' stars') + ' in the championship · ' + S.wins[sd] + (S.wins[sd] === 1 ? ' win' : ' wins') + '</span></div>';
   }
   $('brows').innerHTML = h;
   const bn = $('bNext');
