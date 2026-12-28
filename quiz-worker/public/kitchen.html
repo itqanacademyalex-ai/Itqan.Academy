@@ -119,7 +119,7 @@ select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
     <div class="qwrap">
       <div class="qbar"><i id="qfill"></i></div>
       <div class="qmeta"><span id="qleft">٢٠ث</span><span class="fast" id="qfast">أول ٥ ثواني = مكوّنين</span></div>
-      <div class="qtext" id="qtext">…</div>
+      <div class="qtext" id="qtext" dir="auto">…</div>
     </div>
     <div class="grids" id="grids"></div>
     <div class="log" id="log"></div>
@@ -355,7 +355,7 @@ function draw() {
     h += '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '">' +
       '<div class="gh"><b>' + nameOf(s) + '</b><span>' + (locked ? ('متقفل ' + AR(left) + 'ث') : (STATIONS[Math.min(S.st[s], 4)].n)) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
-    for (let i = 0; i < o.length && i < 4; i++) h += '<button class="ab" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
+    for (let i = 0; i < o.length && i < 4; i++) h += '<button class="ab" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
     h += '</div></div>';
   }
   $('grids').innerHTML = h;
