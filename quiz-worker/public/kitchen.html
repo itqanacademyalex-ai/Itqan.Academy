@@ -301,6 +301,11 @@ body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
 .toast.show{opacity:1}
 .flyig{position:fixed;z-index:70;width:36px;height:36px;pointer-events:none}
 .flytool svg{width:100%;height:100%;stroke:#ffd166;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 4px #0008)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;
+  line-height:1.04;margin:0 .16em;font-size:.95em;transform:translateY(-.04em);white-space:nowrap}
+.fr>span{font-style:normal;padding:0 .2em}
+.fr>.fn{border-bottom:1.6px solid currentColor;padding-bottom:.03em}
+.fr>.fd{padding-top:.03em}
 .win{font-size:clamp(21px,5.6vw,29px);font-weight:900;color:#ffd28a;text-align:center}
 .plates{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
 </style>
@@ -398,6 +403,17 @@ const TLABEL = { mul: 'Multiplication', add: 'Add & Subtract', div: 'Division', 
 const $ = id => document.getElementById(id);
 const AR = n => String(n);
 const ARW = n => String(n);
+/* every fraction on screen is drawn stacked (numerator over a bar over denominator), never as "3/4".
+   Mixed numbers keep the whole part in front ("1" then the fraction), negatives keep the sign on top. */
+const FR = (function () {
+  const one = t => t.replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) =>
+    '<span class="fr"><span class="fn">' + a + '</span><span class="fd">' + b + '</span></span>');
+  return function (html) {
+    const s = html == null ? '' : String(html);
+    if (s.indexOf('/') < 0) return s;
+    return s.split(/(<[^>]*>)/).map(p => (p && p.charAt(0) === '<') ? p : one(p)).join('');
+  };
+})();
 
 /* ===== the stage: kitchen + girl + tools ===== */
 const STAGE = `
@@ -1297,8 +1313,8 @@ function draw() {
   }
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
-  if (S.q) $('qtext').innerHTML = S.q.q + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '');
-  { const qh = S.q ? S.q.q + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '') : '';
+  if (S.q) $('qtext').innerHTML = FR(S.q.q) + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '');
+  { const qh = S.q ? FR(S.q.q) + (S.gold ? ' <span class="goldbadge">Golden ingredient 🥇</span>' : '') : '';
     ['pq0','pq1'].forEach(id => { const el = $(id); if (el) el.innerHTML = qh }); }
   const now = Date.now();
   const seats = (mode === 'local') ? [0, 1] : [mySeat];
@@ -1311,8 +1327,8 @@ function draw() {
     const mk = (S.marks && S.marks[s]) || null;
     const hid = S.hide[s] || [];
     for (let i = 0; i < o.length && i < 4; i++) {
-      if (hid.indexOf(i) >= 0) { h += '<button class="ab" disabled style="opacity:.22;text-decoration:line-through" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>'; continue }
-      h += '<button class="ab' + (mk && mk.i === i ? (mk.ok ? ' ok' : ' no') : '') + '" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
+      if (hid.indexOf(i) >= 0) { h += '<button class="ab" disabled style="opacity:.22;text-decoration:line-through" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + FR(o[i]) + '</button>'; continue }
+      h += '<button class="ab' + (mk && mk.i === i ? (mk.ok ? ' ok' : ' no') : '') + '" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + FR(o[i]) + '</button>';
     }
     return h + '</div></div>';
   };
@@ -1325,7 +1341,7 @@ function draw() {
   drawRace();
   syncFire();
   syncFinal();
-  $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">No events yet</div>';
+  $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + FR(e.t) + '</div>').join('') || '<div style="opacity:.6">No events yet</div>';
   tickBar();
 }
 
@@ -1406,7 +1422,7 @@ function drawEnd() {
   const ws = (S.wrongs || []).filter(x => x);
   if (ws.length) {
     let rv = '<div class="rev"><b>Review of the questions you missed:</b>';
-    for (const w of ws.slice(0, 8)) rv += '<div>• ' + w.q + ' — <span class="okc">' + w.c + '</span></div>';
+    for (const w of ws.slice(0, 8)) rv += '<div>• ' + FR(w.q) + ' — <span class="okc">' + FR(w.c) + '</span></div>';
     $('eplates').innerHTML += rv + '</div>';
   }
   confetti();
