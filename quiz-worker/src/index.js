@@ -29,6 +29,19 @@ const ORIGINS = ['https://itqanacademyalex-ai.github.io',
   'http://localhost:8787', 'http://127.0.0.1:8787'];
 const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
 
+/* ===== صفحات أولياء الأمور =====
+   مسار باسم المدرسة بيقدّم نفس الملفات، والمسار القديم /slides/… بيعمل تحويل دائم عليه
+   عشان أي لينك قديم اتبعت ما يبوظش. الملفات نفسها بتتقدّم من الأصول زي ما هي. */
+const PAGE_ROUTES = {
+  '/braem-taibbah': '/slides/j4/m1',
+  '/braem-taibbah/j4/m1': '/slides/j4/m1',
+  '/braem-taibbah/j4/m1-solutions': '/slides/j4/m1-solutions'
+};
+const PAGE_REDIRECTS = {
+  '/slides/j4/m1': '/braem-taibbah/j4/m1',
+  '/slides/j4/m1-solutions': '/braem-taibbah/j4/m1-solutions'
+};
+
 function cors(origin) {
   const h = { 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   if (ORIGINS.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
@@ -169,6 +182,20 @@ export default {
           return new Response(html, { status: 200, headers: h });
         }
       }
+    }
+
+    /* ===== صفحات أولياء الأمور ===== */
+    const clean = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
+    if (PAGE_REDIRECTS[clean]) return Response.redirect(new URL(PAGE_REDIRECTS[clean], url).toString(), 301);
+    if (PAGE_ROUTES[clean] && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (!env.ASSETS) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const r = await env.ASSETS.fetch(new Request(new URL(PAGE_ROUTES[clean], url).toString(), { method: 'GET', headers: req.headers }));
+      if (!r.ok) return json({ ok: false, e: 'notfound' }, 404, origin);
+      const h = new Headers(r.headers);
+      h.set('Content-Type', 'text/html; charset=utf-8');
+      h.set('Cache-Control', 'public, max-age=300');
+      h.set('X-Robots-Tag', 'noindex');
+      return new Response(r.body, { status: 200, headers: h });
     }
 
     /* ===== لوحة المعلم: لينك لوحده + كلمة سر ===== */
