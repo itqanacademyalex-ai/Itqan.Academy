@@ -245,6 +245,7 @@ body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:
 .qtext{font-size:clamp(15px,4.2vw,20px);font-weight:800;line-height:1.55;word-break:break-word}
 .grids{display:grid;gap:8px;grid-template-columns:1fr 1fr}
 .grids.two{grid-template-columns:1fr 1fr}
+.grids.one{grid-template-columns:1fr}
 .gp{background:rgba(26,14,8,.95);border:1px solid #4b2c18;border-radius:14px;padding:6px}
 .gp .gh{font-size:10.5px;font-weight:800;color:#ffd9b4;margin:0 3px 6px;display:flex;justify-content:space-between;gap:4px}
 .gp .gh span{color:#d9b696;font-weight:600}
@@ -855,7 +856,8 @@ function dishSvg(n, st, recipe, big) {
     inner + '</svg>';
 }
 
-const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">Player ' + AR(s + 1) + '</b><b class="firebadge" id="fb' + s + '">🔥 Fire!</b><span id="s' + s + 'c">0 ingredients</span></div>' +
+const sideName = s => (mode === 'online' ? (s === mySeat ? 'You' : 'Opponent') : 'Player ' + AR(s + 1));
+const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">' + sideName(s) + '</b><b class="firebadge" id="fb' + s + '">🔥 Fire!</b><span id="s' + s + 'c">0 ingredients</span></div>' +
   '<div class="stations" id="s' + s + 'st"></div>' +
   '<div class="plate" id="s' + s + 'pl"></div>' +
   '<div class="tray" id="s' + s + 'tr"></div>' +
@@ -879,7 +881,7 @@ function mountStage() {
     document.body.classList.remove('split-mode');
     b.innerHTML = '<div class="stage solo" id="stage0"></div>' + qHtml() +
       '<div class="grids" id="grids"></div>' +
-      '<div class="kitchen"><div class="side" id="s0">' + sideHtml(0) + '</div><div class="side" id="s1">' + sideHtml(1) + '</div></div>';
+      '<div class="kitchen"><div class="side' + (mode === 'online' && mySeat === 0 ? ' me' : '') + '" id="s0">' + sideHtml(0) + '</div><div class="side' + (mode === 'online' && mySeat === 1 ? ' me' : '') + '" id="s1">' + sideHtml(1) + '</div></div>';
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
@@ -1229,7 +1231,9 @@ function answer(seat, i) {
 /* ===== rendering ===== */
 function wire() {
   const s = S;
-  return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, age: Date.now() - s.qAt };
+  return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, marks: s.marks, hide: s.hide,
+    streak: s.streak, shield: s.shield, cards: s.cards, fire: s.fire, wrun: s.wrun, used: s.used,
+    age: Date.now() - s.qAt };
 }
 function push() {
   if (mode === 'host' && ws && ws.readyState === 1) {
@@ -1239,7 +1243,7 @@ function push() {
 }
 
 function drawSide(s) {
-  $('s' + s + 'n').textContent = nameOf(s);
+  $('s' + s + 'n').textContent = sideName(s);
   $('s' + s + 'c').textContent = AR(S.inv[s].length) + ' ingredients';
   let h = '';
   for (let k = 0; k < STATIONS.length; k++) {
@@ -1289,7 +1293,7 @@ function draw() {
   const gridHtml = s => {
     const locked = now < S.lock[s];
     const left = locked ? Math.ceil((S.lock[s] - now) / 1000) : 0;
-    let h = '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '"><div class="gh"><b>' + nameOf(s) + '</b><span>' +
+    let h = '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '"><div class="gh"><b>' + (mode === 'online' ? 'Your answer' : nameOf(s)) + '</b><span>' +
       (locked ? ('Locked ' + AR(left) + 's') : STATIONS[Math.min(S.st[s], STATIONS.length - 1)].n) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
     const mk = (S.marks && S.marks[s]) || null;
@@ -1304,7 +1308,7 @@ function draw() {
     for (const s of seats) { const g = $('grid' + (s === 0 ? 'A' : 'B')); if (g) { g.className = 'grids'; g.innerHTML = gridHtml(s) } }
   } else {
     const g = $('grids');
-    if (g) { g.className = 'grids'; g.innerHTML = gridHtml(mySeat) }
+    if (g) { g.className = 'grids one'; g.innerHTML = gridHtml(mySeat) }
   }
   drawRace();
   syncFire();
