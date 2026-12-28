@@ -1356,7 +1356,7 @@ function handleEv(e){
   if(e.e==='start'){statsInit();document.body.classList.remove('onend');$('menu').style.display='none';st='play';initTeams();backUI();msg=L('KICK OFF!','ضربة البداية!');msgT=1.6;
     speak(L('Welcome to the stadium! Kick off! First to answer wins the ball.','أهلاً بيكم في الملعب! ضربة البداية! أول واحد يجاوب ياخد الكورة.'));}
   else if(e.e==='q'){msg='';statsQStart();missPend=[null,null];crowd(ambBase*.5,.4);setTimeout(function(){if(ambG)crowd(ambBase,.9)},1200);}
-  else if(e.e==='win'){statsAnswer(e.seat,true);statsPossession(e.seat);const oo=1-e.seat;if(missPend[oo]){statsMiss(missPend[oo],okAnswerText(e.seat),oo);missPend[oo]=null}missPend[e.seat]=null;
+  else if(e.e==='win'){statsAnswer(e.seat,true);statsPossession(e.seat);const oo=1-e.seat;const mq=missPend[oo],ma=okAnswerText(e.seat);if(mq){missPend[oo]=null;/* الإجابة الصح بتيجي مع حالة الجولة اللي بعد الأحداث، فبنسجّلها بعد ما الحالة تتظبط */setTimeout(function(){statsMiss(mq,ma||(cur&&cur.ans)||'',oo)},0)}else{missPend[oo]=null}missPend[e.seat]=null;
     if(e.seat===me)speak(L('You win the ball!','إنت خدت الكورة!'));else speak(L(nm[e.seat]+' wins the ball!',nm[e.seat]+' خد الكورة!'));
   }
   else if(e.e==='got'||e.e==='steal'){
