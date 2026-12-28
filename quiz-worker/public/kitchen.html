@@ -189,6 +189,9 @@ body.split-mode #app{max-width:980px}
 .qbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#f0623a)}
 .qmeta{display:flex;justify-content:space-between;font-size:11px;color:#d9b696;margin:6px 0 4px;gap:8px}
 .qmeta .fast{color:#ffb347;font-weight:800}
+.pq{font-size:clamp(13px,3.3vw,17px);font-weight:800;line-height:1.45;background:#2a1a12;border:1px solid #7a5a3a;border-radius:10px;padding:7px 9px;margin:6px 2px 8px}
+.pq:empty{display:none}
+body.split-mode .mid .qtext{display:none}
 .qtext{font-size:clamp(15px,4.2vw,20px);font-weight:800;line-height:1.55;word-break:break-word}
 .grids{display:grid;gap:8px}
 .grids.two{grid-template-columns:1fr 1fr}
@@ -784,9 +787,9 @@ function mountStage() {
     document.body.classList.add('split-mode');
     b.innerHTML =
       '<div class="split3">' +
-        '<div class="half p1">' + sideHtml(0) + '<div class="grids" id="gridA"></div></div>' +
+        '<div class="half p1">' + sideHtml(0) + '<div class="pq" id="pq0" dir="auto"></div><div class="grids" id="gridA"></div></div>' +
         '<div class="mid"><div class="stage" id="stage0"></div>' + qHtml() + '</div>' +
-        '<div class="half p2">' + sideHtml(1) + '<div class="grids" id="gridB"></div></div>' +
+        '<div class="half p2">' + sideHtml(1) + '<div class="pq" id="pq1" dir="auto"></div><div class="grids" id="gridB"></div></div>' +
       '</div>';
     STAGES[0] = $('stage0'); STAGES[1] = null;
   } else {
@@ -1175,6 +1178,8 @@ function draw() {
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
   if (S.q) $('qtext').innerHTML = S.q.q + (S.gold ? ' <span class="goldbadge">مكوّن ذهبي 🥇</span>' : '');
+  { const qh = S.q ? S.q.q + (S.gold ? ' <span class="goldbadge">مكوّن ذهبي 🥇</span>' : '') : '';
+    ['pq0','pq1'].forEach(id => { const el = $(id); if (el) el.innerHTML = qh }); }
   const now = Date.now();
   const seats = (mode === 'local') ? [0, 1] : [mySeat];
   const gridHtml = s => {
