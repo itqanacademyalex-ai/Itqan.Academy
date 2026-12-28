@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.38-fx';
+const VER='2027.01.39-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1761,13 +1761,28 @@ setInterval(async()=>{if(role!='t'||!peer||peer.destroyed)return;
   const pc=o.mc&&o.mc.peerConnection,q=pcSt(o.mc);let bad=!pc||q=='failed'||q=='closed'||(window.FX&&o.mc&&!o.au);
   if(!bad)try{let b=-1;(await pc.getStats()).forEach(r=>{if(r.type=='inbound-rtp'&&(r.kind||r.mediaType)=='audio')b=r.bytesReceived});if(b>=0&&b===o.mbl)bad=1;o.mbl=b}catch(e){}
   o.mb=bad?(o.mb||0)+1:0;{const au=o.mb>=2?0:1;if(o.auS!==au){o.auS=au;try{render()}catch(e){}}}
+  /* 01.39 (ب): قياس ما بعد المحاولة — بنشوف الصوت رجع فعلاً ولا لأ، مش بنسجّل إننا طلبنا وخلاص */
+  if(o.mrAw){const S=hS(o.name),el=Date.now()-o.mrAw;
+   if(!bad){S.remicOk=(S.remicOk||0)+1;S.remicSec=Math.round(el/1000);hEv('✅ صوت '+o.name+' رجع بعد '+Math.round(el/1000)+' ثانية من المحاولة');o.mrAw=0}
+   else if(el>45000){S.remicFail=(S.remicFail||0)+1;hEv('⛔ صوت '+o.name+' مرجعش بعد ٤٥ ثانية من المحاولة — محتاج تدخّل');o.mrAw=0}}
   if(!bad&&o.mrN&&Date.now()-(o.mrT||0)>60000)o.mrN=0;
-  if(o.mb>=3&&Date.now()-(o.mrT||0)>[12,25,45,60][Math.min(o.mrN||0,3)]*1000){o.mb=0;o.mrT=Date.now();o.mrN=(o.mrN||0)+1;hS(o.name).remic++;hEv('🎤 صوت '+o.name+' مش واصل للمعلم — اتطلب منه يبعته تاني');try{o.c.send({t:'remic'})}catch(e){}}}},5000);
+  if(o.mb>=3&&Date.now()-(o.mrT||0)>[12,25,45,60][Math.min(o.mrN||0,3)]*1000){o.mb=0;o.mrT=Date.now();o.mrN=(o.mrN||0)+1;hS(o.name).remic++;hEv('🎤 صوت '+o.name+' مش واصل للمعلم — اتطلب منه يبعته تاني');try{o.c.send({t:'remic'})}catch(e){}if(!o.mrAw)o.mrAw=Date.now()}}},5000);
 /* 🎤 01.35: الطالب بيصلّح مايكه لوحده — مش بيستنى المعلم يطلب.
    الحالتين اللي بنتحرك فيهم حالتين نظام مؤكدتين، مش تخمين على الصمت:
    (١) التراك مات/اتقفل (readyState مش live) — بيحصل بعد مكالمة أو لما النظام يسحب المايك.
    (٢) التراك حي بس muted من النظام لأكتر من ٦ ثواني — ده اللي بيحصل على الموبايل لما تطبيق تاني ياخد المايك.
    في الحالتين بنعيد فتح المايك ونبعته تاني من غير أي تدخّل من الطالب ولا من المعلم. */
+/* 01.39 (ب): قياس ما بعد المحاولة على جهاز الطالب — بعد أي إصلاح لمايكه بنقيس هل الصوت بقى خارج فعلاً،
+   ونقول للمعلم النتيجة بدل ما المحاولة تفضل معلّقة من غير نتيجة. القياس: حالة التراك + بايتات الصوت الخارجة ٩ ثواني. */
+function mmeas(){if(role!='s'||!admitted)return;const t0=Date.now();if(window.MMS&&window.MMS.iv)clearInterval(window.MMS.iv);
+ window.MMS={iv:0,base:-1};
+ const fin=(ok,why)=>{if(window.MMS.iv){clearInterval(window.MMS.iv);window.MMS.iv=0}
+  const el=Math.round((Date.now()-t0)/1000);try{dg(ok?'healok':'healfail',ok?String(el):why)}catch(e){}};
+ const tick=async()=>{let b=-1;try{const pc=myCall&&myCall.peerConnection;if(pc)(await pc.getStats()).forEach(r=>{if(r.type=='outbound-rtp'&&(r.kind||r.mediaType)=='audio')b=r.bytesSent||0})}catch(e){}
+  const live=!!(micS&&micS.readyState=='live'&&!micS.muted);
+  if(window.MMS.base<0){if(b>=0)window.MMS.base=b}else if(b>window.MMS.base+1500){fin(1);return}
+  if(Date.now()-t0>9000)fin(0,live?'الصوت مش خارج من الجهاز':'المايك لسّه مقفول')};
+ window.MMS.iv=setInterval(()=>{try{tick()}catch(e){}},1000);try{tick()}catch(e){}}
 window.SMH={last:0,n:0,win:0};
 setInterval(()=>{try{
  if(role!='s'||!admitted||final||document.hidden||!canTalk||!window.micUser)return;
@@ -1776,7 +1791,7 @@ setInterval(()=>{try{
   if(now-(window.SMH.last||0)<10000)return;
   window.SMH.last=now;window.SMH.n++;
   try{sys('🎤 بنشغّل المايك تاني…')}catch(e){}
-  try{micResend()}catch(e){}
+  try{micResend()}catch(e){};try{mmeas()}catch(e){}
   return}
  if(t.muted){
   window.SMH.mt=window.SMH.mt||now;
@@ -1785,7 +1800,7 @@ setInterval(()=>{try{
   if(window.SMH.n>=4)return;                       /* سقف: ٤ محاولات، بعدها نسيبه للمعلم */
   window.SMH.last=now;window.SMH.n++;window.SMH.mt=0;
   try{sys('🎤 المايك مكتوم من النظام — بنشغّله تاني')}catch(e){}
-  try{micResend()}catch(e){}
+  try{micResend()}catch(e){};try{mmeas()}catch(e){}
   return}
  window.SMH.mt=0;
 }catch(e){}},5000);
@@ -2874,6 +2889,8 @@ function hDg(o,d){const S=hS(o.name),k=String(d.k||'');
  if(k=='mic'){S.mic=String(d.v||'').slice(0,40);hEv('❌ مايك '+o.name+' مش شغّال ('+S.mic+')')}
  else if(k=='reset'){S.reset++;hEv('📞 '+o.name+' رجع من مكالمة — الصوت اتظبط تاني')}
  else if(k=='heal'){S.heal++;hEv('🎤 مايك '+o.name+' كان مكتوم من الجهاز — اتفتح تاني')}
+ else if(k=='healok'){S.healOk=(S.healOk||0)+1;S.healSec=parseInt(d.v||'0',10)||0;hEv('✅ صوت '+o.name+' رجع بعد إصلاح المايك ('+S.healSec+' ثانية)')}
+ else if(k=='healfail'){S.healFail=(S.healFail||0)+1;hEv('⛔ مايك '+o.name+' لسّه مش نافع بعد الإصلاح ('+String(d.v||'').slice(0,40)+')')}
  else if(k=='jb'){S.jb=1;hEv('〰️ نت '+o.name+' متذبذب — مخزن الصوت اتكبّر')}
  else if(k=='blk'){S.blk=1;hEv('🔇 متصفح '+o.name+' منع الصوت لحد ما يلمس الشاشة')}
  else if(k=='full'){S.full++;hEv('🔄 '+o.name+' عمل إعادة اتصال كاملة عشان الصوت')}}
@@ -2892,12 +2909,14 @@ function hRep(){const L=[],stu=Object.entries(H.stu),pct=v=>Math.round(v*100)+'%
  if(window.HUBMODE){const C=H.t.cf;if(C&&C.relay)L.push('   👨‍🏫 اتصال المعلم بـ Cloudflare: '+C.relay+' — أقصى تأخير '+ms(C.rtt)+' — أقصى فقد صوت في الرفع '+pct(C.loss)+' — داتا تقريباً '+mbF(Object.values(C.pb).reduce((a,b)=>a+b,0)/1048576));L.push('   (أرقام كل طالب تحت = اللي وصله هو فعلاً)')}
  else L.push(relay.length?'   اتستخدم مع '+relay.length+' طالب: '+relay.map(([n,x])=>n+' ('+x.relay+'، '+mbF(x.mb||0)+')').join('، '):'   مااتستخدمش — كل الطلاب اتوصلوا مباشرة.');
  if(relay.length&&!window.HUBMODE)L.push('   📦 إجمالي استهلاك TURN في الحصة دي تقريباً: '+mbF(mbT));
- if(stu.length){L.push('');L.push('👥 الطلاب:');
+  if(stu.length){const mOk=stu.reduce((a,e)=>a+((e[1].remicOk||0)+(e[1].healOk||0)),0),mBad=stu.reduce((a,e)=>a+((e[1].remicFail||0)+(e[1].healFail||0)),0);
+  if(mOk||mBad)L.push('','🧪 قياس ما بعد المحاولة: نجحت '+mOk+' — فشلت '+mBad+(mBad?' (المحاولات اللي فشلت مكتوبة بالأسماء فوق)':''));
+  L.push('');L.push('👥 الطلاب:');
   stu.forEach(([n,x])=>{const p=[];p.push(window.HUBMODE?(x.relay==='direct'?'متوصل بـ Cloudflare مباشر':x.relay?'متوصل بـ Cloudflare عبر TURN ('+x.relay.replace('Cloudflare ','')+')':'لسه مابعتش قياس'):x.relay&&x.relay!=='direct'?'عبر TURN ('+mbF(x.mb||0)+')':x.relay==='direct'?'مباشر':'غير معروف');
    p.push('أقصى فقد صوت '+pct(x.loss));if(x.rtt)p.push('أقصى تأخير '+ms(x.rtt));
    if(x.weak)p.push('نت ضعيف '+x.weak+' مرة');if(x.recall)p.push('صوت المعلم رجع لوحده '+x.recall+' مرة');if(x.remic)p.push('صوت الطالب رجع لوحده '+x.remic+' مرة');
    if(x.full)p.push('إعادة اتصال كاملة '+x.full+' مرة');if(x.reset)p.push('الصوت اتظبط بعد مكالمة '+x.reset+' مرة');if(x.heal)p.push('المايك اتفتح تاني '+x.heal+' مرة');
-   if(x.jb)p.push('مخزن صوت أكبر (نت متذبذب)');if(x.blk)p.push('المتصفح منع الصوت لحد ما لمس الشاشة');if(x.mic)p.push('❌ مشكلة مايك: '+x.mic);
+   if(x.remicOk)p.push('صوت الطالب رجع بعد المحاولة '+x.remicOk+' مرة');if(x.remicFail)p.push('⛔ صوت الطالب مرجعش بعد المحاولة '+x.remicFail+' مرة');if(x.healOk)p.push('إصلاح مايكه نجح '+x.healOk+' مرة');if(x.healFail)p.push('⛔ إصلاح مايكه فشل '+x.healFail+' مرة');if(x.jb)p.push('مخزن صوت أكبر (نت متذبذب)');if(x.blk)p.push('المتصفح منع الصوت لحد ما لمس الشاشة');if(x.mic)p.push('❌ مشكلة مايك: '+x.mic);
    L.push(' • '+n+': '+p.join(' — '))})}
  const t=H.t,tp=[];if(t.lite)tp.push('نت المعلم اتخنق والجودة اتخفّضت تلقائياً '+t.lite+' مرة');if(t.bwf<1)tp.push('أقل جودة صورة وصلت '+pct(t.bwf));
  if(t.sus)tp.push('محرّك الصوت اتوقف '+t.sus+' مرة (لحد ما المعلم لمس الشاشة)');if(t.reset)tp.push('الصوت اتظبط بعد مكالمة '+t.reset+' مرة');if(t.heal)tp.push('المايك اتفتح تاني '+t.heal+' مرة');
@@ -5599,6 +5618,7 @@ function repJson(why){
    seconds:jin?Math.round(((out||now)-jin)/1000):null,
    lossMax:s.loss||0, rttMaxMs:s.rtt?Math.round(s.rtt*1000):0, relay:s.relay||'',
    weak:s.weak||0, recalls:s.recall||0, remic:s.remic||0, resyncs:s.reset||0, heals:s.heal||0,
+   remicOk:s.remicOk||0, remicFail:s.remicFail||0, remicSec:s.remicSec||0, healOk:s.healOk||0, healFail:s.healFail||0, healSec:s.healSec||0,
    jitterBuffer:s.jb?1:0, playBlocked:s.blk?1:0, fullReconnect:s.full||0, micIssue:s.mic||''};
  });
  const cf=H.t.cf||{};
