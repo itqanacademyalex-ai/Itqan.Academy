@@ -96,7 +96,10 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 .girlB .shock{opacity:0}
 .girlA.shock .shock,.girlB.shock .shock{opacity:1}
 .shock text{font-family:Cairo,Arial,sans-serif}
-.arm{opacity:0;transition:opacity .12s;transform-box:view-box}
+.gw{transition:transform .34s cubic-bezier(.34,.9,.4,1)}
+.gw.work{animation:workBob .42s ease-in-out infinite}
+@keyframes workBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
+.arm{opacity:0}
 .arm.on{opacity:1}
 .arm.on[data-k="cut"]{animation:aCut .58s ease-in-out infinite;transform-origin:var(--shx) 132px}
 .arm.on[data-k="mix"]{animation:aMix .66s ease-in-out infinite;transform-origin:var(--shx) 132px}
@@ -295,7 +298,7 @@ const STAGE = `
   <g fill="#d9b06a"><rect x="62" y="32" width="8" height="2.4" rx="1.2"/><rect x="372" y="32" width="8" height="2.4" rx="1.2"/></g>
 
   <!-- ===== البنتين على الطرفين ===== -->
-  <g transform="translate(64,2) scale(1.12)">
+  <g class="gw" data-seat="0"><g transform="translate(64,2) scale(1.12)">
     <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
     <g class="girlA">
       <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
@@ -379,8 +382,8 @@ const STAGE = `
       <g class="grab"><path d="M276 116 Q 246 82 220 70" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="220" cy="70" r="6.6" fill="#ffdcc4"/></g>
       <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
     </g>
-</g>
-  <g transform="translate(396,2) scale(-1.12,1.12)">
+</g></g>
+  <g class="gw" data-seat="1"><g transform="translate(396,2) scale(-1.12,1.12)">
     <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
     <g class="girlB">
       <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
@@ -464,7 +467,7 @@ const STAGE = `
       <g class="grab"><path d="M276 116 Q 246 82 220 70" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/><circle cx="220" cy="70" r="6.6" fill="#ffdcc4"/></g>
       <g class="shock"><text x="330" y="44" font-size="20" font-weight="900" fill="#ffd166">!</text><path d="M264 60 q-4 8 0 12" stroke="#8fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
     </g>
-</g>
+</g></g>
 
   <!-- ===== الرخامة المشتركة + الدولاب ===== -->
   <rect x="0" y="170" width="460" height="16" fill="url(#marble)"/>
@@ -550,7 +553,7 @@ const STAGE = `
     <ellipse cx="130" cy="160" rx="16" ry="5.4" fill="#fbfdfe"/>
     <g class="garnish"><g><circle cx="123" cy="158" r="3.4" fill="#4fa85f"/></g><g><circle cx="131" cy="156" r="3" fill="#e5492f"/></g><g><circle cx="138" cy="159" r="2.6" fill="#f2c14e"/></g></g>
   </g>
-<g class="arm" data-seat="0" data-k="cut"><path d="M373 132 Q 300 104 214 148" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(214,148)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><rect x="-10" y="-4.5" width="18" height="9" rx="4" fill="#4a3122"/><path d="M-30 -4 h20 a4.6 4.6 0 0 1 0 9 h-20 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1"/></g></g><g class="arm" data-seat="0" data-k="mix"><path d="M373 132 Q 320 100 257 120" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(257,120)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><path d="M-13 -18 h24 l-2 22 h-20 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/><rect x="-14" y="-24" width="26" height="7" rx="3.2" fill="#aeb9c0"/><circle cx="2" cy="-10" r="3" fill="#e5492f"/></g></g><g class="arm" data-seat="0" data-k="hand"><path d="M373 132 Q 335 108 290 128" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(290,128)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><rect x="-5" y="-20" width="10" height="18" rx="4" fill="url(#steel)"/><rect x="-8" y="-30" width="16" height="11" rx="4.6" fill="#3f4a54"/><path d="M0 0 v8" stroke="#c8cfd4" stroke-width="4"/></g></g><g class="arm" data-seat="0" data-k="stove"><path d="M373 132 Q 352 128 330 140" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(330,140)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><path d="M0 -2 l5 -16" stroke="#b98a4f" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="6" cy="-19" rx="4.4" ry="5.4" fill="#d9a86a"/></g></g><g class="arm" data-seat="0" data-k="serve"><path d="M373 132 Q 250 92 128 160" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(128,160)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><ellipse cx="-2" cy="-6" rx="16" ry="5.2" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.2"/><circle cx="-8" cy="-8" r="2.4" fill="#4fa85f"/><circle cx="-1" cy="-9" r="2" fill="#e5492f"/></g></g><g class="arm" data-seat="1" data-k="cut"><path d="M87 132 Q 160 104 246 148" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(246,148)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><rect x="-10" y="-4.5" width="18" height="9" rx="4" fill="#4a3122"/><path d="M-30 -4 h20 a4.6 4.6 0 0 1 0 9 h-20 z" fill="url(#blade)" stroke="#8d979f" stroke-width="1"/></g></g><g class="arm" data-seat="1" data-k="mix"><path d="M87 132 Q 140 100 203 120" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(203,120)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><path d="M-13 -18 h24 l-2 22 h-20 z" fill="url(#glass)" stroke="#9fb4bb" stroke-width="1.1"/><rect x="-14" y="-24" width="26" height="7" rx="3.2" fill="#aeb9c0"/><circle cx="2" cy="-10" r="3" fill="#e5492f"/></g></g><g class="arm" data-seat="1" data-k="hand"><path d="M87 132 Q 125 108 170 128" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(170,128)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><rect x="-5" y="-20" width="10" height="18" rx="4" fill="url(#steel)"/><rect x="-8" y="-30" width="16" height="11" rx="4.6" fill="#3f4a54"/><path d="M0 0 v8" stroke="#c8cfd4" stroke-width="4"/></g></g><g class="arm" data-seat="1" data-k="stove"><path d="M87 132 Q 110 128 130 140" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(130,140)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><path d="M0 -2 l5 -16" stroke="#b98a4f" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="6" cy="-19" rx="4.4" ry="5.4" fill="#d9a86a"/></g></g><g class="arm" data-seat="1" data-k="serve"><path d="M87 132 Q 210 92 332 160" stroke="#ffdcc4" stroke-width="12" fill="none" stroke-linecap="round"/><g transform="translate(332,160)"><ellipse rx="8.5" ry="7.5" fill="#ffdcc4"/><path d="M-7 -3.4 q7 -4 13.5 0" stroke="#e8a887" stroke-width="1.5" fill="none"/><path d="M-7 .6 q7 -3 13.5 .6" stroke="#e8a887" stroke-width="1.3" fill="none"/><ellipse cx="-2" cy="-6" rx="16" ry="5.2" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.2"/><circle cx="-8" cy="-8" r="2.4" fill="#4fa85f"/><circle cx="-1" cy="-9" r="2" fill="#e5492f"/></g></g></svg>`;
+</svg>`;
 
 /* ===== رسومات المقادير ===== */
 const IG = {
@@ -667,21 +670,43 @@ function showTool(s, k) {
     t.classList.toggle('on', kk === k);
     t.classList.toggle('held', kk === k && HELD.indexOf(kk) >= 0);
   });
-  root.querySelectorAll('.arm').forEach(a => {
-    a.classList.toggle('on', +a.getAttribute('data-seat') === s && a.getAttribute('data-k') === k);
+  root.querySelectorAll('.girlA .act, .girlB .act').forEach(a => {
+    const mine = a.closest('.girlA') ? 0 : 1;
+    a.classList.toggle('on', mine === s && a.getAttribute('data-k') === k);
+  });
+}
+/* البنت نفسها بتتحرك: تجري للمحطة اللي في المطبخ المشترك وتشتغل بإيدها وترجع */
+const RUN = {
+  0: { cut: -140, mix: -100, hand: -70, stove: -35, serve: -190 },
+  1: { cut: 140, mix: 100, hand: 70, stove: 35, serve: 190 }
+};
+function runTo(s, k) {
+  const root = stg(0);
+  if (!root) return;
+  root.querySelectorAll('.gw').forEach(g => {
+    const mine = +g.getAttribute('data-seat') === s;
+    const dx = mine ? (RUN[s] && RUN[s][k] || 0) : 0;
+    g.style.transform = 'translateX(' + dx + 'px)';
+    g.classList.toggle('work', mine);
+    const girl = g.querySelector('.girlA,.girlB');
+    if (girl) girl.classList.toggle('rush', mine);
   });
 }
 function pulseTool(s, k) {
-  const ra = stg(0);
-  if (ra) ra.querySelectorAll('.girlA,.girlB').forEach(g => g.classList.toggle('rush', (g.classList.contains('girlA') ? 0 : 1) === s));
+  runTo(s, k);
   showTool(s, k);
   setGirl(s, 'cook');
   clearTimeout(toolT);
   toolT = setTimeout(() => {
     setGirl(s, null);
     const r2 = stg(0);
-    if (r2) r2.querySelectorAll('.girlA,.girlB').forEach(g => g.classList.remove('rush'));
-  }, 1600);
+    if (r2) r2.querySelectorAll('.gw').forEach(g => {
+      g.style.transform = 'translateX(0px)';
+      g.classList.remove('work');
+      const girl = g.querySelector('.girlA,.girlB');
+      if (girl) girl.classList.remove('rush');
+    });
+  }, 1900);
 }
 
 /* لحظة الخطف الكوميدية: اللي خطفت تمد إيدها بسرعة وتلف، والتانية تتفاجئ */
