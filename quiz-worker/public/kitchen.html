@@ -1580,7 +1580,9 @@ function openSocket(names) {
     } else if (m.t === 'm' && m.d) {
       const d = m.d;
       if (d.t === 's' && mode === 'guest') {
-        S = Object.assign({}, d.s);
+        S = Object.assign({ marks: [null, null], hide: [null, null], cards: [['freeze','shield','cut'],['freeze','shield','cut']],
+          shield: [false, false], streak: [0, 0], wrongs: [], fire: [0, 0], wrun: [0, 0], lock: [0, 0],
+          inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0], log: [], used: [] }, d.s);
         S.qAt = Date.now() - (d.age || 0);
         if (S.phase === 'done') { drawEnd(); return }
         if ($('scGame').classList.contains('hide')) { show('scGame'); mountStage(); }
