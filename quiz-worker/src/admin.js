@@ -183,6 +183,18 @@ export async function handleAdmin(req, env, url, origin) {
     return json({ ok: true });
   }
 
+  /* مشاهدة ماتش شغال: قراءة بس، ومحمية بجلسة اللوحة */
+  if (p === '/q/admin/watch' && req.method === 'GET') {
+    if (!(await authed(req, env))) return json({ ok: false, e: 'auth' }, 401);
+    const code = String(url.searchParams.get('code') || '').toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ ok: false, e: 'code' }, 400);
+    try {
+      const r = await env.QUIZ.get(env.QUIZ.idFromName(code)).fetch('https://room/watch');
+      const j = await r.json().catch(() => ({ ok: false, e: 'noroom' }));
+      return json(j, r.status);
+    } catch (e) { return json({ ok: false, e: 'noroom' }, 404) }
+  }
+
   if (p === '/q/admin/stats' && req.method === 'GET') {
     if (!(await authed(req, env))) return json({ ok: false, e: 'auth' }, 401);
     return json(await stats(env));
