@@ -207,6 +207,14 @@ body.split-mode #app{max-width:980px}
 .pq{font-size:clamp(13px,3.3vw,17px);font-weight:800;line-height:1.45;background:#2a1a12;border:1px solid #7a5a3a;border-radius:10px;padding:7px 9px;margin:6px 2px 8px}
 .pq:empty{display:none}
 body.split-mode .mid .qtext{display:none}
+.finalbanner{display:none;text-align:center;font-weight:900;letter-spacing:.14em;font-size:clamp(13px,3.4vw,18px);
+  color:#ffe3d6;background:linear-gradient(90deg,#7d1a10,#e0312f,#7d1a10);border:1px solid #ff6a3d;border-radius:10px;
+  padding:6px 10px;margin:6px 4px 2px;animation:fbpulse .9s ease-in-out infinite alternate}
+body.final .finalbanner{display:block}
+body.final::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;
+  box-shadow:inset 0 0 150px rgba(224,49,47,.55), inset 0 0 40px rgba(224,49,47,.35);animation:fgpulse 1.2s ease-in-out infinite alternate}
+@keyframes fbpulse{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+@keyframes fgpulse{from{opacity:.55}to{opacity:1}}
 .cust{display:flex;gap:9px;align-items:center;background:#2a1a12;border:1px solid #7a5a3a;border-radius:12px;padding:8px 10px;margin:8px 2px 0}
 .cust .cface{font-size:26px;line-height:1}
 .cust .cbody{flex:1;min-width:0}
@@ -327,6 +335,7 @@ body.split-mode .mid .qtext{display:none}
   <section id="scGame" class="hide">
     <button id="bMute" title="Mute sound">🔊</button>
     <div class="race" id="race"><div class="rline"></div><b class="rflag">🏁</b><span class="rdot a" id="rd0">1</span><span class="rdot b" id="rd1">2</span></div>
+    <div class="finalbanner" id="finalbanner">⚡ FINAL ROUND ⚡</div>
     <div id="board"></div>
     <div class="log" id="log"></div>
     <div class="toast" id="toast"></div>
@@ -722,6 +731,7 @@ function toast(t) {
 }
 function show(which) {
   ['scStart', 'scLobby', 'scGame', 'scEnd'].forEach(id => $(id).classList.toggle('hide', id !== which));
+  if (which !== 'scGame') document.body.classList.remove('final');
 }
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; const t = a[i]; a[i] = a[j]; a[j] = t }
@@ -933,7 +943,8 @@ let musicT = 0, musicStep = 0, musicOn = false;
 function musicTick() {
   if (!musicOn || !S) return;
   const prog = Math.min(1, Math.max(S.inv[0].length, S.inv[1].length) / WIN);
-  const iv = 60000 / ((92 + prog * 110) * 2);
+  const fin = document.body.classList.contains('final') ? 55 : 0;
+  const iv = 60000 / ((92 + prog * 110 + fin) * 2);
   musicStep++;
   if (!MUTE) {
     const a = ac();
@@ -1269,6 +1280,7 @@ function draw() {
   }
   drawRace();
   syncFire();
+  syncFinal();
   $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">No events yet</div>';
   tickBar();
 }
@@ -1285,6 +1297,12 @@ function tickBar() {
   if (txt) txt.textContent = p + '%';
   if (box) { box.classList.toggle('low', p <= 60 && p > 30); box.classList.toggle('angry', p <= 30) }
   if (face) face.textContent = p > 60 ? '🙂' : (p > 30 ? '😐' : '😠');
+}
+
+/* final round: the first player one station away from winning turns the screen red */
+function syncFinal() {
+  const on = !!(S && S.phase === 'playing' && (S.st[0] >= TOTAL_ST - 1 || S.st[1] >= TOTAL_ST - 1));
+  document.body.classList.toggle('final', on);
 }
 
 /* a player who gets two answers wrong in a row sets their kitchen on fire for a few seconds */
