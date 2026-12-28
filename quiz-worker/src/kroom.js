@@ -72,8 +72,11 @@ export class KitchenRoom {
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ ok: false, e: 'ws' }, 426);
       if (!this.meta || !this.meta.code) return json({ ok: false, e: 'noroom' }, 404);
-      let seat = this.socks[0] ? (this.socks[1] ? -1 : 1) : 0;
-      if (seat < 0) return json({ ok: false, e: 'full' }, 409);
+      /* المقعد بيتحدد بالدور مش بترتيب الاتصال: المضيف مقعد ٠ واللاعب التاني مقعد ١.
+         كده لو المضيف عمل تحديث للصفحة بيرجع لمقعده، واللاعب ما بياخدش مكانه بالغلط. */
+      const role = String(url.searchParams.get('role') || '').toLowerCase();
+      const seat = role === 'h' ? 0 : 1;
+      if (this.socks[seat]) { try { this.socks[seat].ws.close() } catch (e) {} this.socks[seat] = null; }
 
       const pair = new WebSocketPair();
       const ws = pair[1];
