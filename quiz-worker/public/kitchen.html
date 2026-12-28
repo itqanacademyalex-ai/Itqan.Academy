@@ -141,6 +141,7 @@ body.split-mode #app{max-width:980px}
 .toast{position:fixed;inset-inline:0;bottom:14px;margin:auto;width:max-content;max-width:90%;padding:9px 15px;border-radius:13px;background:#3a2317;border:1px solid #ffb347;color:#fff3e0;font-weight:800;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
 .toast.show{opacity:1}
 .flyig{position:fixed;z-index:70;width:36px;height:36px;pointer-events:none}
+.flytool svg{width:100%;height:100%;stroke:#ffd166;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 4px #0008)}
 .win{font-size:clamp(21px,5.6vw,29px);font-weight:900;color:#ffd28a;text-align:center}
 .plates{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
 </style>
@@ -225,6 +226,8 @@ const STAGE = `
     <linearGradient id="hair" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#7a482c"/><stop offset=".45" stop-color="#4a2413"/><stop offset="1" stop-color="#241009"/></linearGradient>
     <linearGradient id="hairHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c98a58" stop-opacity=".85"/><stop offset="1" stop-color="#c98a58" stop-opacity="0"/></linearGradient>
     <linearGradient id="dress" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa985"/><stop offset=".6" stop-color="#f08256"/><stop offset="1" stop-color="#cf5733"/></linearGradient>
+    <linearGradient id="hair2" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#3c2a4a"/><stop offset=".45" stop-color="#241832"/><stop offset="1" stop-color="#120b19"/></linearGradient>
+    <linearGradient id="dress2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3d8"/><stop offset=".6" stop-color="#4fb8a8"/><stop offset="1" stop-color="#2b7f76"/></linearGradient>
     <linearGradient id="apron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#eddfc8"/></linearGradient>
     <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3cd"/><stop offset="1" stop-color="#f8c6a8"/></linearGradient>
     <radialGradient id="iris" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#a06b3f"/><stop offset=".55" stop-color="#5f3a22"/><stop offset="1" stop-color="#241208"/></radialGradient>
@@ -507,7 +510,7 @@ const nameOf = s => (S && S.names[s]) || ('لاعب ' + (s + 1));
 function newState(bank, names) {
   return {
     phase: 'playing', bank, names: names.slice(0, 2),
-    inv: [[], []], st: [0, 0], stolen: [0, 0],
+    inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0],
     q: null, qn: 0, used: [], lock: [0, 0], steal: false, winner: -1, qAt: 0, log: []
   };
 }
@@ -545,7 +548,13 @@ function mountStage() {
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
-  if (STAGES[1]) STAGES[1].innerHTML = STAGE;
+  if (STAGES[1]) {
+    /* البنت التانية بشكل مختلف: شعر غامق وهدوم تركواز، عشان كل لاعب يعرف بتاعته */
+    STAGES[1].innerHTML = STAGE
+      .replace(/url\(#hair\)/g, 'url(#hair2)')
+      .replace(/url\(#dress\)/g, 'url(#dress2)')
+      .replace(/#ffb3a7/g, '#9fd7ff').replace(/#ff8f7d/g, '#6fb6e8').replace(/#ff9d8c/g, '#8ec9f0');
+  }
 }
 const stg = s => STAGES[s] || STAGES[0];
 
@@ -604,6 +613,28 @@ function dropIng(seat, ing) {
     const dy = (b.top + b.height / 2) - (a.top + 8);
     requestAnimationFrame(() => { el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.75) rotate(20deg)' });
     setTimeout(() => el.remove(), 620);
+  } catch (e) {}
+}
+
+/* أداة بتطير من رخامة لرخامة */
+function flyIcon(fromSeat, toSeat, html) {
+  try {
+    const a = $('s' + fromSeat).getBoundingClientRect();
+    const b = $('s' + toSeat).getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'flyig flytool';
+    el.innerHTML = '<svg viewBox="0 0 24 24">' + html.replace(/<svg[^>]*>|<\/svg>/g, '') + '</svg>';
+    el.style.left = (a.left + a.width / 2 - 18) + 'px';
+    el.style.top = (a.top + 6) + 'px';
+    el.style.transition = 'transform .8s cubic-bezier(.3,-.25,.6,1.2)';
+    document.body.appendChild(el);
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + 6) - (a.top + 6);
+    requestAnimationFrame(() => {
+      el.style.transform = 'translate(' + (dx * .5) + 'px,' + (dy - 80) + 'px) rotate(180deg) scale(1.3)';
+      setTimeout(() => { el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(360deg) scale(1)' }, 380);
+    });
+    setTimeout(() => el.remove(), 900);
   } catch (e) {}
 }
 
@@ -670,8 +701,17 @@ function answer(seat, i) {
       const openOther = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
       if (openOther < S.st[other]) S.st[other] = openOther;
     }
+    /* أول إجابة صح بترجّع الأداة اللي اتخطفت قبل أي حاجة */
+    if (S.lost[seat] > 0) {
+      S.lost[seat]--;
+      S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
+      S.st[other] = Math.max(0, S.st[other] - 1);
+      pushLog('<b>' + nameOf(seat) + '</b> رجّع أداة ' + STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].n);
+      flyIcon(other, seat, ST_ICON[STATIONS[Math.min(S.st[seat], STATIONS.length - 1)].k]);
+      toast(nameOf(seat) + ' رجّع الأداة اللي اتخطفت');
+    }
     for (let g = 0; g < gain; g++) S.inv[seat].push(ING[(S.inv[seat].length + S.inv[other].length + g) % ING.length]);
-    const openTo = Math.min(STATIONS.length, Math.floor(S.inv[seat].length / PER_STATION));
+    const openTo = Math.min(STATIONS.length, Math.max(0, Math.floor(S.inv[seat].length / PER_STATION) - S.lost[seat]));
     if (openTo > S.st[seat]) {
       for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + nameOf(seat) + '</b> شغّل محطة ' + STATIONS[k].n);
       S.st[seat] = openTo;
@@ -692,6 +732,22 @@ function answer(seat, i) {
     flash(seat, i, false);
     setGirl(seat, 'sad');
     surprise(seat);
+    /* خطف أداة الأول لو الخصم فاتح محطة، وإلا خطف مكوّن */
+    if (S.st[seat] > 0 && S.st[other] < STATIONS.length) {
+      const k = Math.min(S.st[seat] - 1, STATIONS.length - 1);
+      S.st[seat] = Math.max(0, S.st[seat] - 1);
+      S.lost[seat]++;
+      S.st[other] = Math.min(STATIONS.length, S.st[other] + 1);
+      pushLog('<b>' + nameOf(other) + '</b> خطف أداة ' + STATIONS[k].n + ' من ' + nameOf(seat));
+      flyIcon(seat, other, ST_ICON[STATIONS[k].k]);
+      toast('غلط! ' + nameOf(other) + ' خطف أداة ' + STATIONS[k].n);
+      setGirl(other, 'happy');
+      if (S.st[other] >= STATIONS.length && S.inv[other].length >= WIN) {
+        S.winner = other; S.phase = 'done'; push(); return;
+      }
+      push();
+      return;
+    }
     if (S.inv[seat].length > 0) {
       const got = S.inv[seat].pop();
       S.inv[other].push(got);
@@ -718,7 +774,7 @@ function answer(seat, i) {
 /* ===== الرسم ===== */
 function wire() {
   const s = S;
-  return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, age: Date.now() - s.qAt };
+  return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, age: Date.now() - s.qAt };
 }
 function push() {
   if (mode === 'host' && ws && ws.readyState === 1) {
