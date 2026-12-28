@@ -1244,6 +1244,7 @@ function wire() {
   const s = S;
   return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, marks: s.marks, hide: s.hide,
     streak: s.streak, shield: s.shield, cards: s.cards, fire: s.fire, wrun: s.wrun, used: s.used,
+    recipe: s.recipe, chef: s.chef, wrongs: s.wrongs, gold: s.gold,
     age: Date.now() - s.qAt };
 }
 function push() {
@@ -1392,11 +1393,11 @@ function confetti() {
 function drawEnd() {
   show('scEnd');
   const w = S.winner;
-  $('etitle').textContent = '🎉 ' + nameOf(w) + ' finished the dish!';
+  $('etitle').textContent = '🎉 ' + who(w) + ' finished the dish!';
   $('esub').innerHTML = 'Stations: ' + S.st[w] + ' of ' + TOTAL_ST + ' · ' + S.inv[w].length + ' ingredients';
   let h = '';
   for (let s = 0; s < 2; s++) {
-    h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' ingredients</span></div><div class="stations">' +
+    h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + who(s) + '</b><span>' + AR(S.inv[s].length) + ' ingredients</span></div><div class="stations">' +
       STATIONS.map((x, k) => '<div class="st' + (k < S.st[s] ? ' on' : '') + '">' + ST_ICON[x.k] + '</div>').join('') +
       '</div><div class="tray">' + S.inv[s].map(x => igSvg(x)).join('') + '</div></div>';
   }
@@ -1411,7 +1412,8 @@ function drawEnd() {
   confetti();
   snd('win');
   musicStop();
-  $('bAgain').classList.toggle('hide', mode === 'guest');
+  const ba = $('bAgain');
+  if (ba) { ba.classList.remove('hide'); ba.disabled = false; ba.textContent = 'Play again' }
 }
 
 /* ===== timer ===== */
@@ -1603,6 +1605,7 @@ function openSocket(names) {
         if ($('scGame').classList.contains('hide')) { show('scGame'); mountStage(); }
         draw();
       } else if (d.t === 'a' && mode === 'host') answer(1, +d.i);
+      else if (d.t === 'again' && mode === 'host') again();
       else if (d.t === 'hi' && mode === 'host' && S) S.names[1] = String(d.name || 'Player 2').slice(0, 12);
     }
   };
@@ -1687,7 +1690,23 @@ function useCard(seat, i) {
   push();
 }
 
-$('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); if (botMode) S.bot = 1; show('scGame'); mountStage(); nextQ(); musicStart() } };
+function again() {
+  if (!S) return;
+  S = newState(S.bank, S.names);
+  if (botMode) S.bot = 1;
+  show('scGame'); mountStage(); nextQ(); musicStart();
+}
+$('bAgain').onclick = () => {
+  if (mode === 'guest') {
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ t: 'again' }));
+      const ba = $('bAgain'); ba.disabled = true; ba.textContent = 'Waiting for the host…';
+      toast('Asked the host for another match');
+    } else toast('Not connected to the host');
+    return;
+  }
+  again();
+};
 
 (async function boot() {
   /* a guest must be able to join before anything about the question banks is loaded:
