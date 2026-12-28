@@ -129,7 +129,7 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 @keyframes hStir{0%,100%{transform:rotate(0)}35%{transform:rotate(4deg)}70%{transform:rotate(-4deg)}}
 @keyframes hServe{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
 .gw{transition:transform .34s cubic-bezier(.34,.9,.4,1)}
-/* قاعدة محمد: ممنوع دراع طويلة أو مفصولة عن الجسم — البنت هي اللي تقرّب للمحطة */
+/* Mohamed's rule: no long or detached arm - when she needs something, she moves her body to it */
 .hands{display:none !important}
 .arm{opacity:0}
 .arm.on{opacity:1}
@@ -151,7 +151,7 @@ select,input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #6
 .girl.surprise .mouthO{opacity:1}
 .girl.surprise .brows{transform:translateY(-2.4px);transform-box:fill-box;transform-origin:center}
 .girl.surprise{animation:hop .4s ease-out 1}
-/* ===== سبليت للوضع الزوجي: لاعب ١ يمين ولاعب ٢ شمال، والسؤال في النص ===== */
+/* ===== split for two-player mode: player 1 right, player 2 left, question in the middle ===== */
 body.split-mode #app{max-width:980px}
 .split{display:grid;gap:8px;grid-template-columns:1fr}
 .split3{display:grid;gap:8px;grid-template-columns:1fr}
@@ -315,7 +315,7 @@ body.split-mode .mid .qtext{display:none}
 import { BANKS, loadBanks, pickQuestion } from './quiz-data.js';
 import { createCascade } from './cascade.js';
 
-/* ===== قواعد اللعبة ===== */
+/* ===== game rules ===== */
 const STATIONS = [
   { k: 'cut', n: 'Cut' },
   { k: 'mix', n: 'Mix' },
@@ -341,7 +341,7 @@ const $ = id => document.getElementById(id);
 const AR = n => String(n);
 const ARW = n => String(n);
 
-/* ===== المسرح: مطبخ + بنت + أدوات ===== */
+/* ===== the stage: kitchen + girl + tools ===== */
 const STAGE = `
 <svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice" aria-label="Kitchen">
   <defs>
@@ -395,9 +395,9 @@ const STAGE = `
   <g stroke="#3a2416" stroke-width="1.2" opacity=".5"><line x1="75" y1="10" x2="75" y2="40"/><line x1="385" y1="10" x2="385" y2="40"/></g>
   <g fill="#d9b06a"><rect x="62" y="32" width="8" height="2.4" rx="1.2"/><rect x="372" y="32" width="8" height="2.4" rx="1.2"/></g>
 
-  <!-- ===== البنتين على الطرفين ===== -->
+  <!-- ===== the two girls at the sides ===== -->
   <g class="gw" data-seat="0"><g transform="translate(64,2) scale(1.12)">
-    <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
+    <!-- ===== girl (drawn twice: right and left) ===== -->
     <g class="girlA">
       <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
       <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair)"/>
@@ -431,8 +431,8 @@ const STAGE = `
       <g class="tear" opacity="0"><path d="M284 87 q4.6 7 0 9.4 q-4.6 -2.4 0 -9.4" fill="#8fd8ff"/></g><g class="sweat" opacity="0"><path d="M331 60 q5.4 9.6 0 12 q-5.4 -2.4 0 -12" fill="#cdeeff" stroke="#9fd6f0" stroke-width=".9"/></g><g class="spark" opacity="0" stroke="#ffe9a8" stroke-width="2.2" stroke-linecap="round"><path d="M338 44 v9"/><path d="M333.5 48.5 h9"/><path d="M262 46 v7"/><path d="M258.5 49.5 h7"/></g><path d="M272 66 q28 -24 56 0 q-6 -18 -28 -18 q-22 0 -28 18" fill="#fffdf7"/>
       <path d="M272 66 q28 -24 56 0" stroke="#e2cdb0" stroke-width="1.4" fill="none"/>
       <g class="bow"><path d="M326 50 l12 -6 -3 12 z" fill="#ffb3a7"/><path d="M326 50 l10 8 -12 1 z" fill="#ff8f7d"/><circle cx="326" cy="50" r="3" fill="#ff9d8c"/></g>
-      <!-- إيدينها وهي شغالة -->
-      <!-- الأداة نفسها في كفها: بتتحرك مع الإيد بالظبط -->
+      <!-- her hands while she works -->
+      <!-- the tool itself in her palm: moves exactly with the hand -->
       <g class="act" data-k="cut">
         <path d="M276 116 Q 244 138 214 126" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
         <g transform="translate(214,125)">
@@ -483,7 +483,7 @@ const STAGE = `
     </g>
 </g></g>
   <g class="gw" data-seat="1"><g transform="translate(396,2) scale(-1.12,1.12)">
-    <!-- ===== بنت (تترسم مرتين: يمين وشمال) ===== -->
+    <!-- ===== girl (drawn twice: right and left) ===== -->
     <g class="girlB">
       <ellipse cx="300" cy="151" rx="34" ry="4" fill="#00000026"/>
       <path d="M262 74 q0 -34 38 -34 q38 0 38 34 l4 42 q-8 6 -14 2 l-2 -24 q-24 10 -52 0 l-2 24 q-6 4 -14 -2 z" fill="url(#hair2)"/>
@@ -517,8 +517,8 @@ const STAGE = `
       <g class="tear" opacity="0"><path d="M284 87 q4.6 7 0 9.4 q-4.6 -2.4 0 -9.4" fill="#8fd8ff"/></g><g class="sweat" opacity="0"><path d="M331 60 q5.4 9.6 0 12 q-5.4 -2.4 0 -12" fill="#cdeeff" stroke="#9fd6f0" stroke-width=".9"/></g><g class="spark" opacity="0" stroke="#ffe9a8" stroke-width="2.2" stroke-linecap="round"><path d="M338 44 v9"/><path d="M333.5 48.5 h9"/><path d="M262 46 v7"/><path d="M258.5 49.5 h7"/></g><path d="M272 66 q28 -24 56 0 q-6 -18 -28 -18 q-22 0 -28 18" fill="#fffdf7"/>
       <path d="M272 66 q28 -24 56 0" stroke="#e2cdb0" stroke-width="1.4" fill="none"/>
       <g class="bow"><path d="M326 50 l12 -6 -3 12 z" fill="#ffb3a7"/><path d="M326 50 l10 8 -12 1 z" fill="#ff8f7d"/><circle cx="326" cy="50" r="3" fill="#ff9d8c"/></g>
-      <!-- إيدينها وهي شغالة -->
-      <!-- الأداة نفسها في كفها: بتتحرك مع الإيد بالظبط -->
+      <!-- her hands while she works -->
+      <!-- the tool itself in her palm: moves exactly with the hand -->
       <g class="act" data-k="cut">
         <path d="M276 116 Q 244 138 214 126" stroke="#ffdcc4" stroke-width="9.5" fill="none" stroke-linecap="round"/>
         <g transform="translate(214,125)">
@@ -569,7 +569,7 @@ const STAGE = `
     </g>
 </g></g>
 
-  <!-- ===== الرخامة المشتركة + الدولاب ===== -->
+  <!-- ===== shared counter + cupboard ===== -->
   <rect x="0" y="170" width="460" height="16" fill="url(#marble)"/>
   <g stroke="#c9bfb2" stroke-width=".8" fill="none" opacity=".55"><path d="M20 176 q30 -5 58 0 t54 2"/><path d="M180 181 q26 -4 52 0 t60 -2"/><path d="M320 174 q34 -4 60 1"/></g>
   <rect x="0" y="169" width="460" height="2" fill="url(#edge)"/>
@@ -578,7 +578,7 @@ const STAGE = `
   <g stroke="#2f1d12" stroke-width="1.4" opacity=".65"><line x1="77" y1="189" x2="77" y2="240"/><line x1="153" y1="189" x2="153" y2="240"/><line x1="230" y1="189" x2="230" y2="240"/><line x1="307" y1="189" x2="307" y2="240"/><line x1="384" y1="189" x2="384" y2="240"/></g>
   <g fill="#e0b978"><circle cx="73" cy="212" r="2.2"/><circle cx="149" cy="212" r="2.2"/><circle cx="226" cy="212" r="2.2"/><circle cx="303" cy="212" r="2.2"/><circle cx="380" cy="212" r="2.2"/></g>
 
-  <!-- ===== ١) التختة + السكينة + الطماطم ===== -->
+  <!-- ===== 1) cutting board + knife + tomato ===== -->
   <g class="tool" data-k="cut">
     <ellipse cx="200" cy="170" rx="40" ry="4" fill="#00000022"/>
     <rect x="160" y="156" width="80" height="14" rx="4" fill="url(#wood)"/>
@@ -595,7 +595,7 @@ const STAGE = `
     </g>
   </g>
 
-  <!-- ===== ٢) الخلاط ===== -->
+  <!-- ===== 2) blender ===== -->
   <g class="tool" data-k="mix">
     <ellipse cx="256" cy="171" rx="22" ry="3.4" fill="#00000022"/>
     <rect x="240" y="160" width="34" height="10" rx="4" fill="#33302e"/>
@@ -609,7 +609,7 @@ const STAGE = `
     <rect x="241" y="116" width="32" height="2.6" rx="1.3" fill="#d6dee3"/>
   </g>
 
-  <!-- ===== ٣) الهاند بلندر ===== -->
+  <!-- ===== 3) hand blender ===== -->
   <g class="tool" data-k="hand">
     <ellipse cx="290" cy="171" rx="10" ry="2.4" fill="#00000020"/>
     <g class="hb"><g class="hbv">
@@ -622,7 +622,7 @@ const STAGE = `
     </g></g>
   </g>
 
-  <!-- ===== ٤) البوتاجاز + الطنجرة ===== -->
+  <!-- ===== 4) stove + pot ===== -->
   <g class="tool" data-k="stove">
     <ellipse cx="336" cy="171" rx="36" ry="3.4" fill="#00000022"/>
     <rect x="302" y="154" width="68" height="17" rx="4" fill="#2f2d2b"/>
@@ -645,7 +645,7 @@ const STAGE = `
     <g class="steam"><circle cx="325" cy="119" r="3.2" fill="#fff" opacity=".45"/><circle cx="337" cy="115" r="2.4" fill="#fff" opacity=".4"/><circle cx="348" cy="120" r="2.8" fill="#fff" opacity=".35"/></g>
   </g>
 
-  <!-- ===== ٥) طبق التقديم ===== -->
+  <!-- ===== 5) serving plate ===== -->
   <g class="tool" data-k="serve">
     <ellipse cx="130" cy="171" rx="26" ry="3.2" fill="#00000020"/>
     <ellipse cx="130" cy="164" rx="27" ry="9" fill="#eef3f6" stroke="#b9c3ca" stroke-width="1.3"/>
@@ -655,7 +655,7 @@ const STAGE = `
   </g>
 </svg>`;
 
-/* ===== رسومات المقادير ===== */
+/* ===== ingredient drawings ===== */
 const IG = {
   'Tomato': '<circle cx="12" cy="13" r="9" fill="#e0452f"/><path d="M12 5 q4 -3 6 -1 q-3 3 -6 3 q-3 0 -6 -3 q2 -2 6 1" fill="#4a9a52"/><circle cx="9" cy="10" r="2.6" fill="#ff8a70" opacity=".7"/>',
   'Onion': '<ellipse cx="12" cy="13" rx="8.5" ry="8" fill="#f0e2cf"/><path d="M12 5 q-2 -3 0 -4 q2 1 0 4" fill="#9db87a"/><path d="M6 13 q6 4 12 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/><path d="M7 9 q5 3 10 0" stroke="#cbb89c" stroke-width="1.2" fill="none"/>',
@@ -678,7 +678,7 @@ const ST_ICON = {
   serve: '<svg viewBox="0 0 24 24"><path d="M4 15h16"/><path d="M6 15a6 6 0 0 1 12 0"/><path d="M2 18h20"/></svg>'
 };
 
-/* ===== حالة اللعبة ===== */
+/* ===== game state ===== */
 let mode = 'local', mySeat = 0, botMode = false;
 let S = null, ws = null, roomCode = '', peerOn = false;
 let toastT = 0, girlT = 0, toolT = 0, botT = 0, botClicking = false;
@@ -714,7 +714,7 @@ function pushLog(t) {
   if (S.log.length > 3) S.log.length = 3;
 }
 
-/* ===== أصوات قصيرة (WebAudio) ===== */
+/* ===== short sounds (WebAudio) ===== */
 let AC = null, MUTE = false;
 try { MUTE = localStorage.getItem('kMute') === '1' } catch (e) {}
 function ac() {
@@ -743,7 +743,7 @@ function snd(k) {
 }
 function syncMute() { const b = $('bMute'); if (b) b.textContent = MUTE ? '🔇' : '🔊' }
 
-/* ===== تعليم الإجابة (يفضل لحد ما السؤال يتغير) ===== */
+/* ===== answer marking (stays until the question changes) ===== */
 function markBtn(seat, i, ok) {
   if (!S) return;
   S.marks[seat] = { i: i, ok: ok };
@@ -751,7 +751,7 @@ function markBtn(seat, i, ok) {
   if (b) b.classList.add(ok ? 'ok' : 'no');
 }
 
-/* ===== المسرح ===== */
+/* ===== the stage ===== */
 const STAGES = [null, null];
 const qHtml = () => '<div class="qwrap"><div class="qbar"><i id="qfill"></i></div>' +
   '<div class="qmeta"><span id="qleft">20s</span><span class="fast" id="qfast">first 5 seconds = 2 ingredients</span></div>' +
@@ -789,12 +789,12 @@ const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">Player ' + AR(s + 1) 
   '<div class="tray" id="s' + s + 'tr"></div>' +
   '<div class="cards" id="s' + s + 'cd"></div>';
 
-/* الوضع الزوجي: الشاشة نصين — لاعب ١ يمين ولاعب ٢ شمال، والسؤال في شريط في النص.
-   الفردي والأونلاين: شاشة واحدة عادية. */
+/* two-player mode: the screen splits - player 1 right, player 2 left, question in the middle bar.
+      solo and online: one normal screen. */
 function mountStage() {
   const b = $('board');
   if (mode === 'local') {
-    /* نصين للاعبين + مطبخ مشترك في النص فيه الرخامة وكل الأدوات والمقادير */
+    /* two halves for the players + a shared kitchen in the middle with the counter, tools and ingredients */
     document.body.classList.add('split-mode');
     b.innerHTML =
       '<div class="split3">' +
@@ -830,8 +830,8 @@ function setGirl(s, state) {
   if (state === 'happy' || state === 'sad') girlT = setTimeout(() => { g.classList.remove('happy', 'sad') }, 1400);
 }
 
-/* الأدوات والمقادير في المطبخ المشترك: الأداة اللي شغالة هي اللي بتتحرك،
-   وإيد البنت صاحبة الدور هي اللي بتمددها */
+/* tools and ingredients in the shared kitchen: the running tool is the one that moves,
+      and the hand of the girl whose turn it is reaches for it */
 function showTool(s, k) {
   const root = stg(s);
   if (!root) return;
@@ -846,7 +846,7 @@ function showTool(s, k) {
     a.classList.toggle('on', mine === s && a.getAttribute('data-k') === k);
   });
 }
-/* البنت نفسها بتتحرك: تجري للمحطة اللي في المطبخ المشترك وتشتغل بإيدها وترجع */
+/* the girl moves herself: she runs to the station in the shared kitchen, works and comes back */
 const RUN = {
   0: { cut: -195, mix: -143, hand: -110, stove: -70, serve: -270 },
   1: { cut: 145, mix: 197, hand: 230, stove: 270, serve: 70 }
@@ -885,7 +885,7 @@ function pulseTool(s, k) {
   }, 1900);
 }
 
-/* موسيقى الماتش: بتسرع كل ما حد يقرّب يكسب */
+/* match music: speeds up as someone gets close to winning */
 let musicT = 0, musicStep = 0, musicOn = false;
 function musicTick() {
   if (!musicOn || !S) return;
@@ -905,7 +905,7 @@ function musicTick() {
 function musicStart() { musicOn = true; clearTimeout(musicT); musicStep = 0; musicTick() }
 function musicStop() { musicOn = false; clearTimeout(musicT); musicT = 0 }
 
-/* شريط السباق: مين سابق */
+/* race bar: who is ahead */
 function drawRace() {
   const el = $('race');
   if (!el || !S) return;
@@ -918,7 +918,7 @@ function drawRace() {
   el.classList.toggle('leadB', p1 > p0);
 }
 
-/* شيف الروبوت في اللعب الفردي */
+/* robot chef in solo play */
 function botTurn() {
   clearTimeout(botT);
   if (!S || S.bot !== 1 || S.phase !== 'playing' || !S.q) return;
@@ -932,7 +932,7 @@ function botTurn() {
   }, delay);
 }
 
-/* لحظة الخطف الكوميدية: اللي خطفت تمد إيدها بسرعة وتلف، والتانية تتفاجئ */
+/* comic steal moment: the thief reaches fast and turns, the other girl is surprised */
 function snatchAnim(thief, victim) {
   const a = girlOf(thief), b = girlOf(victim);
   const ra = stg(thief);
@@ -947,7 +947,7 @@ function snatchAnim(thief, victim) {
   setGirl(victim, 'sad');
 }
 
-/* مكوّن بيطير من صينية اللاعب لحد التختة/الأداة اللي في مطبخه */
+/* an ingredient flies from the player's tray to the board/tool in their kitchen */
 function dropIng(seat, ing) {
   try {
     const root = stg(seat);
@@ -970,7 +970,7 @@ function dropIng(seat, ing) {
   } catch (e) {}
 }
 
-/* أداة بتطير من رخامة لرخامة */
+/* a tool flies from one counter to the other */
 function flyIcon(fromSeat, toSeat, html) {
   try {
     const a = $('s' + fromSeat).getBoundingClientRect();
@@ -1013,7 +1013,7 @@ function flyIg(fromSeat, toSeat, ing) {
   } catch (e) {}
 }
 
-/* ===== الأسئلة ===== */
+/* ===== questions ===== */
 function nextQ() {
   if (!S) return;
   let it = pickQuestion(S.bank, S.used);
@@ -1070,7 +1070,7 @@ function answer(seat, i) {
       const openOther = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
       if (openOther < S.st[other]) S.st[other] = openOther;
     }
-    /* الخطف بقى على الإجابة الصح: بنتها تخطف أداة من نص الخصم لو عنده محطة مفتوحة */
+    /* the steal happens on a correct answer: her girl snatches a tool from the opponent side if it has an open station */
     if (S.st[other] > 0 && S.st[seat] < STATIONS.length) {
       const k = Math.min(S.st[other] - 1, STATIONS.length - 1);
       S.st[other] = Math.max(0, S.st[other] - 1);
@@ -1082,7 +1082,7 @@ function answer(seat, i) {
       snd('steal');
       toast('Steal! ' + nameOf(seat) + ' took the ' + STATIONS[k].n + ' tool');
     }
-    /* أول إجابة صح بترجّع الأداة اللي اتخطفت قبل أي حاجة */
+    /* the first correct answer returns the stolen tool before anything else */
     if (S.lost[seat] > 0) {
       S.lost[seat]--;
       S.st[seat] = Math.min(STATIONS.length, S.st[seat] + 1);
@@ -1113,7 +1113,7 @@ function answer(seat, i) {
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 1150);
     push();
   } else {
-    /* الغلط: تلخبط وتضيّع وقت بس — مفيش خطف */
+    /* wrong answer: a stumble and lost time only - no steal */
     if (S.shield[seat]) {
       S.shield[seat] = false;
       pushLog('<b>' + nameOf(seat) + '</b> shield absorbed it');
@@ -1133,7 +1133,7 @@ function answer(seat, i) {
   }
 }
 
-/* ===== الرسم ===== */
+/* ===== rendering ===== */
 function wire() {
   const s = S;
   return { bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen, lost: s.lost, qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log, age: Date.now() - s.qAt };
@@ -1254,7 +1254,7 @@ function drawEnd() {
   $('esub').innerHTML = 'Stations: ' + S.st[w] + ' of ' + TOTAL_ST + ' · ' + S.inv[w].length + ' ingredients';
   let h = '';
   for (let s = 0; s < 2; s++) {
-    h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
+    h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' ingredients</span></div><div class="stations">' +
       STATIONS.map((x, k) => '<div class="st' + (k < S.st[s] ? ' on' : '') + '">' + ST_ICON[x.k] + '</div>').join('') +
       '</div><div class="tray">' + S.inv[s].map(x => igSvg(x)).join('') + '</div></div>';
   }
@@ -1272,7 +1272,7 @@ function drawEnd() {
   $('bAgain').classList.toggle('hide', mode === 'guest');
 }
 
-/* ===== المؤقت ===== */
+/* ===== timer ===== */
 setInterval(() => {
   if (!S || S.phase !== 'playing' || !S.q) return;
   tickBar();
@@ -1288,7 +1288,7 @@ setInterval(() => {
   }
 }, 130);
 
-/* ===== الأزرار ===== */
+/* ===== buttons ===== */
 document.addEventListener('click', e => {
   const b = e.target.closest ? e.target.closest('.ab') : null;
   if (!b) return;
@@ -1299,7 +1299,7 @@ document.addEventListener('click', e => {
   } else answer(s, i);
 });
 
-/* ===== البنوك ===== */
+/* ===== banks ===== */
 let CAS = null;
 function fillBanks() {
   CAS = createCascade(BANKS);
@@ -1363,7 +1363,7 @@ function renderPickers() {
 }
 renderPickers();
 
-/* الشيف المختار بيغيّر ألوان بنت اللاعب الأول */
+/* the chosen chef changes the colours of player 1's girl */
 function applyChef() {
   const root = stg(0); if (!root) return;
   const a = root.querySelector('.girlA'); if (!a) return;
