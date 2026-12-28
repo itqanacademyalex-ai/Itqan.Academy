@@ -36,7 +36,8 @@ const PAGE_ROUTES = {
   '/braem-taibbah': '/slides/j4/m1',
   '/braem-taibbah/j4/m1': '/slides/j4/m1',
   '/braem-taibbah/j4/m1-solutions': '/slides/j4/m1-solutions',
-  '/braem-taibbah/j4/m1-video': '/slides/j4/m1-video'
+  '/braem-taibbah/j4/m1-video': '/slides/j4/m1-video',
+  '/braem-taibbah/j5/m1-solutions': '/slides/j5/m1-solutions'
 };
 const PAGE_REDIRECTS = {
   '/slides/j4/m1': '/braem-taibbah/j4/m1',
