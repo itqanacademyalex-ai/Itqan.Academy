@@ -97,6 +97,30 @@ async function cookie(env, req) {
   return COOKIE + '=' + encodeURIComponent(exp + '.' + sig) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor(SES_MS / 1000) + '; Secure';
 }
 
+const MODE_LABEL = { solo: 'فردي', same: 'على نفس الشاشة', online: 'أونلاين' };
+const PAGE_LABEL = { football: 'كورة', kitchen: 'مطبخ' };
+
+/* جلسة لعب واحدة (من نبض الصفحة): الوضع، الأسماء، البنك، التقدّم، النتيجة، ووقت البدء */
+function sessionView(x, now) {
+  const mode = String(x.mode || 'solo');
+  return {
+    sid: x.sid,
+    page: x.page || 'football',
+    pageLabel: PAGE_LABEL[x.page] || PAGE_LABEL.football,
+    mode,
+    modeLabel: MODE_LABEL[mode] || MODE_LABEL.solo,
+    names: x.names || ['', ''],
+    bank: x.bank || '',
+    bankLabel: bankLabel(x.bank, BANKS),
+    q: x.q || '',
+    score: x.score || [0, 0],
+    started: x.started || now,
+    seenAt: x.seenAt || now,
+    elapsedMs: Math.max(0, now - (x.started || now)),
+    lastBeatMs: Math.max(0, now - (x.seenAt || now))
+  };
+}
+
 function roomView(r, now) {
   const subj = subjectOf(r.bank);
   return {
@@ -132,8 +156,9 @@ async function stats(env) {
   const banks = Object.keys(s.banks || {}).map(k => ({
     bank: k, label: bankLabel(k, BANKS), subject: subjectOf(k), plays: s.banks[k]
   })).sort((a, b) => b.plays - a.plays);
-  const playing = rooms.filter(r => r.status === 'playing' || r.status === 'paused').length;
-  return { ok: true, now, rooms, playing, waiting: rooms.length - playing, subj, banks, stats: s };
+  const sessions = (j.sessions || []).map(x => sessionView(x, now));
+  const playing = rooms.filter(r => r.status === 'playing' || r.status === 'paused').length + sessions.length;
+  return { ok: true, now, rooms, sessions, playing, waiting: rooms.length - playing, subj, banks, stats: s };
 }
 
 export async function handleAdmin(req, env, url, origin) {
