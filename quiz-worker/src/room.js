@@ -581,6 +581,47 @@ export function snapshot(room, seat, now) {
   return view;
 }
 
+/* ===== عرض المباراة للمعلّم (قراءة بس) =====
+   نفس اللي اللاعبين شايفينه، بزيادة الإجابة الصحيحة عشان المستر يقدر يتابع.
+   الدالة دي مش بتغيّر أي حاجة في الغرفة ومش بتبعت ولا رسالة لأي لاعب. */
+export function watchView(room, now) {
+  const r = room.round, sh = room.shot, sv = room.save;
+  return {
+    ok: true,
+    code: room.code,
+    status: room.status,
+    created: room.created,
+    updated: room.updated,
+    players: room.seats.map(x => x ? { name: x.name, connected: !!x.connected, ready: !!x.ready } : null),
+    score: room.score.slice(),
+    half: room.half || 1,
+    timeLeft: Math.round(room.timeLeft / 100) / 10,
+    paused: !!room.pausedSince,
+    pause: !!room.pausedAt,
+    poss: room.poss,
+    phase: sh ? 'shoot' : 'play',
+    round: r ? {
+      n: r.n,
+      q: r.q,
+      o: r.order.map(i => r.o[i]),
+      ans: String(r.ans),
+      left: Math.max(0, Math.round((r.deadline - now) / 100) / 10),
+      answered: [r.answers[0] != null, r.answers[1] != null],
+      tries: [r.picks[0].length, r.picks[1].length],
+      done: [!!r.done[0], !!r.done[1]],
+      locked: [Math.max(0, Math.round((r.lockedUntil[0] - now) / 100) / 10), Math.max(0, Math.round((r.lockedUntil[1] - now) / 100) / 10)],
+      winner: r.winner,
+      closed: !!r.closed
+    } : null,
+    save: sv ? {
+      n: sv.n, seat: sv.seat, q: sv.q, o: sv.order.map(i => sv.o[i]), ans: String(sv.ans),
+      left: Math.max(0, Math.round((sv.deadline - now) / 100) / 10), acked: !!sv.ackAt, done: !!sv.res
+    } : null,
+    shot: sh ? { att: sh.att, launched: !!sh.launched, res: sh.res, left: Math.max(0, Math.round((sh.at + SHOT_WAIT_MS - now) / 100) / 10) } : null,
+    reason: room.reason || ''
+  };
+}
+
 export function dueAt(room) {
   if (room.status !== 'playing') return room.status === 'ended' ? 0 : (room.updated + IDLE_MS);
   if (room.pausedAt) return 0;
