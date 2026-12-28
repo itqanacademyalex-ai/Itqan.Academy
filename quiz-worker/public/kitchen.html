@@ -1407,6 +1407,9 @@ setInterval(() => {
   const now = Date.now();
   if (now - S.qAt > Q_MS) {
     if (mode === 'host' || mode === 'local') { toast('Time is up'); snd('timeout'); custLeft(); nextQ() }
+  } else if (mode === 'host' && S && now - (S.sentAt || 0) > 1500) {
+    S.sentAt = now;
+    push();
   } else if (S.lock[0] > now || S.lock[1] > now) {
     for (const el of document.querySelectorAll('.gp')) {
       const s = +el.getAttribute('data-seat');
@@ -1572,6 +1575,7 @@ function openSocket(names) {
       if (mode === 'host') {
         $('lstate').textContent = peerOn ? 'The other player joined, press Start' : 'The other player left, waiting again';
         $('bStart').disabled = !peerOn;
+        if (peerOn && S) push();
       } else if (mode === 'guest') $('lstate').textContent = peerOn ? 'Host is here, waiting to start' : 'The host left';
     } else if (m.t === 'm' && m.d) {
       const d = m.d;
