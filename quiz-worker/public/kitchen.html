@@ -856,7 +856,7 @@ function dishSvg(n, st, recipe, big) {
     inner + '</svg>';
 }
 
-const sideName = s => (mode === 'online' ? (s === mySeat ? 'You' : 'Opponent') : 'Player ' + AR(s + 1));
+const sideName = s => (mode !== 'local' ? (s === mySeat ? 'You' : 'Opponent') : 'Player ' + AR(s + 1));
 const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">' + sideName(s) + '</b><b class="firebadge" id="fb' + s + '">🔥 Fire!</b><span id="s' + s + 'c">0 ingredients</span></div>' +
   '<div class="stations" id="s' + s + 'st"></div>' +
   '<div class="plate" id="s' + s + 'pl"></div>' +
@@ -881,7 +881,7 @@ function mountStage() {
     document.body.classList.remove('split-mode');
     b.innerHTML = '<div class="stage solo" id="stage0"></div>' + qHtml() +
       '<div class="grids" id="grids"></div>' +
-      '<div class="kitchen"><div class="side' + (mode === 'online' && mySeat === 0 ? ' me' : '') + '" id="s0">' + sideHtml(0) + '</div><div class="side' + (mode === 'online' && mySeat === 1 ? ' me' : '') + '" id="s1">' + sideHtml(1) + '</div></div>';
+      '<div class="kitchen"><div class="side' + (mode !== 'local' && mySeat === 0 ? ' me' : '') + '" id="s0">' + sideHtml(0) + '</div><div class="side' + (mode !== 'local' && mySeat === 1 ? ' me' : '') + '" id="s1">' + sideHtml(1) + '</div></div>';
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
@@ -1293,7 +1293,7 @@ function draw() {
   const gridHtml = s => {
     const locked = now < S.lock[s];
     const left = locked ? Math.ceil((S.lock[s] - now) / 1000) : 0;
-    let h = '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '"><div class="gh"><b>' + (mode === 'online' ? 'Your answer' : nameOf(s)) + '</b><span>' +
+    let h = '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '"><div class="gh"><b>' + (mode !== 'local' ? 'Your answer' : nameOf(s)) + '</b><span>' +
       (locked ? ('Locked ' + AR(left) + 's') : STATIONS[Math.min(S.st[s], STATIONS.length - 1)].n) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
     const mk = (S.marks && S.marks[s]) || null;
@@ -1595,7 +1595,11 @@ function openSocket(names) {
       else if (d.t === 'hi' && mode === 'host' && S) S.names[1] = String(d.name || 'Player 2').slice(0, 12);
     }
   };
-  ws.onclose = () => { if (S) toast(mode === 'guest' ? 'Connection lost' : 'The other player disconnected') };
+  ws.onclose = () => {
+    if (mode === 'guest') { const l = $('lstate'); if (l && !S) l.textContent = 'Connection lost. Open the link again or press Back.' }
+    if (S) toast(mode === 'guest' ? 'Connection lost' : 'The other player disconnected');
+  };
+  ws.onerror = () => { if (mode === 'guest' && !S) { const l = $('lstate'); if (l) l.textContent = 'Could not reach the room. Check the connection and open the link again.' } };
 }
 
 $('bStart').onclick = () => {
@@ -1675,12 +1679,20 @@ function useCard(seat, i) {
 $('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); if (botMode) S.bot = 1; show('scGame'); mountStage(); nextQ(); musicStart() } };
 
 (async function boot() {
-  try { await loadBanks() } catch (e) {}
-  await fillBanks();
-  wireCasc();
+  /* a guest must be able to join before anything about the question banks is loaded:
+     the join link is the one thing that has to work on a device with no teacher code. */
   const r = new URLSearchParams(location.search).get('r');
-  if (r) { joinRoom(r); return }
-  show('scStart');
+  if (r) {
+    try { joinRoom(r) } catch (e) {
+      try { $('lstate').textContent = 'Could not join: ' + (e && e.message ? e.message : 'unknown error') } catch (e2) {}
+    }
+  }
+  try { await loadBanks() } catch (e) {}
+  try { fillBanks() } catch (e) {
+    try { toast('Question banks are not available on this device') } catch (e2) {}
+  }
+  try { wireCasc() } catch (e) {}
+  if (!r) show('scStart');
 })();
 </script>
 <script src="/sess.js"></script>
