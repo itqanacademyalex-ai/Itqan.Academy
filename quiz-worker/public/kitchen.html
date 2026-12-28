@@ -1703,7 +1703,8 @@ $('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); if (botMod
     try { toast('Question banks are not available on this device') } catch (e2) {}
   }
   try { wireCasc() } catch (e) {}
-  if (!r) show('scStart');
+  /* a slow bank load must not wipe a lobby the player already opened */
+  if (!r && $('scLobby').classList.contains('hide')) show('scStart');
 })();
 </script>
 <script src="/sess.js"></script>
