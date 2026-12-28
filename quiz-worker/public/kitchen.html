@@ -209,6 +209,19 @@ body.split-mode #app{max-width:980px}
 .rev .okc{color:#7ee2a8;font-weight:800}
 .gp.lock{opacity:.45}
 .gp.lock .ab{pointer-events:none}
+.plate{display:flex;justify-content:center;margin:6px 0 2px}
+.plate svg{width:74px;height:56px;filter:drop-shadow(0 3px 3px #00000040)}
+.cards{display:flex;gap:5px;margin-top:6px;justify-content:center}
+.card{background:rgba(26,14,8,.85);border:1px solid #6b4326;color:#ffd28a;border-radius:9px;padding:3px 7px;font-size:12px;font-family:inherit;cursor:pointer}
+.card:hover{background:#3a2213}
+.card.used{opacity:.3;pointer-events:none}
+.card.shield{background:#1f6b45;border-color:#5cc98a;color:#d8ffe8}
+.pickrow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pick{background:#1b0f07;border:1px solid #6b4326;color:#e0bd98;border-radius:11px;padding:7px 11px;font-family:inherit;font-size:13px;cursor:pointer}
+.pick.on{background:#e0a030;border-color:#ffd28a;color:#2a1508;font-weight:800}
+.goldbadge{display:inline-block;background:linear-gradient(#ffe9a8,#e0a030);color:#3a2008;font-weight:900;border-radius:8px;padding:1px 7px;font-size:12px;margin-inline-start:6px}
+.bigdish{display:flex;justify-content:center;margin:6px 0 2px}
+.bigdish svg{width:150px;height:112px}
 .log{margin-top:6px;background:rgba(26,14,8,.95);border:1px solid #4b2c18;border-radius:12px;padding:7px 10px;font-size:11.5px;color:#e0bd98;min-height:30px}
 .log b{color:#ffd28a}
 .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
@@ -231,7 +244,12 @@ body.split-mode #app{max-width:980px}
       <label>لاعب ١<input id="n1" maxlength="12" placeholder="اسم اللاعب الأول"></label>
       <label>لاعب ٢<input id="n2" maxlength="12" placeholder="اسم اللاعب التاني"></label>
     </div>
+    <div class="lbl" style="margin-top:10px">الوصفة</div>
+    <div class="pickrow" id="recipeRow"></div>
+    <div class="lbl">شخصية الشيف</div>
+    <div class="pickrow" id="chefRow"></div>
     <button id="bLocal" class="btn">العب على نفس الشاشة</button>
+    <button id="bBot" class="btn ghost">العب فردي ضد شيف روبوت 🤖</button>
     <button id="bOnline" class="btn ghost">العب أونلاين (جهازين)</button>
     <ul class="rules">
       <li>السؤال بيظهر للاتنين في نفس الوقت، وأول واحد يجاوب صح بيشغّل محطة وياخد مكوّن.</li>
@@ -283,6 +301,13 @@ const STATIONS = [
   { k: 'serve', n: 'تقديم' }
 ];
 const ING = ['طماطم', 'بصل', 'فلفل', 'لحمة', 'جزر', 'ليمون', 'زيت', 'جبنة', 'خبز', 'بقدونس'];
+const RECIPES = [
+  { id: 'pasta', n: 'مكرونة بالصلصة', c: '#d9553a', g: '#4fa85f' },
+  { id: 'soup', n: 'شوربة خضار', c: '#e0a44a', g: '#7ec46a' },
+  { id: 'cake', n: 'كيك بالشوكولا', c: '#8a5a3b', g: '#f2a2c0' }
+];
+const CHEFS = [{ n: 'شيف برتقالي', c: '#f08256' }, { n: 'شيف تركواز', c: '#2fa9a2' }];
+let pickR = 0, pickC = 0;
 const PER_STATION = 2;
 const TOTAL_ST = STATIONS.length;
 const WIN = STATIONS.length * PER_STATION;
@@ -632,7 +657,7 @@ const ST_ICON = {
 /* ===== حالة اللعبة ===== */
 let mode = 'local', mySeat = 0;
 let S = null, ws = null, roomCode = '', peerOn = false;
-let toastT = 0, girlT = 0, toolT = 0;
+let toastT = 0, girlT = 0, toolT = 0, botT = 0, botClicking = false;
 
 function toast(t) {
   const el = $('toast');
@@ -654,8 +679,10 @@ function newState(bank, names) {
   return {
     phase: 'playing', bank, names: names.slice(0, 2),
     inv: [[], []], st: [0, 0], stolen: [0, 0], lost: [0, 0],
-    q: null, qn: 0, used: [], lock: [0, 0], steal: false, winner: -1, qAt: 0, log: [],
-    done: false, marks: [null, null], streak: [0, 0], wrongs: []
+    q: null, qn: 0, lock: [0, 0], steal: false, winner: -1, qAt: 0, log: [],
+    done: false, marks: [null, null], streak: [0, 0], wrongs: [],
+    recipe: RECIPES[pickR], chef: pickC, cards: [['freeze', 'shield', 'cut'], ['freeze', 'shield', 'cut']],
+    used: [], shield: [false, false], hide: [null, null], gold: false, bot: null
   };
 }
 function pushLog(t) {
@@ -705,8 +732,38 @@ const STAGES = [null, null];
 const qHtml = () => '<div class="qwrap"><div class="qbar"><i id="qfill"></i></div>' +
   '<div class="qmeta"><span id="qleft">٢٠ث</span><span class="fast" id="qfast">أول ٥ ثواني = مكوّنين</span></div>' +
   '<div class="qtext" id="qtext" dir="auto">…</div></div>';
+function dishSvg(n, st, recipe, big) {
+  const r = recipe || { c: '#d9553a', g: '#4fa85f' };
+  const cols = ['#e5492f', '#f4e6c8', '#4fa85f', '#8a5a3b', '#f2a53c', '#c9e07a', '#d94f4f', '#f7d774'];
+  const cnt = Math.max(0, Math.min(n, 8));
+  let inner = '';
+  if (st < 2) {
+    for (let i = 0; i < cnt; i++) {
+      const x = 18 + (i % 4) * 8, y = 24 - Math.floor(i / 4) * 4;
+      inner += '<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + cols[i % cols.length] + '"/>';
+    }
+  } else if (st === 2) {
+    inner = '<ellipse cx="30" cy="24" rx="17" ry="6" fill="' + r.c + '" opacity=".95"/>' +
+      '<ellipse cx="24" cy="22" rx="5" ry="2.4" fill="#ffffff" opacity=".35"/>';
+  } else {
+    inner = '<ellipse cx="30" cy="24" rx="17" ry="6" fill="' + r.c + '"/>' +
+      '<ellipse cx="26" cy="22" rx="6" ry="2.6" fill="#ffffff" opacity=".22"/>' +
+      '<ellipse cx="34" cy="26" rx="4" ry="1.8" fill="#5a3216" opacity=".3"/>';
+  }
+  if (st >= 3) inner += '<g stroke="#ffffff" stroke-width="1.6" opacity=".55" stroke-linecap="round"><path d="M24 12 q4 -6 0 -9"/><path d="M32 12 q4 -6 0 -9"/></g>';
+  if (st >= 4) inner += '<circle cx="21" cy="20" r="2.6" fill="' + r.g + '"/><circle cx="39" cy="21" r="2.4" fill="' + r.g + '"/><circle cx="30" cy="19" r="2" fill="#ffd28a"/>';
+  return '<svg viewBox="0 0 60 46" aria-label="dish">' +
+    '<ellipse cx="30" cy="41" rx="21" ry="4" fill="#00000030"/>' +
+    '<path d="M9 20 h42 l-6 17 h-30 z" fill="#f7f2ea" stroke="#c9bcae" stroke-width="1.2"/>' +
+    '<ellipse cx="30" cy="20" rx="21" ry="6.4" fill="#fffdf8" stroke="#d6c9ba" stroke-width="1.2"/>' +
+    inner + '</svg>';
+}
+
 const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">لاعب ' + AR(s + 1) + '</b><span id="s' + s + 'c">٠ مكوّن</span></div>' +
-  '<div class="stations" id="s' + s + 'st"></div><div class="tray" id="s' + s + 'tr"></div>';
+  '<div class="stations" id="s' + s + 'st"></div>' +
+  '<div class="plate" id="s' + s + 'pl"></div>' +
+  '<div class="tray" id="s' + s + 'tr"></div>' +
+  '<div class="cards" id="s' + s + 'cd"></div>';
 
 /* الوضع الزوجي: الشاشة نصين — لاعب ١ يمين ولاعب ٢ شمال، والسؤال في شريط في النص.
    الفردي والأونلاين: شاشة واحدة عادية. */
@@ -730,6 +787,7 @@ function mountStage() {
     STAGES[0] = $('stage0'); STAGES[1] = null;
   }
   STAGES[0].innerHTML = STAGE;
+  applyChef();
 }
 const stg = s => STAGES[s] || STAGES[0];
 
@@ -801,6 +859,20 @@ function pulseTool(s, k) {
       if (girl) girl.classList.remove('rush', 'running');
     });
   }, 1900);
+}
+
+/* شيف الروبوت في اللعب الفردي */
+function botTurn() {
+  clearTimeout(botT);
+  if (!S || S.bot !== 1 || S.phase !== 'playing' || !S.q) return;
+  const delay = 2600 + Math.random() * 4200;
+  botT = setTimeout(() => {
+    if (!S || S.bot !== 1 || S.phase !== 'playing' || !S.q || S.done) return;
+    const smart = Math.random() < 0.7;
+    let i = S.q.c;
+    if (!smart) { const w = [0, 1, 2, 3].filter(k => k !== S.q.c); i = w[Math.random() * w.length | 0] }
+    botClicking = true; answer(1, i); botClicking = false;
+  }, delay);
 }
 
 /* لحظة الخطف الكوميدية: اللي خطفت تمد إيدها بسرعة وتلف، والتانية تتفاجئ */
@@ -888,6 +960,13 @@ function flyIg(fromSeat, toSeat, ing) {
 function nextQ() {
   if (!S) return;
   let it = pickQuestion(S.bank, S.used);
+  if (S && (S.qn + 1) % 4 === 0) {
+    for (let t = 0; t < 8; t++) {
+      const harder = pickQuestion(S.bank, S.used);
+      if (!harder) break;
+      if ((harder.d || 1) >= 2) { it = harder; break }
+    }
+  }
   if (!it) { S.used = []; it = pickQuestion(S.bank, S.used) }
   if (!it) { toast('مفيش أسئلة في البنك ده'); return }
   if (it.idx != null) S.used.push(it.idx);
@@ -900,11 +979,16 @@ function nextQ() {
   S.steal = false;
   S.done = false;
   S.marks = [null, null];
+  S.hide = [null, null];
+  S.gold = (S.qn % 4 === 0);
   push();
+  if (S.bot === 1) botTurn();
 }
 
 function answer(seat, i) {
   if (!S || S.phase !== 'playing' || !S.q || S.winner >= 0 || S.done) return;
+  if (S.bot === 1 && seat === 1 && !botClicking) return;
+  if (S.hide[seat] && S.hide[seat].indexOf(i) >= 0) return;
   const now = Date.now();
   if (now < S.lock[seat]) return;
   const other = 1 - seat;
@@ -912,6 +996,7 @@ function answer(seat, i) {
   if (i === S.q.c) {
     const fast = (now - S.qAt) <= FAST_MS;
     let gain = fast ? 2 : 1;
+    if (S.gold) { gain += 1; pushLog('<b>' + nameOf(seat) + '</b> خد المكوّن الذهبي!'); }
     let restored = 0;
     if (S.stolen[seat] > 0) {
       const back = Math.min(S.stolen[seat], gain);
@@ -972,7 +1057,13 @@ function answer(seat, i) {
     push();
   } else {
     /* الغلط: تلخبط وتضيّع وقت بس — مفيش خطف */
-    S.lock[seat] = now + LOCK_MS;
+    if (S.shield[seat]) {
+      S.shield[seat] = false;
+      pushLog('<b>' + nameOf(seat) + '</b> الدرع امتص الغلطة');
+      toast('🛡️ الدرع امتص الغلطة');
+    } else {
+      S.lock[seat] = now + LOCK_MS;
+    }
     S.streak[seat] = 0;
     if (S.q && S.wrongs.length < 12) S.wrongs.push({ q: S.q.q, c: S.q.o[S.q.c], who: nameOf(seat) });
     markBtn(seat, i, false);
@@ -1007,6 +1098,15 @@ function drawSide(s) {
     h += '<div class="st' + (on ? ' on' : '') + (now ? ' now' : '') + '" title="' + STATIONS[k].n + '">' + ST_ICON[STATIONS[k].k] + '</div>';
   }
   $('s' + s + 'st').innerHTML = h;
+  const pl = $('s' + s + 'pl');
+  if (pl) pl.innerHTML = dishSvg(S.inv[s].length, S.st[s], S.recipe);
+  const cd = $('s' + s + 'cd');
+  if (cd) {
+    const LBL = { freeze: '❄️ تجميد', shield: '🛡️ درع', cut: '✂️ حذف ٢' };
+    cd.innerHTML = S.cards[s].map((c, i) =>
+      '<button class="card' + (c ? '' : ' used') + (c === 'shield' && S.shield[s] ? ' shield' : '') + '" data-card="' + i + '" data-seat="' + s + '">' +
+      (c ? LBL[c] : '✔️') + '</button>').join('');
+  }
   $('s' + s + 'tr').innerHTML = S.inv[s].length
     ? S.inv[s].map(x => igSvg(x)).join('')
     : '<span class="none">مفيش مكوّنات</span>';
@@ -1031,7 +1131,7 @@ function draw() {
   }
   if (S.phase === 'done') { drawEnd(); return }
   drawSide(0); drawSide(1);
-  if (S.q) $('qtext').innerHTML = S.q.q;
+  if (S.q) $('qtext').innerHTML = S.q.q + (S.gold ? ' <span class="goldbadge">مكوّن ذهبي 🥇</span>' : '');
   const now = Date.now();
   const seats = (mode === 'local') ? [0, 1] : [mySeat];
   const gridHtml = s => {
@@ -1041,7 +1141,11 @@ function draw() {
       (locked ? ('متقفل ' + AR(left) + 'ث') : STATIONS[Math.min(S.st[s], STATIONS.length - 1)].n) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
     const mk = (S.marks && S.marks[s]) || null;
-    for (let i = 0; i < o.length && i < 4; i++) h += '<button class="ab' + (mk && mk.i === i ? (mk.ok ? ' ok' : ' no') : '') + '" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
+    const hid = S.hide[s] || [];
+    for (let i = 0; i < o.length && i < 4; i++) {
+      if (hid.indexOf(i) >= 0) { h += '<button class="ab" disabled style="opacity:.22;text-decoration:line-through" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>'; continue }
+      h += '<button class="ab' + (mk && mk.i === i ? (mk.ok ? ' ok' : ' no') : '') + '" dir="auto" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
+    }
     return h + '</div></div>';
   };
   if (mode === 'local') {
@@ -1094,7 +1198,8 @@ function drawEnd() {
       STATIONS.map((x, k) => '<div class="st' + (k < S.st[s] ? ' on' : '') + '">' + ST_ICON[x.k] + '</div>').join('') +
       '</div><div class="tray">' + S.inv[s].map(x => igSvg(x)).join('') + '</div></div>';
   }
-  $('eplates').innerHTML = h;
+  $('eplates').innerHTML = '<div class="bigdish">' + dishSvg(10, 5, S.recipe, true) + '</div>' +
+    '<p class="lead" style="text-align:center">الطبق النهائي: ' + (S.recipe ? S.recipe.n : 'طبق الشيف') + '</p>' + h;
   const ws = (S.wrongs || []).filter(x => x);
   if (ws.length) {
     let rv = '<div class="rev"><b>مراجعة الأسئلة الغلط:</b>';
@@ -1142,6 +1247,32 @@ async function fillBanks() {
   const want = new URLSearchParams(location.search).get('bank');
   if (want && (BANKS[want] || TOPICS.includes(want))) $('bank').value = want;
 }
+function renderPickers() {
+  const rr = $('recipeRow'), cr = $('chefRow');
+  if (rr) rr.innerHTML = RECIPES.map((r, i) => '<button class="pick' + (i === pickR ? ' on' : '') + '" data-r="' + i + '">' + r.n + '</button>').join('');
+  if (cr) cr.innerHTML = CHEFS.map((c, i) => '<button class="pick' + (i === pickC ? ' on' : '') + '" data-c="' + i + '">' + c.n + '</button>').join('');
+  if (rr) rr.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; pickR = +b.dataset.r; renderPickers() };
+  if (cr) cr.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; pickC = +b.dataset.c; renderPickers() };
+}
+renderPickers();
+
+/* الشيف المختار بيغيّر ألوان بنت اللاعب الأول */
+function applyChef() {
+  const root = stg(0); if (!root) return;
+  const a = root.querySelector('.girlA'); if (!a) return;
+  const swap = (S && S.chef === 1);
+  a.querySelectorAll('[fill^="url(#"]').forEach(el => {
+    let f = el.getAttribute('fill');
+    if (swap) {
+      if (f === 'url(#dress)') f = 'url(#dress2)'; else if (f === 'url(#dress2)') f = 'url(#dress)';
+      if (f === 'url(#apron)') f = 'url(#apron2)'; else if (f === 'url(#apron2)') f = 'url(#apron)';
+      if (f === 'url(#hair)') f = 'url(#hair2)'; else if (f === 'url(#hair2)') f = 'url(#hair)';
+      if (f === 'url(#hairHi)') f = 'url(#hairHi2)'; else if (f === 'url(#hairHi2)') f = 'url(#hairHi)';
+    }
+    el.setAttribute('fill', f);
+  });
+}
+
 function namesOf() {
   return [
     ($('n1').value || '').trim().slice(0, 12) || 'لاعب ١',
@@ -1156,6 +1287,16 @@ $('bLocal').onclick = () => {
   mode = 'local';
   S = newState($('bank').value, namesOf());
   countPlay(S.bank, 'local');
+  show('scGame');
+  mountStage();
+  nextQ();
+};
+
+$('bBot').onclick = () => {
+  mode = 'local';
+  S = newState($('bank').value, [namesOf()[0], 'شيف روبوت 🤖']);
+  S.bot = 1;
+  countPlay(S.bank, 'bot');
   show('scGame');
   mountStage();
   nextQ();
@@ -1249,6 +1390,40 @@ $('bMute').onclick = () => {
   syncMute(); if (!MUTE) snd('ok');
 };
 syncMute();
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-card]');
+  if (!b || !S || S.phase !== 'playing') return;
+  const seat = +b.dataset.seat, i = +b.dataset.card;
+  if (seat !== mySeat && mode !== 'local') return;
+  useCard(seat, i);
+});
+
+function useCard(seat, i) {
+  if (!S || S.phase !== 'playing' || !S.q) return;
+  const kind = S.cards[seat][i];
+  if (!kind) return;
+  const other = 1 - seat;
+  S.cards[seat][i] = null;
+  if (kind === 'freeze') {
+    S.lock[other] = Math.max(S.lock[other] || 0, Date.now() + 5000);
+    pushLog('<b>' + nameOf(seat) + '</b> جمّد ' + nameOf(other) + ' ٥ ثواني');
+    toast('❄️ ' + nameOf(other) + ' متجمّد ٥ ثواني');
+    snd('steal');
+  } else if (kind === 'shield') {
+    S.shield[seat] = true;
+    pushLog('<b>' + nameOf(seat) + '</b> لبس درع — الغلطة الجاية ببلاش');
+    toast('🛡️ درع لـ' + nameOf(seat));
+    snd('ok');
+  } else if (kind === 'cut') {
+    const wrongs = [0, 1, 2, 3].filter(k => k !== S.q.c);
+    S.hide[seat] = wrongs.sort(() => Math.random() - .5).slice(0, 2);
+    pushLog('<b>' + nameOf(seat) + '</b> شال إجابتين');
+    toast('✂️ اتشالت إجابتين');
+    snd('steal');
+  }
+  push();
+}
 
 $('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); show('scGame'); mountStage(); nextQ() } };
 
