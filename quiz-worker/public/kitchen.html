@@ -284,6 +284,7 @@ const STATIONS = [
 ];
 const ING = ['طماطم', 'بصل', 'فلفل', 'لحمة', 'جزر', 'ليمون', 'زيت', 'جبنة', 'خبز', 'بقدونس'];
 const PER_STATION = 2;
+const TOTAL_ST = STATIONS.length;
 const WIN = STATIONS.length * PER_STATION;
 const Q_MS = 20000, FAST_MS = 5000, LOCK_MS = 3000;
 const TOPICS = ['mul', 'add', 'div', 'frac', 'gcf', 'lcm', 'pct'];
@@ -765,8 +766,8 @@ function showTool(s, k) {
 }
 /* البنت نفسها بتتحرك: تجري للمحطة اللي في المطبخ المشترك وتشتغل بإيدها وترجع */
 const RUN = {
-  0: { cut: -126, mix: -74, hand: -41, stove: -1, serve: -201 },
-  1: { cut: 214, mix: 266, hand: 299, stove: 339, serve: 139 }
+  0: { cut: -195, mix: -143, hand: -110, stove: -70, serve: -270 },
+  1: { cut: 145, mix: 197, hand: 230, stove: 270, serve: 70 }
 };
 function runTo(s, k) {
   const root = stg(0);
@@ -1086,7 +1087,7 @@ function drawEnd() {
   show('scEnd');
   const w = S.winner;
   $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
-  $('esub').textContent = 'المحطات: ' + AR(S.st[w]) + ' من ' + AR(STATIONS.length) + ' · ' + AR(S.inv[w].length) + ' مكوّن';
+  $('esub').textContent = 'المحطات: ' + AR(S.st[w]) + ' من ' + AR(TOTAL_ST) + ' · ' + AR(S.inv[w].length) + ' مكوّن';
   let h = '';
   for (let s = 0; s < 2; s++) {
     h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
