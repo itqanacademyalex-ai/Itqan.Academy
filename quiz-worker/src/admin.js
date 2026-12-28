@@ -63,6 +63,14 @@ async function hmac(keyHex, msg) {
 
 const passHash = p => sha256('qf|' + String(p || '') + '|' + ADMIN_PATH);
 
+/* كلمة التأكيد اللي لازم تتكتب قبل التصفير. بنقبل «تأكيد» بأي شكل للهمزة، وبالإنجليزي كمان */
+function normWord(t) {
+  return String(t || '').trim().toLowerCase()
+    .replace(/[\u0640\u064B-\u0652]/g, '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627');
+}
+const RESET_WORDS = ['\u062a\u0627\u0643\u064a\u062f', 'confirm'];
+
 function cookieOf(req, name) {
   const c = req.headers.get('Cookie') || '';
   for (const part of c.split(';')) {
@@ -181,6 +189,17 @@ export async function handleAdmin(req, env, url, origin) {
     const r = await reg(env, '/admin/set', { old: st.h, h: await passHash(np) });
     if (!r.ok) return json({ ok: false, e: r.e || 'fail' }, 409);
     return json({ ok: true });
+  }
+
+  /* تصفير العدادات: محمي بجلسة اللوحة + كلمة تأكيد مكتوبة. الأرقام القديمة بتتحفظ على الخادم */
+  if (p === '/q/admin/reset' && req.method === 'POST') {
+    if (!(await authed(req, env))) return json({ ok: false, e: 'auth' }, 401);
+    if (slow('r:' + ipOf(req), Date.now(), 10, 600000)) return json({ ok: false, e: 'slow' }, 429);
+    let b = {}; try { b = await req.json() } catch (e) {}
+    if (RESET_WORDS.indexOf(normWord(b.c)) < 0) return json({ ok: false, e: 'confirm' }, 400);
+    const r = await reg(env, '/reset', {});
+    if (!r.ok) return json({ ok: false, e: r.e || 'fail' }, 409);
+    return json({ ok: true, reset: r.reset });
   }
 
   /* مشاهدة ماتش شغال: قراءة بس، ومحمية بجلسة اللوحة */
