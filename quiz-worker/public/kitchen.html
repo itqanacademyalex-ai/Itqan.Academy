@@ -1235,7 +1235,7 @@ function drawEnd() {
   show('scEnd');
   const w = S.winner;
   $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
-  $('esub').textContent = 'المحطات: ' + S.st[w] + ' / ' + TOTAL_ST + ' · ' + S.inv[w].length + ' ingredients';
+  $('esub').textContent = 'المحطات: ' + S.st[w] + ' / ' + TOTAL_ST + ' · ' + S.inv[w].length + ' مكوّن';
   let h = '';
   for (let s = 0; s < 2; s++) {
     h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
