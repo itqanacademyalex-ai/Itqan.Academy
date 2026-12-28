@@ -217,6 +217,11 @@ body.split-mode .mid .qtext{display:none}
 .cust.angry .cbar>i{background:#e0492f}
 .cust.angry .cface{animation:shake .5s ease-in-out}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.half.burning{box-shadow:inset 0 0 0 2px #e0492f, 0 0 26px rgba(224,73,47,.55);animation:fireglow .9s ease-in-out infinite alternate}
+@keyframes fireglow{from{box-shadow:inset 0 0 0 2px #e0492f, 0 0 14px rgba(224,73,47,.35)}to{box-shadow:inset 0 0 0 3px #ff6a3d, 0 0 34px rgba(224,73,47,.7)}}
+.firebadge{display:none;font-size:15px;font-weight:800;color:#ffd9c9;background:#8f2415;border:1px solid #ff6a3d;border-radius:999px;padding:2px 8px;margin-left:6px;animation:firepop .6s ease-in-out infinite alternate}
+.half.burning .firebadge{display:inline-block}
+@keyframes firepop{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.06)}}
 .casc{display:grid;gap:7px;margin:2px 0 10px}
 .casc .step{display:grid;gap:4px}
 .casc .step>span{font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.8}
@@ -731,7 +736,8 @@ function newState(bank, names) {
     q: null, qn: 0, lock: [0, 0], steal: false, winner: -1, qAt: 0, log: [],
     done: false, marks: [null, null], streak: [0, 0], wrongs: [],
     recipe: RECIPES[pickR], chef: pickC, cards: [['freeze', 'shield', 'cut'], ['freeze', 'shield', 'cut']],
-    used: [], shield: [false, false], hide: [null, null], gold: false, bot: null
+    used: [], shield: [false, false], hide: [null, null], gold: false, bot: null,
+    wrun: [0, 0], fire: [0, 0]
   };
 }
 function pushLog(t) {
@@ -811,7 +817,7 @@ function dishSvg(n, st, recipe, big) {
     inner + '</svg>';
 }
 
-const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">Player ' + AR(s + 1) + '</b><span id="s' + s + 'c">0 ingredients</span></div>' +
+const sideHtml = s => '<div class="nm"><b id="s' + s + 'n">Player ' + AR(s + 1) + '</b><b class="firebadge" id="fb' + s + '">🔥 Fire!</b><span id="s' + s + 'c">0 ingredients</span></div>' +
   '<div class="stations" id="s' + s + 'st"></div>' +
   '<div class="plate" id="s' + s + 'pl"></div>' +
   '<div class="tray" id="s' + s + 'tr"></div>' +
@@ -1120,6 +1126,7 @@ function answer(seat, i) {
       toast(nameOf(seat) + ' got the stolen tool back');
     }
     S.streak[seat] = (S.streak[seat] || 0) + 1;
+    S.wrun[seat] = 0;
     if (S.streak[seat] >= 3) { S.streak[seat] = 0; gain += 1; pushLog('<b>' + nameOf(seat) + '</b> 3 in a row, bonus ingredient!'); }
     for (let g = 0; g < gain; g++) S.inv[seat].push(ING[(S.inv[seat].length + S.inv[other].length + g) % ING.length]);
     const openTo = Math.min(STATIONS.length, Math.max(0, Math.floor(S.inv[seat].length / PER_STATION) - S.lost[seat]));
@@ -1150,6 +1157,7 @@ function answer(seat, i) {
       S.lock[seat] = now + LOCK_MS;
     }
     S.streak[seat] = 0;
+    S.wrun[seat] = (S.wrun[seat] || 0) + 1;
     if (S.q && S.wrongs.length < 12) S.wrongs.push({ q: S.q.q, c: S.q.o[S.q.c], who: nameOf(seat) });
     markBtn(seat, i, false);
     snd('no');
@@ -1157,6 +1165,15 @@ function answer(seat, i) {
     surprise(seat);
     pushLog('<b>' + nameOf(seat) + '</b> wrong, locked for 3 seconds');
     toast('Wrong, ' + nameOf(seat) + ' lost time');
+    if (S.wrun[seat] >= 2) {
+      S.wrun[seat] = 0;
+      S.fire[seat] = Date.now() + 5200;
+      S.lock[seat] = Math.max(S.lock[seat], Date.now() + 5200);
+      if (S.inv[seat].length) S.inv[seat].pop();
+      pushLog('<b>' + nameOf(seat) + '</b> 🔥 the kitchen caught fire, an ingredient burned');
+      toast('🔥 ' + nameOf(seat) + ' kitchen is on fire!');
+      snd('no');
+    }
     push();
   }
 }
@@ -1242,6 +1259,7 @@ function draw() {
     if (g) { g.className = 'grids'; g.innerHTML = gridHtml(mySeat) }
   }
   drawRace();
+  syncFire();
   $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">No events yet</div>';
   tickBar();
 }
@@ -1258,6 +1276,15 @@ function tickBar() {
   if (txt) txt.textContent = p + '%';
   if (box) { box.classList.toggle('low', p <= 60 && p > 30); box.classList.toggle('angry', p <= 30) }
   if (face) face.textContent = p > 60 ? '🙂' : (p > 30 ? '😐' : '😠');
+}
+
+/* a player who gets two answers wrong in a row sets their kitchen on fire for a few seconds */
+function syncFire() {
+  for (let s = 0; s < 2; s++) {
+    const half = document.querySelector('.half.p' + (s + 1));
+    if (!half) continue;
+    half.classList.toggle('burning', !!(S && S.fire && S.fire[s] > Date.now()));
+  }
 }
 
 /* the customer leaves hungry when the question times out: both players lose an ingredient */
@@ -1319,6 +1346,7 @@ function drawEnd() {
 setInterval(() => {
   if (!S || S.phase !== 'playing' || !S.q) return;
   tickBar();
+  syncFire();
   const now = Date.now();
   if (now - S.qAt > Q_MS) {
     if (mode === 'host' || mode === 'local') { toast('Time is up'); snd('timeout'); custLeft(); nextQ() }
