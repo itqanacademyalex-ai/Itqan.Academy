@@ -140,15 +140,16 @@ function showQ(i){
   shown=i;
 }
 function paintAudio(){
+  /* the whole solution is on screen from the moment the question starts */
   showQ(qi);
-  var blks=secs[qi].querySelectorAll('.blk'), c=CUES[qi]||[];
-  for(var b=0;b<blks.length;b++) blks[b].classList.toggle('on', au.currentTime >= (c[b]==null?0:c[b]) - 0.05);
+  var blks=secs[qi].querySelectorAll('.blk');
+  for(var b=0;b<blks.length;b++) if(!blks[b].classList.contains('on')) blks[b].classList.add('on');
 }
 function paintTimer(t){
   var q=0; for(var i=0;i<SCENES.length;i++){ if(t>=SCENES[i]._s) q=i }
   showQ(q); qi=q;
   var blks=secs[q].querySelectorAll('.blk');
-  for(var b=0;b<blks.length;b++) blks[b].classList.toggle('on', t>=(AT[q+':'+b]||0));
+  for(var b=0;b<blks.length;b++) blks[b].classList.add('on');
 }
 /* question start times for timer mode */
 (function(){ var t=0; SCENES.forEach(function(sc){ sc._s=t; t+=1.2; sc.blocks.forEach(function(b){ t+=b.d*0.6927 }) }); })();
