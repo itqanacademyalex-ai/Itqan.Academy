@@ -9,23 +9,16 @@
 @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(/cairo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
-body{
-  background:
-    radial-gradient(900px 520px at 90% -12%,#5a2a12 0%,rgba(90,42,18,0) 62%),
-    radial-gradient(760px 480px at -8% 108%,#3d1b0e 0%,rgba(61,27,14,0) 60%),
-    #170c07;
-  color:#ffeedd;font-family:Cairo,'Segoe UI',Tahoma,Arial,sans-serif;
-  -webkit-text-size-adjust:100%;
-}
-#app{max-width:760px;margin:0 auto;padding:14px 14px 26px}
+body{background:radial-gradient(900px 520px at 92% -12%,#5e2a11 0%,rgba(94,42,17,0) 62%),radial-gradient(760px 480px at -8% 108%,#3d1b0e 0%,rgba(61,27,14,0) 60%),#160b06;color:#ffeedd;font-family:Cairo,'Segoe UI',Tahoma,Arial,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:820px;margin:0 auto;padding:12px 12px 24px}
 .hide{display:none!important}
 h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;letter-spacing:-.4px}
 h2{font-size:clamp(19px,5vw,24px);margin:4px 0 8px}
-.lead{color:#e2c3a6;font-size:14.5px;line-height:1.7;margin:0 0 16px}
-.lbl{display:block;font-size:13px;font-weight:700;color:#f3cfa8;margin:16px 0 6px}
+.lead{color:#e2c3a6;font-size:14.5px;line-height:1.7;margin:0 0 14px}
+.lbl{display:block;font-size:13px;font-weight:700;color:#f3cfa8;margin:14px 0 6px}
 select,input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid #5b3520;background:#241309;color:#ffeedd;font:inherit;font-size:15px}
 select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
-.names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .names label{font-size:13px;font-weight:700;color:#f3cfa8;display:block}
 .names input{margin-top:6px}
 .btn{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffb347,#f08b2a);color:#2a1205;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
@@ -33,54 +26,64 @@ select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
 .btn[disabled]{opacity:.45;cursor:default}
 .btn.ghost{background:#2a1810;color:#ffd9b0;border:1px solid #5b3520}
 .btn.sm{width:auto;margin:0;padding:11px 16px;font-size:14px;border-radius:12px}
-.rules{margin:18px 0 0;padding:0 18px 0 0;color:#c9a98d;font-size:13px;line-height:1.9}
+.rules{margin:16px 0 0;padding:0 18px 0 0;color:#c9a98d;font-size:13px;line-height:1.9}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(34px,12vw,52px);font-weight:900;letter-spacing:6px;text-align:center;color:#ffd28a;background:#241309;border:1px dashed #7a4a28;border-radius:18px;padding:14px 8px;margin:10px 0}
 .linkbox{display:flex;gap:8px;align-items:center}
 .linkbox input{font-size:13px;direction:ltr;text-align:left}
 .hint{color:#e2c3a6;font-size:13.5px;margin:12px 0 0;min-height:1.2em}
 
-/* ===== اللعب ===== */
-.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
-.pl{background:#241309;border:1px solid #4a2a17;border-radius:16px;padding:10px}
-.pl.act{border-color:#ffb347;box-shadow:0 0 0 2px rgba(255,179,71,.18) inset}
-.pl .nm{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl .cnt{font-size:12px;color:#d9b48c;margin-top:2px}
-.dots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
-.dot{height:14px;border-radius:5px;background:#3a2011;border:1px solid #4f2d18}
-.dot.on{background:linear-gradient(180deg,#ffd166,#f08b2a);border-color:#ffd166}
-.mid{text-align:center;font-size:11.5px;color:#c9a98d;min-width:64px}
-.mid b{display:block;font-size:20px;color:#ffd28a}
+/* ===== المطبخ ===== */
+.kitchen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:520px){.kitchen{gap:8px}}
+.side{background:#241309;border:1px solid #4a2a17;border-radius:16px;padding:9px;position:relative;overflow:hidden}
+.side.me{border-color:#ffb347;box-shadow:inset 0 0 0 2px rgba(255,179,71,.14)}
+.side .nm{font-size:13px;font-weight:900;display:flex;justify-content:space-between;gap:6px}
+.side .nm span{font-weight:700;color:#d9b48c;font-size:11.5px}
+.stations{display:flex;gap:4px;margin:8px 0 6px}
+.st{flex:1;height:34px;border-radius:9px;background:#1b0f08;border:1px solid #452714;display:flex;align-items:center;justify-content:center;position:relative}
+.st svg{width:19px;height:19px;stroke:#7b5233;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.st.on{background:linear-gradient(180deg,#ffcf6b,#e8801f);border-color:#ffd166}
+.st.on svg{stroke:#3a1c05}
+.st.now{border-color:#ffb347;box-shadow:0 0 0 2px rgba(255,179,71,.25)}
+.tray{display:flex;flex-wrap:wrap;gap:4px;min-height:26px;align-items:center}
+.chip{font-size:11px;font-weight:800;padding:3px 7px;border-radius:9px;background:#3a2011;border:1px solid #6b3d1f;color:#ffdfba;white-space:nowrap}
+.chip.new{animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.chip.gone{opacity:.35;text-decoration:line-through}
+.fly{position:fixed;z-index:40;font-size:11px;font-weight:900;padding:4px 8px;border-radius:9px;background:#ffcf6b;color:#3a1c05;pointer-events:none;transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .65s}
 
-.qwrap{background:#241309;border:1px solid #4a2a17;border-radius:18px;padding:12px 14px 14px;margin-bottom:12px}
+.qwrap{background:#241309;border:1px solid #4a2a17;border-radius:18px;padding:11px 13px 13px;margin-bottom:10px}
 .qbar{height:6px;border-radius:99px;background:#3a2011;overflow:hidden}
-.qbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#f0623a);transition:width .1s linear}
-.qmeta{display:flex;justify-content:space-between;font-size:11.5px;color:#c9a98d;margin:8px 0 6px;gap:8px}
+.qbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#f0623a)}
+.qmeta{display:flex;justify-content:space-between;font-size:11.5px;color:#c9a98d;margin:7px 0 5px;gap:8px}
 .qmeta .fast{color:#ffb347;font-weight:800}
-.qtext{font-size:clamp(17px,4.6vw,22px);font-weight:800;line-height:1.6;word-break:break-word}
-.grids{display:grid;gap:10px}
+.qtext{font-size:clamp(16px,4.4vw,21px);font-weight:800;line-height:1.6;word-break:break-word}
+.grids{display:grid;gap:9px}
 .grids.two{grid-template-columns:1fr 1fr}
-.gp{background:#20110a;border:1px solid #4a2a17;border-radius:16px;padding:8px}
-.gp .gh{font-size:11.5px;font-weight:800;color:#f3cfa8;margin:0 4px 8px;display:flex;justify-content:space-between}
+.gp{background:#20110a;border:1px solid #4a2a17;border-radius:15px;padding:7px}
+.gp .gh{font-size:11px;font-weight:800;color:#f3cfa8;margin:0 3px 7px;display:flex;justify-content:space-between;gap:4px}
 .gp .gh span{color:#c9a98d;font-weight:600}
-.ag{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ab{padding:14px 8px;border-radius:13px;border:1px solid #5b3520;background:#33200f;color:#ffe9d0;font:inherit;font-weight:800;font-size:clamp(14px,3.8vw,17px);cursor:pointer;min-height:52px}
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ab{padding:13px 6px;border-radius:12px;border:1px solid #5b3520;background:#33200f;color:#ffe9d0;font:inherit;font-weight:800;font-size:clamp(13px,3.6vw,16px);cursor:pointer;min-height:50px}
 .ab:active{transform:translateY(1px)}
 .ab.ok{background:#1f6b45;border-color:#5cc98a;color:#eafff2}
 .ab.no{background:#7a2a20;border-color:#e05a3a;color:#ffe7e2}
 .gp.lock{opacity:.45}
 .gp.lock .ab{pointer-events:none}
-.toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:88%;padding:10px 16px;border-radius:14px;background:#3a2011;border:1px solid #ffb347;color:#ffe9d0;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.log{margin-top:8px;background:#1b0f08;border:1px solid #3f2413;border-radius:13px;padding:8px 10px;font-size:12px;color:#d6b494;min-height:34px}
+.log b{color:#ffd28a}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6}
+.toast{position:fixed;inset-inline:0;bottom:16px;margin:auto;width:max-content;max-width:88%;padding:10px 16px;border-radius:14px;background:#3a2011;border:1px solid #ffb347;color:#ffe9d0;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.show{opacity:1}
-.plates{display:flex;gap:16px;justify-content:center;margin:18px 0}
 .win{font-size:clamp(22px,6vw,30px);font-weight:900;color:#ffd28a;text-align:center}
+.plates{display:flex;gap:12px;justify-content:center;margin:16px 0;flex-wrap:wrap}
 </style>
 </head><body>
 <main id="app">
 
-  <!-- ===== شاشة البداية ===== -->
   <section id="scStart">
     <h1>تحدي المطبخ</h1>
-    <p class="lead">كل إجابة صح بتحط مكوّن في طبقك. أول واحد يكمّل ٦ مكوّنات يكسب.</p>
+    <p class="lead">كل إجابة صح بتفتح محطة في المطبخ وبتضيف مكوّن. أول واحد يخلّص محطة «التقديم» يكسب.</p>
     <label class="lbl" for="bank">المرحلة والمادة والدرس</label>
     <select id="bank"></select>
     <div class="names">
@@ -90,33 +93,28 @@ select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
     <button id="bLocal" class="btn">العب على نفس الشاشة</button>
     <button id="bOnline" class="btn ghost">العب أونلاين (جهازين)</button>
     <ul class="rules">
-      <li>السؤال بيظهر للاتنين في نفس الوقت.</li>
-      <li>أول واحد يجاوب صح بياخد مكوّن — ولو جاوب في أول ٥ ثواني بياخد مكوّنين.</li>
-      <li>اللي يجاوب غلط بيتقفل ٣ ثواني، وخصمه بياخد فرصة ياخد مكوّن زيادة.</li>
-      <li>أول واحد يكمّل ٦ مكوّنات يكسب.</li>
+      <li>السؤال بيظهر للاتنين في نفس الوقت، وأول واحد يجاوب صح بيفتح محطة وياخد مكوّن.</li>
+      <li>لو جاوب في أول ٥ ثواني بياخد مكوّنين.</li>
+      <li>اللي يجاوب غلط بيتقفل ٣ ثواني، وخصمه بيخطف منه مكوّن — والمكوّن بيتنقل على الشاشة.</li>
+      <li>اللي اتخطف منه بيرجّع المكوّن الناقص بأول إجابة صح.</li>
+      <li>المحطات بالترتيب: تقطيع ← خلط ← هاند بلندر ← بوتاجاز ← تقديم.</li>
     </ul>
   </section>
 
-  <!-- ===== غرفة أونلاين ===== -->
   <section id="scLobby" class="hide">
     <h2>غرفة أونلاين</h2>
     <p class="lead">ابعت الكود أو اللينك للاعب التاني يفتحه على جهازه.</p>
     <div class="code" id="lcode">—</div>
-    <div class="linkbox">
-      <input id="llink" readonly>
-      <button id="bcopy" class="btn sm">انسخ</button>
-    </div>
+    <div class="linkbox"><input id="llink" readonly><button id="bcopy" class="btn sm">انسخ</button></div>
     <p class="hint" id="lstate">بنتأكد من الغرفة…</p>
     <button id="bStart" class="btn" disabled>ابدأ الماتش</button>
     <button id="bBack" class="btn ghost">رجوع</button>
   </section>
 
-  <!-- ===== اللعب ===== -->
   <section id="scGame" class="hide">
-    <div class="hud">
-      <div class="pl" id="h1"><div class="nm" id="h1n">لاعب ١</div><div class="cnt" id="h1c">٠ / ٦</div><div class="dots" id="h1d"></div></div>
-      <div class="mid"><b id="mq">١</b>سؤال</div>
-      <div class="pl" id="h0"><div class="nm" id="h0n">لاعب ٢</div><div class="cnt" id="h0c">٠ / ٦</div><div class="dots" id="h0d"></div></div>
+    <div class="kitchen">
+      <div class="side" id="s0"><div class="nm"><b id="s0n">لاعب ١</b><span id="s0c">٠ مكوّن</span></div><div class="stations" id="s0st"></div><div class="tray" id="s0tr"></div></div>
+      <div class="side" id="s1"><div class="nm"><b id="s1n">لاعب ٢</b><span id="s1c">٠ مكوّن</span></div><div class="stations" id="s1st"></div><div class="tray" id="s1tr"></div></div>
     </div>
     <div class="qwrap">
       <div class="qbar"><i id="qfill"></i></div>
@@ -124,10 +122,10 @@ select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
       <div class="qtext" id="qtext">…</div>
     </div>
     <div class="grids" id="grids"></div>
+    <div class="log" id="log"></div>
     <div class="toast" id="toast"></div>
   </section>
 
-  <!-- ===== النهاية ===== -->
   <section id="scEnd" class="hide">
     <div class="win" id="etitle">—</div>
     <p class="lead" id="esub" style="text-align:center"></p>
@@ -141,17 +139,34 @@ select:focus,input:focus{outline:2px solid #ffb347;outline-offset:1px}
 <script type="module">
 import { BANKS, loadBanks, pickQuestion } from './quiz-data.js';
 
-const NEED = 6, Q_MS = 20000, FAST_MS = 5000, LOCK_MS = 3000;
+/* ===== قواعد اللعبة ===== */
+const STATIONS = [
+  { k: 'cut', n: 'تقطيع' },
+  { k: 'mix', n: 'خلط' },
+  { k: 'hand', n: 'هاند بلندر' },
+  { k: 'stove', n: 'بوتاجاز' },
+  { k: 'serve', n: 'تقديم' }
+];
+const ING = ['بصل', 'طماطم', 'فلفل', 'جبنة', 'لحمة', 'خبز', 'بقدونس', 'ليمون', 'ثوم', 'زيت'];
+const PER_STATION = 2;              /* كل محطة بتفتح بمكوّنين */
+const WIN = STATIONS.length * PER_STATION;
+const Q_MS = 20000, FAST_MS = 5000, LOCK_MS = 3000;
 const TOPICS = ['mul', 'add', 'div', 'frac', 'gcf', 'lcm', 'pct'];
 const TLABEL = { mul: 'ضرب', add: 'جمع وطرح', div: 'قسمة', frac: 'كسور', gcf: 'ق.م.أ', lcm: 'م.م.أ', pct: 'نسبة مئوية' };
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
-let mode = 'local';      /* local | host | guest */
-let mySeat = 0;
-let S = null;            /* حالة اللعبة (المضيف/المحلي بس هي اللي بتعدّلها) */
-let ws = null, roomCode = '', peerOn = false;
-let toastT = 0;
+const ICON = {
+  cut: '<svg viewBox="0 0 24 24"><path d="M3 17h18"/><path d="M7 17V9l5-4 5 4v8"/><path d="M12 5v12"/></svg>',
+  mix: '<svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 9h-11z"/><path d="M9 9V6h6v3"/><path d="M12 3v3"/></svg>',
+  hand: '<svg viewBox="0 0 24 24"><path d="M8 4h3v7H8z"/><path d="M9.5 11v6a2.5 2.5 0 0 0 5 0v-3"/><path d="M14.5 14h3"/></svg>',
+  stove: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><circle cx="9" cy="13" r="2"/><circle cx="15" cy="13" r="2"/><path d="M8 7V5h8v2"/></svg>',
+  serve: '<svg viewBox="0 0 24 24"><path d="M4 15h16"/><path d="M6 15a6 6 0 0 1 12 0"/><path d="M2 18h20"/></svg>'
+};
+
+let mode = 'local', mySeat = 0;
+let S = null, ws = null, roomCode = '', peerOn = false;
+let toastT = 0, lastLogId = 0;
 
 /* ===== أدوات ===== */
 function toast(t) {
@@ -168,14 +183,23 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; const t = a[i]; a[i] = a[j]; a[j] = t }
   return a;
 }
+const nameOf = (s) => (S && S.names[s]) || ('لاعب ' + (s + 1));
 
-/* ===== حالة جديدة ===== */
+/* ===== الحالة ===== */
 function newState(bank, names) {
   return {
     phase: 'playing', bank, names: names.slice(0, 2),
-    plate: [0, 0], q: null, qn: 0, used: [],
-    lock: [0, 0], steal: false, winner: -1, ev: null, qAt: 0
+    inv: [[], []],           /* مكوّنات كل لاعب */
+    st: [0, 0],              /* عدد المحطات المفتوحة */
+    stolen: [0, 0],          /* مكوّنات اتخطفت ولسه محتاجة ترجيع */
+    q: null, qn: 0, used: [],
+    lock: [0, 0], steal: false, winner: -1, qAt: 0,
+    log: []                  /* آخر الأحداث */
   };
+}
+function pushLog(txt) {
+  S.log.unshift({ i: Date.now() + Math.random(), t: txt });
+  if (S.log.length > 3) S.log.length = 3;
 }
 
 /* ===== سؤال جديد ===== */
@@ -195,38 +219,102 @@ function nextQ() {
   push();
 }
 
-/* ===== إجابة (المضيف أو اللعب المحلي) ===== */
+/* ===== الإجابة (المضيف/المحلي) ===== */
 function answer(seat, i) {
   if (!S || S.phase !== 'playing' || !S.q || S.winner >= 0) return;
   const now = Date.now();
   if (now < S.lock[seat]) return;
+  const other = 1 - seat;
+
   if (i === S.q.c) {
     const fast = (now - S.qAt) <= FAST_MS;
     let gain = fast ? 2 : 1;
-    if (S.steal) gain += 1;
-    S.plate[seat] = Math.min(NEED, S.plate[seat] + gain);
-    S.ev = { k: 'ok', seat, gain, fast };
+    let restored = 0;
+
+    /* أول إجابة صح بعد خطف = ترجيع المكوّن الناقص (بيخرج من طبق اللي خطفه) */
+    if (S.stolen[seat] > 0) {
+      const back = Math.min(S.stolen[seat], gain);
+      S.stolen[seat] -= back;
+      restored = back;
+      gain -= back;
+      for (let r2 = 0; r2 < back; r2++) {
+        const got = S.inv[other].length ? S.inv[other].pop() : ING[S.inv[seat].length % ING.length];
+        S.inv[seat].push(got);
+        pushLog('<b>' + nameOf(seat) + '</b> رجّع ' + got);
+      }
+      const openOther = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
+      if (openOther < S.st[other]) S.st[other] = openOther;
+    }
+    for (let g = 0; g < gain; g++) S.inv[seat].push(ING[(S.inv[seat].length + S.inv[other].length + g) % ING.length]);
+
+    /* فتح المحطات على حسب عدد المكوّنات */
+    const openTo = Math.min(STATIONS.length, Math.floor(S.inv[seat].length / PER_STATION));
+    if (openTo > S.st[seat]) {
+      for (let k = S.st[seat]; k < openTo; k++) pushLog('<b>' + nameOf(seat) + '</b> فتح محطة ' + STATIONS[k].n);
+      S.st[seat] = openTo;
+    }
+    if (gain > 0) pushLog('<b>' + nameOf(seat) + '</b> خد ' + gain + ' مكوّن' + (fast ? ' (سرعة)' : ''));
+
     flash(seat, i, true);
-    toast((S.names[seat] || 'لاعب') + ' خد ' + AR(gain) + ' مكوّن' + (fast ? ' (سرعة!)' : '') + (S.steal ? ' + سرقة' : ''));
-    if (S.plate[seat] >= NEED) { S.winner = seat; S.phase = 'done'; push(); return }
+    toast(nameOf(seat) + (restored ? ' رجّع مكوّن' : ' خد مكوّن' + (fast ? 'ين (سرعة!)' : '')));
+
+    if (S.st[seat] >= STATIONS.length && S.inv[seat].length >= WIN) {
+      S.winner = seat; S.phase = 'done'; pushLog('<b>' + nameOf(seat) + '</b> كمّل الطبق'); push(); return;
+    }
     setTimeout(() => { if (S && S.phase === 'playing') nextQ() }, 420);
     push();
   } else {
     S.lock[seat] = now + LOCK_MS;
-    S.steal = true;
-    S.ev = { k: 'no', seat };
     flash(seat, i, false);
-    toast('غلط — ' + (S.names[seat] || 'لاعب') + ' متقفل ٣ ثواني');
+    /* خطف: مكوّن بيتنقل من اللي غلط للخصم */
+    if (S.inv[seat].length > 0) {
+      const got = S.inv[seat].pop();
+      S.inv[other].push(got);
+      S.stolen[seat]++;
+      const openTo = Math.min(STATIONS.length, Math.floor(S.inv[other].length / PER_STATION));
+      if (openTo > S.st[other]) {
+        for (let k = S.st[other]; k < openTo; k++) pushLog('<b>' + nameOf(other) + '</b> فتح محطة ' + STATIONS[k].n);
+        S.st[other] = openTo;
+      }
+      pushLog('<b>' + nameOf(other) + '</b> خطف ' + got + ' من ' + nameOf(seat));
+      flyChip(seat, other, got);
+      toast('غلط! ' + nameOf(other) + ' خطف ' + got);
+      if (S.st[other] >= STATIONS.length && S.inv[other].length >= WIN) {
+        S.winner = other; S.phase = 'done'; push(); return;
+      }
+    } else {
+      pushLog('<b>' + nameOf(seat) + '</b> غلط (مفيش مكوّن يتخطف)');
+      toast('غلط — ' + nameOf(seat) + ' متقفل ٣ ثواني');
+    }
     push();
   }
+}
+
+/* ===== انتقال المكوّن على الشاشة ===== */
+function flyChip(fromSeat, toSeat, label) {
+  try {
+    const a = $('s' + fromSeat).getBoundingClientRect();
+    const b = $('s' + toSeat).getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'fly';
+    el.textContent = label;
+    el.style.left = (a.left + a.width / 2 - 30) + 'px';
+    el.style.top = (a.top + a.height / 2) + 'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.transform = 'translate(' + (b.left + b.width / 2 - (a.left + a.width / 2)) + 'px,' + (b.top + b.height / 2 - (a.top + a.height / 2)) + 'px) scale(1.15)';
+      el.style.opacity = '.2';
+    });
+    setTimeout(() => { el.remove() }, 720);
+  } catch (e) {}
 }
 
 /* ===== الإرسال/الرسم ===== */
 function wire() {
   const s = S;
   return {
-    bank: s.bank, names: s.names, plate: s.plate, qn: s.qn, q: s.q,
-    phase: s.phase, winner: s.winner, ev: s.ev, lock: s.lock, steal: s.steal,
+    bank: s.bank, names: s.names, inv: s.inv, st: s.st, stolen: s.stolen,
+    qn: s.qn, q: s.q, phase: s.phase, winner: s.winner, lock: s.lock, log: s.log,
     age: Date.now() - s.qAt
   };
 }
@@ -237,22 +325,24 @@ function push() {
   draw();
 }
 
-function dotsHtml(n) {
+function drawSide(s) {
+  $('s' + s + 'n').textContent = nameOf(s);
+  $('s' + s + 'c').textContent = AR(S.inv[s].length) + ' مكوّن';
   let h = '';
-  for (let i = 0; i < NEED; i++) h += '<div class="dot' + (i < n ? ' on' : '') + '"></div>';
-  return h;
+  for (let k = 0; k < STATIONS.length; k++) {
+    const on = k < S.st[s];
+    const now = k === S.st[s] && S.phase === 'playing';
+    h += '<div class="st' + (on ? ' on' : '') + (now ? ' now' : '') + '" title="' + STATIONS[k].n + '">' + ICON[STATIONS[k].k] + '</div>';
+  }
+  $('s' + s + 'st').innerHTML = h;
+  $('s' + s + 'tr').innerHTML = S.inv[s].map((x, i) => '<span class="chip' + (i >= S.inv[s].length - 2 ? ' new' : '') + '">' + x + '</span>').join('') || '<span class="chip" style="opacity:.5">مفيش مكوّنات</span>';
+  $('s' + s).classList.toggle('me', (mode === 'local') || s === mySeat);
 }
 
 function draw() {
   if (!S) return;
   if (S.phase === 'done') { drawEnd(); return }
-  $('h1n').textContent = S.names[0] || 'لاعب ١';
-  $('h0n').textContent = S.names[1] || 'لاعب ٢';
-  $('h1c').textContent = AR(S.plate[0]) + ' / ' + AR(NEED);
-  $('h0c').textContent = AR(S.plate[1]) + ' / ' + AR(NEED);
-  $('h1d').innerHTML = dotsHtml(S.plate[0]);
-  $('h0d').innerHTML = dotsHtml(S.plate[1]);
-  $('mq').textContent = AR(S.qn || 1);
+  drawSide(0); drawSide(1);
   if (S.q) $('qtext').innerHTML = S.q.q;
 
   const now = Date.now();
@@ -263,15 +353,13 @@ function draw() {
     const locked = now < S.lock[s];
     const left = locked ? Math.ceil((S.lock[s] - now) / 1000) : 0;
     h += '<div class="gp' + (locked ? ' lock' : '') + '" data-seat="' + s + '">' +
-      '<div class="gh"><b>' + (S.names[s] || ('لاعب ' + (s + 1))) + '</b><span>' +
-      (locked ? ('متقفل ' + AR(left) + 'ث') : (S.plate[s] + ' / ' + NEED)) + '</span></div><div class="ag">';
+      '<div class="gh"><b>' + nameOf(s) + '</b><span>' + (locked ? ('متقفل ' + AR(left) + 'ث') : (STATIONS[Math.min(S.st[s], 4)].n)) + '</span></div><div class="ag">';
     const o = (S.q && S.q.o) || ['', '', '', ''];
-    for (let i = 0; i < o.length && i < 4; i++) {
-      h += '<button class="ab" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
-    }
+    for (let i = 0; i < o.length && i < 4; i++) h += '<button class="ab" data-seat="' + s + '" data-i="' + i + '">' + o[i] + '</button>';
     h += '</div></div>';
   }
   $('grids').innerHTML = h;
+  $('log').innerHTML = (S.log || []).slice(0, 3).map(e => '<div>' + e.t + '</div>').join('') || '<div style="opacity:.6">لسه مفيش أحداث</div>';
   tickBar();
 }
 
@@ -291,13 +379,15 @@ function flash(seat, i, ok) {
 }
 
 function drawEnd() {
-  const w = S.winner;
   show('scEnd');
-  $('etitle').textContent = '🎉 ' + (S.names[w] || 'لاعب') + ' كسب!';
-  $('esub').textContent = 'كمّل الطبق: ' + AR(S.plate[w]) + ' مكوّن من ' + AR(NEED) + '.';
+  const w = S.winner;
+  $('etitle').textContent = '🎉 ' + nameOf(w) + ' كمّل الطبق!';
+  $('esub').textContent = 'فتح كل المحطات: ' + AR(S.st[w]) + ' من ' + AR(STATIONS.length) + ' · ' + AR(S.inv[w].length) + ' مكوّن';
   let h = '';
   for (let s = 0; s < 2; s++) {
-    h += '<div class="pl"><div class="nm">' + (S.names[s] || ('لاعب ' + (s + 1))) + '</div><div class="cnt">' + AR(S.plate[s]) + ' / ' + AR(NEED) + '</div><div class="dots">' + dotsHtml(S.plate[s]) + '</div></div>';
+    h += '<div class="side" style="min-width:150px"><div class="nm"><b>' + nameOf(s) + '</b><span>' + AR(S.inv[s].length) + ' مكوّن</span></div><div class="stations">' +
+      STATIONS.map((x, k) => '<div class="st' + (k < S.st[s] ? ' on' : '') + '">' + ICON[x.k] + '</div>').join('') +
+      '</div><div class="tray">' + S.inv[s].map(x => '<span class="chip">' + x + '</span>').join('') + '</div></div>';
   }
   $('eplates').innerHTML = h;
   $('bAgain').classList.toggle('hide', mode === 'guest');
@@ -311,9 +401,7 @@ setInterval(() => {
   if (now - S.qAt > Q_MS) {
     if (mode === 'host' || mode === 'local') { toast('الوقت خلص'); nextQ() }
   } else if (S.lock[0] > now || S.lock[1] > now) {
-    /* تحديث العدّ التنازلي للقفل */
-    const g = document.querySelectorAll('.gp');
-    for (const el of g) {
+    for (const el of document.querySelectorAll('.gp')) {
       const s = +el.getAttribute('data-seat');
       const st = el.querySelector('.gh span');
       if (st && S.lock[s] > now) st.textContent = 'متقفل ' + AR(Math.ceil((S.lock[s] - now) / 1000)) + 'ث';
@@ -328,98 +416,74 @@ document.addEventListener('click', (e) => {
   const s = +b.getAttribute('data-seat'), i = +b.getAttribute('data-i');
   if (mode === 'guest') {
     if (s !== mySeat) return;
-    flash(s, i, true);
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'a', i }));
-  } else {
-    answer(s, i);
-  }
+  } else answer(s, i);
 });
 
 /* ===== البنوك ===== */
 async function fillBanks() {
-  const sel = $('bank');
   let h = '';
-  const keys = Object.keys(BANKS);
-  for (const k of keys) {
-    const lb = (BANKS[k] && BANKS[k].label) || k;
-    h += '<option value="' + k + '">' + lb + '</option>';
-  }
+  for (const k of Object.keys(BANKS)) h += '<option value="' + k + '">' + ((BANKS[k] && BANKS[k].label) || k) + '</option>';
   for (const t of TOPICS) h += '<option value="' + t + '">' + TLABEL[t] + '</option>';
-  sel.innerHTML = h;
+  $('bank').innerHTML = h;
   const want = new URLSearchParams(location.search).get('bank');
-  if (want && (BANKS[want] || TOPICS.includes(want))) sel.value = want;
+  if (want && (BANKS[want] || TOPICS.includes(want))) $('bank').value = want;
 }
-
 function namesOf() {
-  const n1 = ($('n1').value || '').trim().slice(0, 12) || 'لاعب ١';
-  const n2 = ($('n2').value || '').trim().slice(0, 12) || 'لاعب ٢';
-  return [n1, n2];
+  return [
+    ($('n1').value || '').trim().slice(0, 12) || 'لاعب ١',
+    ($('n2').value || '').trim().slice(0, 12) || 'لاعب ٢'
+  ];
 }
-
 function countPlay(bank, m) {
-  try {
-    fetch('/q/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bank, mode: m }), cache: 'no-store' });
-  } catch (e) {}
+  try { fetch('/q/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bank, mode: m }), cache: 'no-store' }) } catch (e) {}
 }
 
 /* ===== محلي ===== */
 $('bLocal').onclick = () => {
   mode = 'local';
-  const bank = $('bank').value;
-  S = newState(bank, namesOf());
-  countPlay(bank, 'local');
+  S = newState($('bank').value, namesOf());
+  countPlay(S.bank, 'local');
   show('scGame');
   nextQ();
 };
 
-/* ===== أونلاين: إنشاء ===== */
+/* ===== أونلاين ===== */
 $('bOnline').onclick = async () => {
-  const bank = $('bank').value;
-  const names = namesOf();
+  const bank = $('bank').value, names = namesOf();
   $('bOnline').disabled = true;
   try {
     const r = await fetch('/q/k/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
     const j = await r.json();
-    if (!j || !j.ok) throw new Error(j && j.e || 'new');
-    roomCode = j.code;
-    mode = 'host'; mySeat = 0;
-    const link = location.origin + '/kitchen?r=' + roomCode;
+    if (!j || !j.ok) throw new Error('new');
+    roomCode = j.code; mode = 'host'; mySeat = 0;
     $('lcode').textContent = roomCode;
-    $('llink').value = link;
+    $('llink').value = location.origin + '/kitchen?r=' + roomCode;
     $('lstate').textContent = 'مستني اللاعب التاني يفتح اللينك…';
     show('scLobby');
     openSocket(names);
   } catch (e) {
     toast('مش عارف أعمل غرفة دلوقتي');
-  } finally {
-    $('bOnline').disabled = false;
-  }
+  } finally { $('bOnline').disabled = false }
 };
 
-/* ===== أونلاين: سوكيت ===== */
 function openSocket(names) {
   const url = (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/q/k/ws?code=' + roomCode;
   ws = new WebSocket(url);
-  ws.onopen = () => {
-    if (mode === 'guest') ws.send(JSON.stringify({ t: 'hi', name: names[1] }));
-  };
+  ws.onopen = () => { if (mode === 'guest') ws.send(JSON.stringify({ t: 'hi', name: names[1] })) };
   ws.onmessage = (ev) => {
     let m = null;
     try { m = JSON.parse(ev.data) } catch (e) { return }
     if (!m) return;
     if (m.t === 'seat') {
       mySeat = m.seat;
-      if (mode === 'guest') {
-        $('lstate').textContent = m.other ? 'المضيف موجود — مستني يبدأ' : 'دخلت الغرفة — مستني المضيف';
-      }
+      if (mode === 'guest') $('lstate').textContent = m.other ? 'المضيف موجود — مستني يبدأ' : 'دخلت الغرفة — مستني المضيف';
     } else if (m.t === 'peer') {
       peerOn = !!m.connected;
       if (mode === 'host') {
         $('lstate').textContent = peerOn ? 'اللاعب التاني دخل — اضغط ابدأ' : 'اللاعب التاني خرج — مستني تاني';
         $('bStart').disabled = !peerOn;
-      } else if (mode === 'guest') {
-        $('lstate').textContent = peerOn ? 'المضيف موجود — مستني يبدأ' : 'المضيف خرج';
-      }
+      } else if (mode === 'guest') $('lstate').textContent = peerOn ? 'المضيف موجود — مستني يبدأ' : 'المضيف خرج';
     } else if (m.t === 'm' && m.d) {
       const d = m.d;
       if (d.t === 's' && mode === 'guest') {
@@ -428,30 +492,20 @@ function openSocket(names) {
         if (S.phase === 'done') { drawEnd(); return }
         show('scGame');
         draw();
-      } else if (d.t === 'a' && mode === 'host') {
-        answer(1, +d.i);
-      } else if (d.t === 'hi' && mode === 'host') {
-        if (S) S.names[1] = String(d.name || 'لاعب ٢').slice(0, 12);
-      }
+      } else if (d.t === 'a' && mode === 'host') answer(1, +d.i);
+      else if (d.t === 'hi' && mode === 'host' && S) S.names[1] = String(d.name || 'لاعب ٢').slice(0, 12);
     }
   };
-  ws.onclose = () => {
-    if (mode === 'guest' && S) toast('الاتصال قطع');
-    if (mode === 'host' && S) toast('اللاعب التاني فصل');
-  };
+  ws.onclose = () => { if (S) toast(mode === 'guest' ? 'الاتصال قطع' : 'اللاعب التاني فصل') };
 }
 
-/* ===== أونلاين: بدء المضيف ===== */
 $('bStart').onclick = () => {
-  const bank = $('bank').value;
-  const names = namesOf();
-  S = newState(bank, names);
-  countPlay(bank, 'online');
+  S = newState($('bank').value, namesOf());
+  countPlay(S.bank, 'online');
   show('scGame');
   nextQ();
 };
 
-/* ===== دخول لاعب بكود ===== */
 async function joinRoom(code) {
   roomCode = String(code || '').toUpperCase();
   mode = 'guest'; mySeat = 1;
@@ -467,25 +521,17 @@ async function joinRoom(code) {
     if (j.full) { $('lstate').textContent = 'الغرفة كاملة (لاعبين بس).'; return }
     $('lstate').textContent = 'دخلت الغرفة — مستني المضيف يبدأ';
     openSocket(['', ($('n2').value || 'لاعب ٢').trim().slice(0, 12) || 'لاعب ٢']);
-  } catch (e) {
-    $('lstate').textContent = 'النت قطع. جرّب تاني.';
-  }
+  } catch (e) { $('lstate').textContent = 'النت قطع. جرّب تاني.' }
 }
 
-/* ===== أزرار الشاشات ===== */
 $('bcopy').onclick = async () => {
   const v = $('llink').value;
   try { await navigator.clipboard.writeText(v); toast('اتنسخ') }
   catch (e) { const i = $('llink'); i.select(); try { document.execCommand('copy'); toast('اتنسخ') } catch (e2) { toast('انسخه بإيدك') } }
 };
-$('bBack').onclick = () => { location.href = '/kitchen'; };
-$('bNew').onclick = () => { location.href = '/kitchen'; };
-$('bAgain').onclick = () => {
-  if (!S) return;
-  S = newState(S.bank, S.names);
-  show('scGame');
-  nextQ();
-};
+$('bBack').onclick = () => { location.href = '/kitchen' };
+$('bNew').onclick = () => { location.href = '/kitchen' };
+$('bAgain').onclick = () => { if (S) { S = newState(S.bank, S.names); show('scGame'); nextQ() } };
 
 /* ===== البداية ===== */
 (async function boot() {
