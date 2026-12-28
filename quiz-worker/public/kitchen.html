@@ -184,6 +184,10 @@ body.split-mode #app{max-width:980px}
   .split3 > .mid{order:0}
   .split3 > .half.p1{order:1}
   .split3 > .half.p2{order:2}
+  .split3 .half{display:flex;flex-direction:column}
+  .split3 .half .nm{order:-3}
+  .split3 .half .pq{order:-2}
+  .split3 .half .grids{order:-1}
 }
 @media(min-width:760px){
   .split{grid-template-columns:1fr 168px 1fr;align-items:start}
