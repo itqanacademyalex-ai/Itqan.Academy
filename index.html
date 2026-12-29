@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.41-fx';
+const VER='2027.01.42-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4038,8 +4038,12 @@ function recUp(meta,onSt){
   const _rec={key:meta.id+':'+c.idx,id:meta.id,idx:c.idx,off0:_o,blob:c.blob,last:c.last};
   /* ⚠️ لو التخزين على الجهاز رفض الجزء (مساحة/جلسة تالفة) بنحفظه في الذاكرة ونقول للمعلم —
      زمان كان الفشل بيعدّي في صمت والتسجيل بيضيع كله من غير ما حد يعرف */
-  rtx('chunks','readwrite',s=>s.put(_rec)).catch(()=>{U.mem=U.mem||[];U.mem.push(_rec);
-   if(!U.memWarn){U.memWarn=1;try{hEv('⚠️ التخزين على الجهاز رفض جزء من التسجيل — بيتحفظ في الذاكرة لحد الرفع')}catch(e){}}});
+  rtx('chunks','readwrite',s=>s.put(_rec)).catch(async e1=>{
+   /* 01.42: محاولة تانية على اتصال جديد قبل ما نستسلم للذاكرة — وبنقول كل مرة، مش أول مرة بس */
+   let ok=0;try{_db=null;await rtx('chunks','readwrite',s=>s.put(_rec));ok=1}
+   catch(e2){try{hEv('⚠️ فشل حفظ جزء على الجهاز (محاولة تانية): '+String((e2&&e2.message)||e2||e1||'').slice(0,90))}catch(x){}}
+   if(!ok){U.mem=U.mem||[];U.mem.push(_rec);
+    try{hEv('⚠️ التخزين على الجهاز رفض جزء من التسجيل — بيتحفظ في الذاكرة لحد الرفع ('+String((e1&&e1.message)||e1||'').slice(0,90)+')')}catch(e){}}});
   /* أثناء الحصة الجزء بيتحفظ على الجهاز بس ومش بيتحجز في الذاكرة (حصة ساعتين = مئات الميجا)،
      وبيرجع من الجهاز أول ما الرفع يبدأ بعد الحصة */
   if(recHold()){U.needDisk=1;sv();clearTimeout(U.ht);U.ht=setTimeout(U.pump,15000);return}
