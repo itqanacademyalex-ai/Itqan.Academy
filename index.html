@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.42-fx';
+const VER='2027.01.43-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -2853,7 +2853,20 @@ function mailFlush(keep){clearTimeout(mailTm);if(!mailQ.length)return;const q=ma
 /* ===== تقرير صحة النظام في إيميل نهاية الحصة: أي خلل في الصوت/الاتصال، وهل اتستخدم TURN ومع مين ===== */
 const H={ev:[],stu:{},t:{lite:0,bwf:1,sus:0,heal:0,reset:0,peer:0,mic:''}};
 const hT=()=>new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
-function hEv(m){if(role!='t')return;const l=H.ev[H.ev.length-1];if(l&&l.m===m&&Date.now()-l.ts<60000)return;H.ev.push({ts:Date.now(),t:hT(),m});if(H.ev.length>120)H.ev.splice(0,H.ev.length-120)}
+function hEv(m){if(role!='t')return;const l=H.ev[H.ev.length-1];if(l&&l.m===m&&Date.now()-l.ts<60000)return;H.ev.push({ts:Date.now(),t:hT(),m});if(H.ev.length>120)H.ev.splice(0,H.ev.length-120);try{recWarnScan(m)}catch(e){}}
+/* 01.43: لو التسجيل بقى مش بيتحفظ على الجهاز، المعلم لازم يشوفها — شريط ثابت فوق، مايمنعش أي لمس ولا يغطي أزرار الحصة */
+let _rwBar=0;
+function recWarnScan(m){try{
+ if(_rwBar||role!='t')return;
+ const s=String(m||'');
+ if(s.indexOf('التخزين على الجهاز رفض جزء')<0&&s.indexOf('فشل حفظ جزء على الجهاز')<0)return;
+ _rwBar=1;
+ let d=document.getElementById('recwarn');
+ if(!d){d=document.createElement('div');d.id='recwarn';
+  d.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;transform:translateX(-50%);z-index:400;pointer-events:none;max-width:calc(100vw - 24px);background:#7a1f1f;color:#fff;font:700 12px/1.4 system-ui,-apple-system,sans-serif;padding:5px 10px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);text-align:center;direction:rtl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  d.textContent='⚠️ التسجيل مش بيتحفظ على الجهاز — كلّم الإدارة قبل ما تكمل';
+  document.body.appendChild(d)}
+}catch(e){}}
 function hS(n){n=String(n||'؟');return H.stu[n]||(H.stu[n]={relay:'',loss:0,rtt:0,weak:0,recall:0,remic:0,reset:0,heal:0,jb:0,blk:0,full:0,mic:''})}
 /* من إحصائيات الاتصال: نوع المسار (مباشر ولا عبر TURN) + أقصى فقد صوت وتأخير */
 /* على خادم إتقان: الإحصائيات اللي عند المعلم هي اتصاله هو بـ Cloudflare (واحد لكل الطلاب) — بتتسجّل مرة واحدة كـ «اتصال المعلم» */
