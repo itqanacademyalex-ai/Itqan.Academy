@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.40-fx';
+const VER='2027.01.41-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4117,7 +4117,16 @@ function recUp(meta,onSt){
      else if(!U.diskFb&&(meta.off||0)<(meta.sz||0)){U.diskFb=1;const _a2=await rtx('chunks','readonly',s=>s.getAll()).catch(()=>[]);
       const _c2=(_a2||[]).filter(x=>x.id===meta.id).sort((x,y)=>x.idx-y.idx);if(_c2.length)U.q=recQ(meta,_c2,meta.off||0)}}
     if(U.gap){U.err='التسجيل ناقص — جزء مفقود من الملف ('+U.gap+')';U.busy=0;onSt&&onSt();break}
-    if(!U.q.length)break
+    if(!U.q.length){
+     /* 01.41: الطابور خلص والملف لسه ناقص. زمان كنا بنخرج في صمت: done=0 وerr فاضي والفيديو يقف عند نفس البايت للأبد.
+        دلوقتي بنقول السبب بالظبط ونسجّل الملف failed (الأجزاء بتفضل على الجهاز) بدل ما يفضل معلّق من غير تفسير. */
+     if((meta.off||0)<(meta.sz||0)){
+      U.err='التسجيل ناقص — وصل '+(meta.off||0)+' من '+(meta.sz||0)+' (مفيش أجزاء تانية محفوظة على الجهاز)';
+      try{hEv('⛔ رفع «'+(meta.name||'')+'» واقف عند '+Math.round((meta.off||0)/1048576)+' من '+Math.round((meta.sz||0)/1048576)+' ميجا — مفيش أجزاء تانية على الجهاز')}catch(e){}
+      try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'stalled '+(meta.off||0)+'/'+(meta.sz||0),at:Date.now()})}catch(e){}
+     }
+     U.busy=0;onSt&&onSt();break
+    }
     const live=recLive()&&window.HUBMODE,t0=Date.now();
     if(live&&!U.q[0].last&&U.q[0].blob.size>RPIECE){const c0=U.q[0];U.q.splice(0,1,{idx:c0.idx,blob:c0.blob.slice(0,RPIECE,meta.mime),last:0,part:1},{idx:c0.idx,blob:c0.blob.slice(RPIECE,c0.blob.size,meta.mime),last:0})}
     const c=U.q[0],st=meta.off,sz=c.blob.size,en=st+sz-1;let j;
