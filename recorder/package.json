@@ -1,0 +1,10 @@
+{
+  "name": "itqan-lesson-recorder",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Headless lesson recorder for Itqan Academy (GitHub Actions)",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}
