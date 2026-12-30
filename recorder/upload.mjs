@@ -105,3 +105,95 @@ export async function uploadFile({ reg, room, hash, folder, name, mime, file, lo
     fs.closeSync(fd);
   }
 }
+
+/* ---------- live streaming upload ----------
+ * The lesson goes to Drive while it is still being recorded, in the same 1.5 MB pieces the
+ * browser recorder uses. If the runner dies mid-lesson the pieces already accepted by Drive
+ * stay on Google's side, and the Apps Script's upSweep closes the session on whatever
+ * arrived. One file, no second copy to conflict with the final one.
+ */
+export class StreamUploader {
+  constructor({ reg, room, hash, folder, name, mime, log = () => {}, piece = CHUNK }) {
+    this.reg = reg; this.room = room; this.hash = hash; this.folder = folder;
+    this.name = name; this.mime = mime; this.log = log; this.piece = piece;
+    this.session = null; this.off = 0; this.buf = [];
+    this.bufLen = 0; this.busy = 0; this.error = ''; this.done = false;
+    this.id = ''; this.pieces = 0; this.t0 = Date.now();
+  }
+
+  async _session() {
+    if (this.session) return this.session;
+    const j = await post(this.reg, { a: 'start', c: this.room, h: this.hash, f: this.folder, name: this.name, m: this.mime });
+    if (!j || !j.ok || !j.s) throw new Error('start ' + String((j && j.e) || ''));
+    this.session = j.s;
+    this.log('drive session open for ' + this.name);
+    return this.session;
+  }
+
+  async _send(buf, last) {
+    const s = await this._session();
+    const st = this.off, en = st + buf.length - 1;
+    for (let i = 0; i < 6; i++) {
+      try {
+        const j = await post(this.reg, { a: 'chunk', c: this.room, h: this.hash, s, st, en, tot: last ? String(en + 1) : '*', d: buf.toString('base64'), m: this.mime });
+        if (j && j.ok) {
+          this.off = en + 1; this.pieces++;
+          if (j.done) { this.done = true; this.id = j.id || ''; }
+          if (last) { this.done = true; this.id = j.id || this.id; }
+          return true;
+        }
+        const e = String((j && j.e) || 'chunk');
+        if (/session/i.test(e)) throw new Error('session lost');
+        if (/auth/i.test(e)) throw new Error('auth');
+        throw new Error(e);
+      } catch (e) {
+        const m = String((e && e.message) || e);
+        if (m === 'auth') { this.error = 'upload rejected (auth)'; return false; }
+        if (m === 'session lost') { this.error = 'drive session lost at ' + this.off + ' bytes'; return false; }
+        this.log('live piece ' + st + ' failed: ' + m + ' (try ' + (i + 1) + ')');
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+    this.error = 'piece ' + st + ' gave up';
+    return false;
+  }
+
+  /* called with every 2 second chunk as it is written to disk */
+  push(buf) {
+    if (this.error || this.done) return;
+    this.buf.push(buf); this.bufLen += buf.length;
+    this._pump();
+  }
+
+  async _pump() {
+    if (this.busy || this.error || this.done) return;
+    if (this.bufLen < this.piece) return;
+    this.busy = 1;
+    try {
+      const all = Buffer.concat(this.buf);
+      const head = all.subarray(0, this.piece);
+      const rest = all.subarray(this.piece);
+      this.buf = rest.length ? [rest] : []; this.bufLen = rest.length;
+      await this._send(head, false);
+      if (this.pieces % 10 === 0) this.log('live upload: ' + Math.round(this.off / 1048576) + ' MB on Drive (' + this.pieces + ' pieces)');
+    } finally { this.busy = 0; }
+    if (this.bufLen >= this.piece) this._pump();
+  }
+
+  async finish() {
+    /* drain whatever the pump was doing, then send the tail as the last piece */
+    for (let i = 0; i < 600 && this.busy; i++) await new Promise((r) => setTimeout(r, 200));
+    if (this.error) return { ok: false, error: this.error, bytes: this.off };
+    if (!this.off && !this.bufLen) return { ok: false, error: 'nothing recorded', bytes: 0 };
+    const all = Buffer.concat(this.buf); this.buf = []; this.bufLen = 0;
+    if (all.length) {
+      const ok = await this._send(all, true);
+      if (!ok) return { ok: false, error: this.error, bytes: this.off };
+    } else if (this.session) {
+      /* everything was already sent in full pieces: close the file with an empty tail */
+      const ok = await this._send(Buffer.alloc(0), true);
+      if (!ok) return { ok: false, error: this.error, bytes: this.off };
+    }
+    return { ok: true, id: this.id, bytes: this.off, pieces: this.pieces, seconds: Math.round((Date.now() - this.t0) / 1000) };
+  }
+}
