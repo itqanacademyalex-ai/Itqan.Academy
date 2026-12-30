@@ -1,0 +1,2 @@
+Deploy trigger file, added 2026-12-30 to force a fresh GitHub Pages build.
+Safe to delete; nothing reads it.
