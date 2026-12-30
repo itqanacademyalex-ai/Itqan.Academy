@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.45-fx';
+const VER='2027.01.46-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4137,6 +4137,7 @@ function recUp(meta,onSt){
     if(!U.q.length){
      /* 01.41: الطابور خلص والملف لسه ناقص. زمان كنا بنخرج في صمت: done=0 وerr فاضي والفيديو يقف عند نفس البايت للأبد.
         دلوقتي بنقول السبب بالظبط ونسجّل الملف failed (الأجزاء بتفضل على الجهاز) بدل ما يفضل معلّق من غير تفسير. */
+     if(!(meta.sz>0)&&Date.now()-(U.firstAt||Date.now())>300000){U.err='ملف فاضي — مفيش أي بيانات اتسجلت ('+(meta.off||0)+' بايت وصل)';try{hEv('⛔ ملف تسجيل فاضي — اتشال من الطابور: '+(meta.name||''))}catch(e){}try{rfailAdd({n:(meta&&meta.name)||'',sz:0,err:'empty recording',at:Date.now()})}catch(e){}try{const _k=RUPS.indexOf(U);if(_k>-1)RUPS.splice(_k,1)}catch(e){}U.busy=0;U.fin=1;onSt&&onSt();break}
      if((meta.off||0)<(meta.sz||0)){
       U.err='التسجيل ناقص — وصل '+(meta.off||0)+' من '+(meta.sz||0)+' (مفيش أجزاء تانية محفوظة على الجهاز)';
       try{hEv('⛔ رفع «'+(meta.name||'')+'» واقف عند '+Math.round((meta.off||0)/1048576)+' من '+Math.round((meta.sz||0)/1048576)+' ميجا — مفيش أجزاء تانية على الجهاز')}catch(e){}
@@ -4176,16 +4177,17 @@ function recUp(meta,onSt){
     if(!c.part){meta.n=c.idx+1;await sv()}onSt&&onSt();
     if(live){const w=sz/(window.RCAPV||RCAP)*1000-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}}
    if(U.fin){const i=RUPS.indexOf(U);if(i>-1)RUPS.splice(i,1);try{hEv('✅ التسجيل اترفع على Drive: '+meta.name)}catch(e){}RDONE.unshift({n:meta.name,id:meta.fid,sz:(meta.sz||0)});RDONE.length=Math.min(RDONE.length,30);recDrop(meta.id);rtx('meta','readwrite',s=>s.delete(meta.id)).catch(()=>{})}
-  }catch(e){U.err=String(e.message||e).slice(0,100);U.fails++;
+  }catch(e){var _e0=String((e&&e.message)||e||'').slice(0,120);U.err=_e0;U.fails++;
    /* ⛔ عدد محاولات محدود: بعدها الملف بيتشال من طابور الحصة الحالية وبيتسجل failed — بدل ما يعيد للأبد.
       مفيش حذف لأي حاجة: الأجزاء لسه على الجهاز، والملف بيتقال للمعلم بالاسم. */
+   if((U.fails>=10||(U.firstAt&&Date.now()-U.firstAt>7*864e5))&&!U.lastTry){U.lastTry=1;U.busy=0;onSt&&onSt();try{hEv('⏳ رفع «'+((meta&&meta.name)||'')+'» هيعمل محاولة أخيرة بعد دقيقة — السبب: '+String(_e0||'').slice(0,60))}catch(x){}setTimeout(U.pump,60000);return}
    if(U.fails>=10||(U.firstAt&&Date.now()-U.firstAt>7*864e5)){
      U.err='failed';U.busy=0;
      try{const _i=RUPS.indexOf(U);if(_i>-1)RUPS.splice(_i,1)}catch(x){}
-     try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'gave up after '+U.fails+' tries',at:Date.now()})}catch(x){}
+     try{rfailAdd({n:(meta&&meta.name)||'',sz:(meta&&meta.sz)||0,err:'gave up after '+U.fails+' tries: '+_e0.slice(0,80),at:Date.now()})}catch(x){}
      /* سبب مفهوم بالعربي — المعلم بيقرا السجل، و«failed» لوحدها مابتقولش حاجة */
      var _why='الرفع فشل من غير سبب واضح';
-     try{var _e=String(U.err||'');
+     try{var _e=String(_e0||U.err||'');
       if(/auth/i.test(_e))_why='كود الغرفة على الجهاز مش مطابق للسجل';
       else if(/session|404|410/i.test(_e))_why='جلسة الرفع عند جوجل انتهت';
       else if(/full|مساحة|quota/i.test(_e))_why='مساحة Drive خلصت';
@@ -4195,12 +4197,12 @@ function recUp(meta,onSt){
      onSt&&onSt();return}
    /* 🔴 جلسة الرفع ماتت (Drive بيرجّع 404/410 بعد ساعات، أو السكربت فقد الجلسة): زمان كان التسجيل بيتلغي ويتضيع نهائيًا.
       دلوقتي بنفتح جلسة جديدة ونرفع تاني من أول الملف — الأجزاء كلها محفوظة على الجهاز، فالتسجيل مايتضيعش */
-   if((/^session/.test(U.err)||/^(chunk|drive) (400|404|410)/.test(U.err))&&!U.fin){
+   if((/^session/.test(U.err)||/^(chunk|drive) (400|404|410|5\d\d)/.test(U.err)||/^(start|http) 5\d\d/.test(U.err))&&!U.fin){
     U.rs=(U.rs||0)+1;
-    if(U.rs<=10){try{await resetSess();hEv('🔁 رفع «'+meta.name+'» بدأ من الأول (جلسة الرفع القديمة انتهت) — التسجيل محفوظ على الجهاز')}catch(x){}
-     U.busy=0;onSt&&onSt();setTimeout(U.pump,1500+500*U.rs);return}
+    if(U.rs<=3){try{const _lost=(meta.off||0);await resetSess();hEv('🔁 رفع «'+meta.name+'» بدأ من الأول (جلسة الرفع القديمة انتهت) — ضاع تقدّم '+Math.round(_lost/1048576)+' ميجا، والتسجيل محفوظ على الجهاز')}catch(x){}
+     U.busy=0;onSt&&onSt();setTimeout(U.pump,3000+2000*U.rs);return}
     U.busy=0;onSt&&onSt();setTimeout(U.pump,120000);return}
-   if(meta.u0&&!meta.fb&&meta.u!==meta.u0&&meta.off===0&&U.fails>=3&&!UPNET(U.err)&&!/^chunk 4/.test(U.err)){meta.fb=1;meta.u=meta.u0;meta.sid='';U.fails=0;try{hEv('↪️ رفع «'+meta.name+'» رجع لسكربت التسجيل القديم ('+U.err+')')}catch(x){}}if(U.fails==3)try{hEv('⚠️ رفع التسجيل على Drive بيتعطّل ('+U.err+') — بيحاول تاني لوحده')}catch(x){}U.busy=0;onSt&&onSt();setTimeout(U.pump,Math.min(30000,2000*U.fails));return}
+   if(meta.u0&&!meta.fb&&meta.u!==meta.u0&&meta.off===0&&U.fails>=3&&!UPNET(U.err)&&!/^chunk 4/.test(U.err)){meta.fb=1;meta.u=meta.u0;meta.sid='';U.fails=0;try{hEv('↪️ رفع «'+meta.name+'» رجع لسكربت التسجيل القديم ('+U.err+')')}catch(x){}}if(U.fails==3)try{hEv('⚠️ رفع التسجيل على Drive بيتعطّل ('+U.err+') — بيحاول تاني لوحده')}catch(x){}U.busy=0;onSt&&onSt();setTimeout(U.pump,[5000,15000,30000,60000,120000,300000][Math.min(Math.max(U.fails,1)-1,5)]);return}
   U.busy=0;onSt&&onSt();if(U.q.length&&!U.fin)U.pump()};
  return U}
 /* ---- المحرك: يرسم الفيديو على canvas ويدمج الأصوات ويسجل ---- */
