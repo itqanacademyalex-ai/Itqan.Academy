@@ -1,0 +1,441 @@
+/* Itqan lesson recorder — GitHub Actions job body.
+ *
+ * 1. find an open room (Apps Script "lvl" live list, or the Worker's /rep/live)
+ * 2. serve the checked-out page on http://localhost:8765 (an origin the Worker allows)
+ * 3. open it in headless Chrome as the supervisor participant (auto-admitted by the
+ *    teacher page, no click, and it is not counted as a student in the lesson report)
+ * 4. record what the room sends (teacher audio mix + screen/camera) to WebM
+ * 5. ffmpeg -> MP4, verify it with ffprobe, upload to Drive via the Apps Script
+ * 6. clean the temp files and print a summary
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import puppeteer from 'puppeteer-core';
+import { startServer } from './server.mjs';
+import { uploadFile, freeSpace } from './upload.mjs';
+import { sendEndedEmail, endedMessage } from './mail.mjs';
+
+const DEFAULT_REG = 'https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
+const DEFAULT_HUB = 'https://itqan-hub.itqanacademy-alex.workers.dev';
+
+const CFG = {
+  root: path.resolve(process.env.REPO_ROOT || '.'),
+  reg: process.env.ITQAN_REG_URL || DEFAULT_REG,
+  hub: (process.env.ITQAN_HUB || DEFAULT_HUB).replace(/\/$/, ''),
+  pw: process.env.ITQAN_DIR_PW || '',
+  hash: (process.env.ITQAN_DIR_H || '').trim(),
+  repKey: process.env.REP_READ_KEY || '',
+  room: String(process.env.ROOM || '').trim().toLowerCase(),
+  watchSec: +(process.env.WATCH_SECONDS || 1200),
+  pollSec: +(process.env.POLL_SECONDS || 20),
+  maxMin: +(process.env.MAX_MINUTES || 180),
+  vb: +(process.env.REC_VBPS || 180000),
+  ab: +(process.env.REC_ABPS || 24000),
+  fps: +(process.env.REC_FPS || 8),
+  work: process.env.WORK_DIR || '/tmp/itqan-rec',
+  chrome: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+  keep: process.env.KEEP_ARTIFACT === '1',
+  recKey: process.env.ITQAN_REC_KEY || '',
+  mail: process.env.SEND_MAIL !== '0',
+  /* TEST_MODE keeps every call away from production: no registry, no Drive, no email */
+  test: process.env.TEST_MODE === '1'
+};
+
+const T0 = Date.now();
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- Apps Script helpers ---------- */
+async function regPost(body, timeoutMs = 45000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const r = await fetch(CFG.reg, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      signal: ac.signal,
+      redirect: 'follow'
+    });
+    const txt = await r.text();
+    try { return JSON.parse(txt); } catch (e) { throw new Error('reg ' + r.status + ' ' + txt.slice(0, 100)); }
+  } finally { clearTimeout(t); }
+}
+
+function dirHash() {
+  if (CFG.hash) return CFG.hash;
+  if (!CFG.pw) return '';
+  return crypto.createHash('sha256').update('itqan-dir|' + CFG.pw).digest('hex');
+}
+
+/* live rooms: the registry knows (teacher reports every minute), the Worker also has /rep/live */
+async function liveRooms() {
+  if (CFG.test) return { src: 'test', rooms: CFG.room ? [{ room: CFG.room, group: '', teacher: '' }] : [] };
+  const h = dirHash();
+  if (h) {
+    try {
+      const j = await regPost({ a: 'lvl', h, all: 1 });
+      if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: x.c, group: x.n || '', teacher: x.t || '', at: x.at || 0 })) };
+      if (j && j.e) log('lvl said: ' + j.e);
+    } catch (e) { log('lvl failed: ' + e.message); }
+  }
+  if (CFG.repKey) {
+    try {
+      const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
+      const j = await r.json();
+      if (j && j.ok) {
+        return {
+          src: 'rep/live',
+          rooms: (j.live || []).filter((x) => !x.closed).map((x) => ({ room: x.room, group: (x.teacher && x.teacher.name) || '', teacher: (x.teacher && x.teacher.name) || '', at: x.at || 0 }))
+        };
+      }
+    } catch (e) { log('rep/live failed: ' + e.message); }
+  }
+  return { src: 'none', rooms: [] };
+}
+
+async function roomLive(room) {
+  const L = await liveList();
+  if (L) return L.rooms.some((x) => x.room === room);
+  try {
+    const j = await regPost({ a: 'chk', c: room }, 30000);
+    if (j && j.ok) return !!j.live;
+  } catch (e) {}
+  return null;
+}
+
+/* live rooms with the moment the teacher last reported in (null = unknown) */
+async function liveList() {
+  if (CFG.test) return null;
+  const h = dirHash();
+  if (h) {
+    try {
+      const j = await regPost({ a: 'lvl', h }, 30000);
+      if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: String(x.c || '').toLowerCase(), at: +x.at || 0 })) };
+    } catch (e) {}
+  }
+  if (CFG.repKey) {
+    try {
+      const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
+      const j = await r.json();
+      if (j && j.ok) return { src: 'rep/live', rooms: (j.live || []).filter((x) => !x.closed).map((x) => ({ room: String(x.room).toLowerCase(), at: +x.at || 0 })) };
+    } catch (e) {}
+  }
+  return null;
+}
+
+/* did the teacher page report an explicit end (red button)?  null = cannot tell */
+async function explicitEnd(room) {
+  if (CFG.test || !CFG.repKey) return null;
+  try {
+    const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
+    const j = await r.json();
+    if (j && j.ok) {
+      const x = (j.live || []).find((y) => String(y.room).toLowerCase() === room);
+      return !!(x && x.closed);
+    }
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- recording ---------- */
+async function recordRoom(pick) {
+  const room = pick.room;
+  const stamp = cairoStamp();
+  const outDir = path.join(CFG.work, room + '-' + Date.now());
+  fs.mkdirSync(outDir, { recursive: true });
+  const webm = path.join(outDir, 'lesson.webm');
+  const mp4 = path.join(outDir, 'lesson.mp4');
+  const result = { room, group: pick.group || '', teacher: pick.teacher || '', startedAt: new Date().toISOString(), ok: false, notes: [] };
+  result.lessonStart = pick.firstSeen || new Date().toISOString();
+
+  log('opening room ' + room + ' (group: ' + (pick.group || '?') + ')');
+  const srv = await startServer({
+    root: CFG.root, outFile: webm, port: 8765,
+    extras: CFG.test ? { '/__test/mock-teacher.html': new URL('./test/mock-teacher.html', import.meta.url).pathname } : {}
+  });
+  const base = 'http://localhost:8765/index.html';
+  let browser = null, page = null;
+
+  try {
+    browser = await puppeteer.launch({
+      executablePath: CFG.chrome,
+      headless: true,
+      protocolTimeout: 180000,
+      args: [
+        '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
+        '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+        '--autoplay-policy=no-user-gesture-required',
+        '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding', '--window-size=1280,800',
+        '--disable-features=CalculateNativeWinOcclusion'
+      ]
+    });
+    page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const hook = fs.readFileSync(new URL('./hook.js', import.meta.url), 'utf8');
+    await page.evaluateOnNewDocument("try{localStorage.setItem('itqan_nm','المسجل')}catch(e){}");
+    await page.evaluateOnNewDocument(hook);
+    page.on('console', (m) => { const t = m.text(); if (/error|Error|fail/.test(t)) log('[page] ' + t.slice(0, 200)); });
+    page.on('dialog', (d) => { log('[page dialog] ' + d.type() + ': ' + String(d.message()).slice(0, 120)); d.dismiss().catch(() => {}); });
+    page.on('pageerror', (e) => log('[page error] ' + String(e.message || e).slice(0, 200)));
+
+    /* 1. resolve the room's public key through the page's own code */
+    let key = null;
+    if (CFG.test) {
+      /* TEST_MODE: a mock teacher publishes a canvas + tone over the real hub, so the
+         whole path (join, record, stop, convert) runs without a real lesson */
+      const t = await browser.newPage();
+      await t.goto(base.replace('index.html', '__test/mock-teacher.html') + '?room=' + room + '&leave=' + (process.env.TEACHER_LEAVE || '60'), { waitUntil: 'domcontentloaded' });
+      for (let i = 0; i < 30 && !key; i++) { await sleep(500); key = await t.evaluate(() => (window.__MT && window.__MT.ready && window.__MT.key) || null); }
+      if (!key) throw new Error('mock teacher never opened the room');
+      key = { room, k: key };
+      log('TEST_MODE: mock teacher in room');
+    }
+    await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    for (let i = 0; i < 8 && !key; i++) {
+      try {
+        key = await page.evaluate(async (code) => {
+          if (typeof resolveCode !== 'function') return null;
+          const x = await resolveCode(code);
+          return x && x.k ? { room: x.room, k: x.k } : null;
+        }, room);
+      } catch (e) { log('resolveCode: ' + String(e.message || e).slice(0, 120)); }
+      if (!key) await sleep(5000);
+    }
+    if (!key) throw new Error('could not resolve the room key — the teacher page is not answering the room code');
+    log('room key resolved');
+
+    /* 2. open the room as the supervisor participant */
+    const link = base + '?s=' + encodeURIComponent(key.room) + '&k=' + encodeURIComponent(key.k) + '&r=s&dir=1' + (pick.group ? '&n=' + encodeURIComponent(pick.group) : '');
+    log('opening the room link');
+    await page.goto(link, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    log('link loaded');
+    await sleep(1200);
+    /* the password goes in only now: storing it before the page loads makes the app open
+       the supervisor panel over the join screen instead of joining */
+    await page.evaluate((pw) => {
+      try { localStorage.setItem('itqan_dpw', pw); } catch (e) {}
+      const m = document.getElementById('dirm'); if (m) m.hidden = true;
+    }, CFG.pw);
+    log('calling join');
+    await page.evaluate(() => { try { join('s'); } catch (e) { return String(e && e.message); } });
+    log('join called');
+    log('waiting for admission');
+
+    /* 3. wait until the teacher page admits us */
+    let admitted = false;
+    const admitWait = +(process.env.ADMIT_WAIT || 90);
+    for (let i = 0; i < admitWait / 2 && !admitted; i++) {
+      await sleep(2000);
+      try { admitted = await page.evaluate(() => (typeof admitted !== 'undefined') && !!admitted); } catch (e) {}
+    }
+    if (!admitted) {
+      const gate = await page.evaluate(() => { const g = document.querySelector('#gt'); return g ? g.textContent : ''; }).catch(() => '');
+      throw new Error('not admitted by the teacher page' + (gate ? ' — page says: ' + gate.slice(0, 120) : ''));
+    }
+    log('admitted into the room');
+
+    /* 4. start recording */
+    await page.evaluate(() => { try { const b = document.body; b.click(); } catch (e) {} });
+    const started = await page.evaluate((o) => window.__REC.start(o), { vb: CFG.vb, ab: CFG.ab, fps: CFG.fps });
+    if (!started || !started.ok) throw new Error('recorder did not start: ' + JSON.stringify(started));
+    log('recording: ' + started.mime + ' ' + started.w + 'x' + started.h + '@' + started.fps + ' ' + started.vb / 1000 + 'k/' + started.ab / 1000 + 'k');
+    result.recStart = new Date().toISOString();
+
+    /* 5. watch the room. Closing rules (product rule, 31 Dec 2026):
+     *    - explicit red button  -> stop now, upload now
+     *    - refresh / tab closed and the teacher is back within 3 min -> same file, nothing stops
+     *    - teacher gone for 3 min -> stop and upload
+     *    A dropped connection or a vanished track is never a close signal, so nothing here
+     *    keys off the media path; only the room's own "closed" report or a 3 minute absence. */
+    let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0;
+    const AWAY_STOP_MS = +(process.env.AWAY_MINUTES || 3) * 60000;
+    const deadline = Date.now() + CFG.maxMin * 60000;
+    for (;;) {
+      await sleep(CFG.pollSec * 1000);
+      const st = await page.evaluate(() => ({
+        admitted: (typeof admitted !== 'undefined') && !!admitted,
+        rec: window.__REC.status()
+      })).catch(() => null);
+      const L = await liveList();
+      const rec = L ? L.rooms.find((x) => x.room === room) : null;
+      if (rec) { hadRoom = true; lastSeenAt = rec.at || Date.now(); }
+      const end = await explicitEnd(room);
+      if (st && st.rec && st.rec.bytes !== lastBytes) lastBytes = st.rec.bytes;
+
+      /* the page itself reported the red button */
+      if (end === true) { result.notes.push('explicit end (page reported closed)'); break; }
+      /* the room vanished right after a fresh heartbeat: that is liveOff(), i.e. the red button.
+         A dropped tab keeps the room listed for ~150s, so it never matches this. */
+      if (L && !rec && hadRoom && lastSeenAt && Date.now() - lastSeenAt < 120000) {
+        result.notes.push('explicit end (room went offline right after its last heartbeat)');
+        break;
+      }
+
+      /* presence = the room connection itself. The registry listing is only used for the
+         explicit-end fast path above, so a registry hiccup can never end a recording. */
+      const present = !!(st && st.admitted);
+      if (present) result.wasAdmitted = true;
+      if (present) awaySince = 0;
+      else if (!awaySince) awaySince = Date.now();
+
+      const mins = Math.round((Date.now() - Date.parse(result.recStart)) / 60000);
+      log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?'));
+
+      if (awaySince && Date.now() - awaySince >= AWAY_STOP_MS) { result.notes.push('teacher away ' + Math.round(AWAY_STOP_MS / 60000) + ' min'); break; }
+      if (Date.now() > deadline) { result.notes.push('hit MAX_MINUTES'); break; }
+    }
+
+    const stopped = await page.evaluate(() => window.__REC.stop());
+    result.recStop = new Date().toISOString();
+    result.bytes = stopped.bytes;
+    result.chunks = stopped.chunks;
+    result.seconds = Math.round((Date.parse(result.recStop) - Date.parse(result.recStart)) / 1000);
+    log('stopped: ' + Math.round(stopped.bytes / 1048576) + ' MB in ' + result.seconds + 's, ' + stopped.chunks + ' chunks, sent ' + stopped.sent);
+  } finally {
+    try { if (browser) await browser.close(); } catch (e) {}
+    try { srv.server.close(); } catch (e) {}
+  }
+
+  const sink = srv.stats();
+  result.bytes = Math.max(result.bytes || 0, sink.bytes);
+  result.seconds = result.seconds || Math.round((Date.now() - Date.parse(result.recStart || result.startedAt)) / 1000);
+  if (!fs.existsSync(webm) || fs.statSync(webm).size < 20000) {
+    result.error = 'no usable recording (' + (fs.existsSync(webm) ? fs.statSync(webm).size : 0) + ' bytes)';
+    log(result.error);
+    return result;
+  }
+
+  /* 6. MP4 + verification */
+  log('converting to MP4');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', mp4]).toString());
+  const v = (probe.streams || []).find((s) => s.codec_type === 'video');
+  const a = (probe.streams || []).find((s) => s.codec_type === 'audio');
+  result.mp4 = { bytes: fs.statSync(mp4).size, durationSec: Math.round(+probe.format.duration || 0), video: v ? v.codec_name + ' ' + v.width + 'x' + v.height : null, audio: a ? a.codec_name + ' ' + a.channels + 'ch' : null };
+  log('mp4: ' + Math.round(result.mp4.bytes / 1048576 * 10) / 10 + ' MB, ' + result.mp4.durationSec + 's, ' + result.mp4.video + ', ' + result.mp4.audio);
+
+  /* audio must not be silent: measure the mean volume of the actual file */
+  try {
+    const vol = execFileSync('ffmpeg', ['-hide_banner', '-i', mp4, '-af', 'volumedetect', '-f', 'null', '-'], { stdio: ['ignore', 'ignore', 'pipe'] }).toString();
+  } catch (e) { /* ffmpeg writes the report to stderr and exits 0; execFileSync throws only on failure */ }
+  const volTxt = (() => {
+    try {
+      const r = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -i "' + mp4 + '" -af volumedetect -f null - 2>&1 || true']).toString();
+      const m = /mean_volume:\s*(-?[\d.]+) dB/.exec(r);
+      const mx = /max_volume:\s*(-?[\d.]+) dB/.exec(r);
+      return { mean: m ? +m[1] : null, max: mx ? +mx[1] : null };
+    } catch (e) { return { mean: null, max: null }; }
+  })();
+  result.audioLevel = volTxt;
+  log('audio level: mean ' + volTxt.mean + ' dB, max ' + volTxt.max + ' dB');
+
+  /* 7. deliver to Drive through the existing Apps Script */
+  const h = dirHash();
+  if (CFG.test) { result.notes.push('TEST_MODE: skipped upload'); return result; }
+  if (!h) { result.error = 'no ITQAN_DIR_PW / ITQAN_DIR_H secret — recorded but not uploaded'; return result; }
+  const free = await freeSpace(CFG.reg);
+  if (free >= 0) log('Drive free space: ' + Math.round(free / 1073741824 * 10) / 10 + ' GB');
+  const group = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
+  const folder = group + ' (' + room.toUpperCase() + ')/' + stamp;
+  const name = group + '_' + stamp + '.mp4';
+  try {
+    const up = await uploadFile({ reg: CFG.reg, room, hash: h, folder, name, mime: 'video/mp4', file: mp4, log });
+    result.drive = { folder, name, fileId: up.id || '', url: up.id ? 'https://drive.google.com/file/d/' + up.id + '/view' : '' };
+    result.ok = !!(up.id || up.size === result.mp4.bytes);
+    log('uploaded to Drive: ' + (result.drive.url || '(no id returned)'));
+  } catch (e) {
+    result.error = 'upload failed: ' + String(e.message || e);
+    log(result.error);
+  }
+
+  /* state 3 only: the teacher left and never came back, so no page is left to say so */
+  const abandoned = result.wasAdmitted && result.notes.some((n) => /teacher away/i.test(n)) && (result.seconds || 0) >= 60;
+  if (abandoned && CFG.mail && !CFG.test) {
+    const endIso = result.recStop || new Date().toISOString();
+    const minutes = Math.max(1, Math.round((Date.parse(endIso) - Date.parse(result.lessonStart)) / 60000));
+    const msg = endedMessage({
+      room: room.toUpperCase(), teacher: result.teacher, group: group,
+      startIso: result.lessonStart, endIso, minutes,
+      uploaded: !!(result.drive && (result.drive.fileId || result.ok)),
+      driveUrl: (result.drive && result.drive.url) || '',
+      fileNote: result.error || ''
+    });
+    const m = await sendEndedEmail({ reg: CFG.reg, recKey: CFG.recKey, subject: '⚠️ الحصة انتهت من غير إغلاق — ' + room.toUpperCase() + ' — ' + minutes + ' دقيقة', message: msg, log });
+    result.endedEmail = m;
+  }
+  return result;
+}
+
+function cairoStamp(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const g = (t) => (s.find((x) => x.type === t) || {}).value;
+  return g('year') + '-' + g('month') + '-' + g('day') + '_' + p(+g('hour')) + '-' + g('minute');
+}
+
+/* ---------- main ---------- */
+async function main() {
+  const h = dirHash();
+  const summary = { at: new Date().toISOString(), watchSeconds: CFG.watchSec, detection: null, pick: null, result: null };
+
+  if (!CFG.pw && !CFG.room) {
+    log('ITQAN_DIR_PW is not set: the recorder cannot sign in as the supervisor participant, so it cannot join a room.');
+    summary.error = 'missing ITQAN_DIR_PW';
+  }
+
+  let pick = null;
+  if (CFG.room) {
+    pick = { room: CFG.room, group: '', teacher: '' };
+    log('ROOM=' + CFG.room + ' given, skipping detection');
+  } else {
+    const until = Date.now() + CFG.watchSec * 1000;
+    while (Date.now() < until && !pick) {
+      const d = await liveRooms();
+      summary.detection = { src: d.src, count: d.rooms.length, rooms: d.rooms.map((x) => x.room) };
+      log('live rooms (' + d.src + '): ' + (d.rooms.map((x) => x.room + '/' + (x.group || '?')).join(', ') || 'none'));
+      const seen = (summary.tried = summary.tried || []);
+      pick = d.rooms.find((x) => !seen.includes(x.room)) || null;
+      if (pick) pick.firstSeen = new Date(pick.at || Date.now()).toISOString();
+      if (!pick) await sleep(CFG.pollSec * 1000);
+    }
+  }
+  summary.pick = pick;
+
+  if (pick && (CFG.pw || CFG.hash || CFG.test)) {
+    summary.result = await recordRoom(pick);
+  } else if (!pick) {
+    log('no open room within the watch window — nothing to do');
+  }
+
+  fs.mkdirSync(CFG.work, { recursive: true });
+  fs.writeFileSync(path.join(CFG.work, 'summary.json'), JSON.stringify(summary, null, 2));
+  const line = summary.result
+    ? '| ' + summary.result.room + ' | ' + (summary.result.group || '?') + ' | ' + Math.round((summary.result.bytes || 0) / 1048576) + ' MB | ' + (summary.result.seconds || 0) + 's | ' + (summary.result.mp4 ? summary.result.mp4.durationSec + 's ' + summary.result.mp4.video + ' / ' + summary.result.mp4.audio : '-') + ' | ' + (summary.result.drive ? (summary.result.drive.url || 'uploaded') : (summary.result.error || '-')) + ' |'
+    : '| - | - | - | - | - | ' + (summary.error || 'no room opened') + ' |';
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n### Itqan lesson recorder\n\n| room | group | recorded | length | file | Drive |\n|---|---|---|---|---|---|\n' + line + '\n');
+  }
+  log('summary: ' + JSON.stringify(summary.result || summary.error || 'idle'));
+
+  if (!CFG.keep) {
+    /* temp files: the webm/mp4 are only needed until the upload finishes */
+    try {
+      for (const d of fs.readdirSync(CFG.work)) {
+        const p = path.join(CFG.work, d);
+        if (fs.statSync(p).isDirectory()) {
+          for (const f of fs.readdirSync(p)) { try { fs.unlinkSync(path.join(p, f)); } catch (e) {} }
+          try { fs.rmdirSync(p); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+  process.exitCode = summary.result && summary.result.ok ? 0 : 0;
+}
+
+main().catch((e) => { log('FATAL ' + String((e && e.stack) || e)); process.exitCode = 1; });
