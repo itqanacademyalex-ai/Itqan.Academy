@@ -478,10 +478,9 @@ async function main() {
       const left = budgetLeft();
       if (left < CFG.minLesson * 60000) { log('run budget spent (' + Math.round(left / 60000) + ' min left) — handing over to the next run'); break; }
       const pick = await waitForRoom(Math.min(CFG.watchSec * 1000, left - CFG.minLesson * 60000), lastEnd);
-      if (!pick) {
-        if (budgetLeft() < CFG.watchSec * 1000 + CFG.minLesson * 60000) { log('no room in the watch window and the budget is short — exiting'); break; }
-        continue; /* keep watching: this runner is the recorder on duty */
-      }
+      /* no room in this slice: go straight back to watching. The budget check at the top of
+         the loop is the only thing that ends the run, so WATCH_SECONDS never makes it leave. */
+      if (!pick) continue;
       const res = await recordRoom(pick, lastEnd);
       summary.jobs.push(res);
       if (res.recStop) lastEnd[pick.room] = Date.parse(res.recStop);
