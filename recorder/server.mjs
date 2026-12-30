@@ -24,7 +24,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-export function startServer({ root, outFile, port = 8765, extras = {} }) {
+export function startServer({ root, outFile, port = 8765, extras = {}, onChunk = null }) {
   const chunks = [];
   let bytes = 0;
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
@@ -38,6 +38,7 @@ export function startServer({ root, outFile, port = 8765, extras = {} }) {
       req.on('end', () => {
         const buf = Buffer.concat(parts);
         fs.appendFileSync(outFile, buf);
+        if (onChunk) { try { onChunk(buf); } catch (e) {} }
         chunks.push(buf.length);
         bytes += buf.length;
         res.writeHead(200, { 'Content-Type': 'application/json' });
