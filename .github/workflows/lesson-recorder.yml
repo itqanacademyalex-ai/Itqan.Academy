@@ -1,0 +1,91 @@
+name: Lesson recorder
+
+# Server-side lesson recorder.
+# Every 20 minutes during the day a job wakes up, watches for an open room, and if one is
+# open it joins as the supervisor participant, records the lesson, makes an MP4 and puts it
+# on Google Drive through the existing Apps Script. Nothing runs on the teacher's device and
+# nothing depends on the teacher's tab staying open.
+
+on:
+  schedule:
+    # every 20 minutes, 05:00-21:40 UTC (= 07:00-23:40 Cairo). GitHub may delay a cron by
+    # a few minutes under load, which is why a run waits WATCH_SECONDS for a room to appear.
+    - cron: '*/20 5-21 * * *'
+  workflow_dispatch:
+    inputs:
+      room:
+        description: 'Room code to record now (leave empty to wait for any open room)'
+        required: false
+        default: ''
+      max_minutes:
+        description: 'Hard cap for one lesson'
+        required: false
+        default: '300'
+
+permissions:
+  contents: read
+
+# one recorder at a time: a queued run waits for the recording job to finish instead of
+# opening a second recorder on the same room
+concurrency:
+  group: lesson-recorder
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350          # hard stop before the 6 hour job limit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install recorder dependencies
+        working-directory: recorder
+        run: npm install --no-audit --no-fund
+
+      - name: Make sure Chrome is available
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "chrome: $(google-chrome --version)"
+          else
+            npx --yes @puppeteer/browsers install chrome@stable
+            CH=$(find "$PWD/chrome" -name chrome -type f | head -1)
+            echo "CHROME_PATH=$CH" >> "$GITHUB_ENV"
+            "$CH" --version
+          fi
+
+      - name: Record
+        env:
+          TZ: Africa/Cairo
+          # supervisor sign-in: the same credential the "Academic Supervisor" panel uses.
+          # Its hash is also what the Apps Script accepts for uploads (dir_h), so one secret
+          # covers joining the room and delivering the file.
+          ITQAN_DIR_PW: ${{ secrets.ITQAN_DIR_PW }}
+          # optional: the 64-hex fingerprint instead of the password (uploads only, no join)
+          ITQAN_DIR_H: ${{ secrets.ITQAN_DIR_H }}
+          # optional: lets the recorder stop the moment the red button is pressed
+          REP_READ_KEY: ${{ secrets.REP_READ_KEY }}
+          # optional: key the Apps Script mail action expects, if it needs one
+          ITQAN_REC_KEY: ${{ secrets.ITQAN_REC_KEY }}
+          ROOM: ${{ github.event.inputs.room }}
+          MAX_MINUTES: ${{ github.event.inputs.max_minutes || '300' }}
+          WATCH_SECONDS: '1200'
+          POLL_SECONDS: '20'
+          AWAY_MINUTES: '3'
+          REC_VBPS: '180000'
+          REC_ABPS: '24000'
+          REC_FPS: '8'
+        run: node recorder/record.mjs
+
+      - name: Keep the summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorder-summary
+          path: |
+            /tmp/itqan-rec/summary.json
+          if-no-files-found: ignore
+          retention-days: 14
