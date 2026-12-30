@@ -11,10 +11,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 import { startServer } from './server.mjs';
-import { uploadFile, freeSpace } from './upload.mjs';
+import { uploadFile, freeSpace, StreamUploader } from './upload.mjs';
 import { sendEndedEmail, endedMessage } from './mail.mjs';
 
 const DEFAULT_REG = 'https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
@@ -38,6 +38,11 @@ const CFG = {
   chrome: process.env.CHROME_PATH || '/usr/bin/google-chrome',
   keep: process.env.KEEP_ARTIFACT === '1',
   recKey: process.env.ITQAN_REC_KEY || '',
+  /* how long this runner may live, and how much of a lesson must still fit before it
+     will pick a new room. The workflow's hard timeout is 350 min, so the budget stops
+     the work 20 min before that, which leaves time for the final convert + upload. */
+  budget: +(process.env.RUN_BUDGET_MIN || 330),
+  minLesson: +(process.env.MIN_LESSON_MIN || 20),
   mail: process.env.SEND_MAIL !== '0',
   /* TEST_MODE keeps every call away from production: no registry, no Drive, no email */
   test: process.env.TEST_MODE === '1'
@@ -152,8 +157,10 @@ async function recordRoom(pick) {
   result.lessonStart = pick.firstSeen || new Date().toISOString();
 
   log('opening room ' + room + ' (group: ' + (pick.group || '?') + ')');
+  const hardStop = T0 + CFG.budget * 60000 - 8 * 60000;
+  let feed = null; /* where every 2s chunk goes: into the live ffmpeg pipe */
   const srv = await startServer({
-    root: CFG.root, outFile: webm, port: 8765,
+    root: CFG.root, outFile: webm, port: 8765, onChunk: (b) => { if (feed) feed(b); },
     extras: CFG.test ? { '/__test/mock-teacher.html': new URL('./test/mock-teacher.html', import.meta.url).pathname } : {}
   });
   const base = 'http://localhost:8765/index.html';
@@ -245,6 +252,31 @@ async function recordRoom(pick) {
     log('recording: ' + started.mime + ' ' + started.w + 'x' + started.h + '@' + started.fps + ' ' + started.vb / 1000 + 'k/' + started.ab / 1000 + 'k');
     result.recStart = new Date().toISOString();
 
+    /* live delivery: the same bytes are piped through ffmpeg into a fragmented MP4 and pushed
+       to Drive in 1.5 MB pieces while the lesson is still running, so a killed runner leaves a
+       playable file behind instead of nothing. The local WebM stays as the fallback. */
+    const dh = dirHash();
+    const grp = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
+    const folder = grp + ' (' + room.toUpperCase() + ')/' + stamp;
+    const fname = grp + '_' + stamp + '.mp4';
+    let up = null, ff = null;
+    if (dh && !CFG.test) {
+      up = new StreamUploader({ reg: CFG.reg, room, hash: dh, folder, name: fname, mime: 'video/mp4', log });
+      ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
+        '-f', 'webm', '-i', 'pipe:0',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-crf', '27', '-pix_fmt', 'yuv420p',
+        '-g', '48', '-keyint_min', '48', '-sc_threshold', '0',
+        '-c:a', 'aac', '-b:a', '64k', '-ac', '1',
+        '-movflags', '+frag_keyframe+empty_moov+default_base_moof', '-flush_packets', '1', '-f', 'mp4', 'pipe:1'],
+        { stdio: ['pipe', 'pipe', 'pipe'] });
+      ff.stdout.on('data', (d) => up.push(d));
+      ff.stderr.on('data', (d) => { const t = String(d); if (/error|invalid|failed/i.test(t)) log('[ffmpeg] ' + t.slice(0, 200)); });
+      ff.on('error', (e) => { log('ffmpeg pipe failed: ' + e.message); feed = null; });
+      ff.stdin.on('error', () => {});
+      feed = (b) => { try { if (ff && ff.stdin.writable) ff.stdin.write(b); } catch (e) {} };
+      log('live upload armed: ' + folder + '/' + fname);
+    }
+
     /* 5. watch the room. Closing rules (product rule, 31 Dec 2026):
      *    - explicit red button  -> stop now, upload now
      *    - refresh / tab closed and the teacher is back within 3 min -> same file, nothing stops
@@ -253,7 +285,7 @@ async function recordRoom(pick) {
      *    keys off the media path; only the room's own "closed" report or a 3 minute absence. */
     let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0;
     const AWAY_STOP_MS = +(process.env.AWAY_MINUTES || 3) * 60000;
-    const deadline = Date.now() + CFG.maxMin * 60000;
+    const deadline = Math.min(Date.now() + CFG.maxMin * 60000, hardStop);
     for (;;) {
       await sleep(CFG.pollSec * 1000);
       const st = await page.evaluate(() => ({
@@ -300,6 +332,13 @@ async function recordRoom(pick) {
     try { srv.server.close(); } catch (e) {}
   }
 
+  /* close the pipe and let the last pieces land */
+  let live = null;
+  if (ff) {
+    try { await new Promise((res) => { const t = setTimeout(res, 60000); ff.on('close', () => { clearTimeout(t); res(); }); try { ff.stdin.end(); } catch (e) { res(); } }); } catch (e) {}
+  }
+  if (up) { live = await up.finish(); log('live upload: ' + JSON.stringify(live).slice(0, 160)); }
+
   const sink = srv.stats();
   result.bytes = Math.max(result.bytes || 0, sink.bytes);
   result.seconds = result.seconds || Math.round((Date.now() - Date.parse(result.recStart || result.startedAt)) / 1000);
@@ -309,7 +348,24 @@ async function recordRoom(pick) {
     return result;
   }
 
-  /* 6. MP4 + verification */
+  if (live && live.ok) {
+    /* the file is already on Drive: verify the local copy for the record, then stop */
+    result.drive = { folder: up.folder, name: up.name, fileId: live.id || '', url: live.id ? 'https://drive.google.com/file/d/' + live.id + '/view' : '' };
+    result.ok = true;
+    result.mp4 = { bytes: live.bytes, pieces: live.pieces };
+    try {
+      const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', webm]).toString());
+      const v = (probe.streams || []).find((x) => x.codec_type === 'video');
+      const a = (probe.streams || []).find((x) => x.codec_type === 'audio');
+      result.mp4.durationSec = Math.round(+probe.format.duration || 0);
+      result.mp4.video = v ? v.codec_name + ' ' + v.width + 'x' + v.height : null;
+      result.mp4.audio = a ? a.codec_name + ' ' + a.channels + 'ch' : null;
+    } catch (e) {}
+    log('delivered live: ' + Math.round(live.bytes / 1048576 * 10) / 10 + ' MB in ' + live.pieces + ' pieces');
+    return result;
+  }
+
+  /* 6. fallback: MP4 + verification, then a normal upload */
   log('converting to MP4');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p',
@@ -380,51 +436,71 @@ function cairoStamp(d = new Date()) {
 }
 
 /* ---------- main ---------- */
-async function main() {
-  const h = dirHash();
-  const summary = { at: new Date().toISOString(), watchSeconds: CFG.watchSec, detection: null, pick: null, result: null };
+/* One runner keeps working: it watches, records a lesson, then goes back to watching
+ * until its time budget is nearly gone. The workflow keeps a replacement queued, so the
+ * handover is the only moment without a recorder. */
+function budgetLeft() { return T0 + CFG.budget * 60000 - Date.now(); }
 
-  if (!CFG.pw && !CFG.room) {
+async function waitForRoom(maxWaitMs, lastEnd) {
+  const until = Date.now() + Math.max(0, maxWaitMs);
+  while (Date.now() < until) {
+    const d = await liveRooms();
+    const rooms = d.rooms.filter((x) => {
+      const ended = lastEnd[x.room];
+      /* just finished this room in this run: skip until its heartbeat is newer than our stop */
+      if (ended && (Date.now() - ended < 180000 || (x.at || 0) <= ended)) return false;
+      return true;
+    });
+    log('live rooms (' + d.src + '): ' + (rooms.map((x) => x.room + '/' + (x.group || '?')).join(', ') || 'none') + ' · budget left ' + Math.round(budgetLeft() / 60000) + ' min');
+    const pick = rooms[0];
+    if (pick) { pick.firstSeen = new Date(pick.at || Date.now()).toISOString(); return pick; }
+    await sleep(CFG.pollSec * 1000);
+  }
+  return null;
+}
+
+async function main() {
+  const summary = { at: new Date().toISOString(), budgetMinutes: CFG.budget, watchSeconds: CFG.watchSec, jobs: [], error: '' };
+
+  if (!CFG.pw && !CFG.hash && !CFG.test) {
     log('ITQAN_DIR_PW is not set: the recorder cannot sign in as the supervisor participant, so it cannot join a room.');
     summary.error = 'missing ITQAN_DIR_PW';
   }
 
-  let pick = null;
+  const lastEnd = {};
   if (CFG.room) {
-    pick = { room: CFG.room, group: '', teacher: '' };
     log('ROOM=' + CFG.room + ' given, skipping detection');
+    summary.jobs.push(await recordRoom({ room: CFG.room, group: '', teacher: '' }, lastEnd));
+  } else if (summary.error) {
+    /* nothing to do without the credential */
   } else {
-    const until = Date.now() + CFG.watchSec * 1000;
-    while (Date.now() < until && !pick) {
-      const d = await liveRooms();
-      summary.detection = { src: d.src, count: d.rooms.length, rooms: d.rooms.map((x) => x.room) };
-      log('live rooms (' + d.src + '): ' + (d.rooms.map((x) => x.room + '/' + (x.group || '?')).join(', ') || 'none'));
-      const seen = (summary.tried = summary.tried || []);
-      pick = d.rooms.find((x) => !seen.includes(x.room)) || null;
-      if (pick) pick.firstSeen = new Date(pick.at || Date.now()).toISOString();
-      if (!pick) await sleep(CFG.pollSec * 1000);
+    for (;;) {
+      const left = budgetLeft();
+      if (left < CFG.minLesson * 60000) { log('run budget spent (' + Math.round(left / 60000) + ' min left) — handing over to the next run'); break; }
+      const pick = await waitForRoom(Math.min(CFG.watchSec * 1000, left - CFG.minLesson * 60000), lastEnd);
+      if (!pick) {
+        if (budgetLeft() < CFG.watchSec * 1000 + CFG.minLesson * 60000) { log('no room in the watch window and the budget is short — exiting'); break; }
+        continue; /* keep watching: this runner is the recorder on duty */
+      }
+      const res = await recordRoom(pick, lastEnd);
+      summary.jobs.push(res);
+      if (res.recStop) lastEnd[pick.room] = Date.parse(res.recStop);
+      log('lesson done (' + (res.notes || []).join(', ') + ') — back to watching, ' + Math.round(budgetLeft() / 60000) + ' min left');
     }
   }
-  summary.pick = pick;
 
-  if (pick && (CFG.pw || CFG.hash || CFG.test)) {
-    summary.result = await recordRoom(pick);
-  } else if (!pick) {
-    log('no open room within the watch window — nothing to do');
-  }
-
+  const last = summary.jobs[summary.jobs.length - 1] || null;
+  summary.result = last;
   fs.mkdirSync(CFG.work, { recursive: true });
   fs.writeFileSync(path.join(CFG.work, 'summary.json'), JSON.stringify(summary, null, 2));
-  const line = summary.result
-    ? '| ' + summary.result.room + ' | ' + (summary.result.group || '?') + ' | ' + Math.round((summary.result.bytes || 0) / 1048576) + ' MB | ' + (summary.result.seconds || 0) + 's | ' + (summary.result.mp4 ? summary.result.mp4.durationSec + 's ' + summary.result.mp4.video + ' / ' + summary.result.mp4.audio : '-') + ' | ' + (summary.result.drive ? (summary.result.drive.url || 'uploaded') : (summary.result.error || '-')) + ' |'
-    : '| - | - | - | - | - | ' + (summary.error || 'no room opened') + ' |';
+
+  const rows = summary.jobs.map((r) => '| ' + r.room + ' | ' + (r.group || '?') + ' | ' + Math.round((r.bytes || 0) / 1048576) + ' MB | ' + (r.seconds || 0) + 's | ' + (r.mp4 ? r.mp4.durationSec + 's ' + r.mp4.video + ' / ' + r.mp4.audio : '-') + ' | ' + (r.drive ? (r.drive.url || 'uploaded') : (r.error || '-')) + ' | ' + ((r.notes || []).join(', ') || '-') + ' |');
   if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n### Itqan lesson recorder\n\n| room | group | recorded | length | file | Drive |\n|---|---|---|---|---|---|\n' + line + '\n');
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n### Itqan lesson recorder\n\nbudget ' + CFG.budget + ' min, ' + summary.jobs.length + ' lesson(s) this run\n\n| room | group | recorded | length | file | Drive | notes |\n|---|---|---|---|---|---|---|\n' + (rows.join('\n') || '| - | - | - | - | - | no room opened | - |') + '\n');
   }
-  log('summary: ' + JSON.stringify(summary.result || summary.error || 'idle'));
+  log('summary: ' + JSON.stringify(last || summary.error || 'idle'));
 
   if (!CFG.keep) {
-    /* temp files: the webm/mp4 are only needed until the upload finishes */
     try {
       for (const d of fs.readdirSync(CFG.work)) {
         const p = path.join(CFG.work, d);
@@ -435,7 +511,7 @@ async function main() {
       }
     } catch (e) {}
   }
-  process.exitCode = summary.result && summary.result.ok ? 0 : 0;
+  process.exitCode = 0;
 }
 
 main().catch((e) => { log('FATAL ' + String((e && e.stack) || e)); process.exitCode = 1; });
