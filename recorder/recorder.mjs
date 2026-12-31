@@ -378,7 +378,7 @@ async function recordRoom(pick) {
  else if (!awaySince) awaySince = Date.now();
 
  const mins = Math.round((Date.now() - Date.parse(result.recStart)) / 60000);
- log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?'));
+ log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?') + (st && st.rec && st.rec.detail && st.rec.detail.length ? ' · ' + st.rec.detail.join(' ') : ''));
 
  if (awaySince && Date.now() - awaySince >= AWAY_STOP_MS) { result.notes.push('teacher away ' + Math.round(AWAY_STOP_MS / 60000) + ' min'); break; }
  if (Date.now() > deadline) { result.notes.push('hit MAX_MINUTES'); break; }
