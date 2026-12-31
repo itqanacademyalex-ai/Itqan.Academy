@@ -94,7 +94,7 @@ jobs:
           REC_VBPS: '180000'
           REC_ABPS: '24000'
           REC_FPS: '8'
-        run: node recorder/record.mjs
+        run: node recorder/recorder.mjs
 
       - name: Publish dry-run room list
         if: always()
