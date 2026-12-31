@@ -291,14 +291,22 @@ async function recordRoom(pick) {
  }
  log('admitted into the room after ' + Math.round((Date.now() - admitT0) / 1000) + 's (' + (dvProbe.key ? 'signed supervisor hello' : 'unsigned join, manual admit') + ')');
 
- /* 01.51: tell the room it is being recorded. recMark(1) sets st.rec on the teacher page,
- the page broadcasts st to every admitted student, and both sides show the red badge.
- The recorder publishes nothing itself: it only receives. */
+ /* 01.54: the notice is lit on the teacher page by this page's hello (rec:1 on the supervisor
+ path), and the teacher's own broadcast carries it to every admitted student. Calling recMark here
+ only ever set st.rec on this headless page and broadcast to nobody, which is why the old line
+ "shown on teacher + students" was false. Say what this page can actually see, and call the rest
+ unknown. The proof is rec:1 in the lesson record, not a line in this log. */
  try {
- const marked = await page.evaluate(() => { try { if (typeof recMark === 'function') { recMark(1); return 1 } return 0 } catch (e) { return -1 } });
- result.notice = marked;
- log('recording notice: ' + (marked === 1 ? 'shown on teacher + students' : marked === 0 ? 'recMark missing on the page' : 'recMark threw'));
- } catch (e) { log('recording notice failed: ' + String((e && e.message) || e).slice(0, 90)) }
+ const notice = await page.evaluate(() => { try {
+ const hasMark = (typeof recMark === 'function');
+ let dv = null; try { dv = (typeof DIRM !== 'undefined') ? !!DIRM : null } catch (e) {}
+ let mine = null; try { mine = (typeof st !== 'undefined' && st && typeof st.rec !== 'undefined') ? (st.rec | 0) : null } catch (e) {}
+ return { hasMark, dv, mine };
+ } catch (e) { return { err: String((e && e.message) || e).slice(0, 80) } } });
+ result.notice = notice;
+ log('recording notice: UNKNOWN from here (supervisor page dir=' + notice.dv + ', recMark=' + notice.hasMark +
+ ') — the badge renders on the teacher page; the proof is rec:1 in the lesson record');
+ } catch (e) { log('recording notice probe failed: ' + String((e && e.message) || e).slice(0, 90)) }
 
  /* 4. start recording */
  await page.evaluate(() => { try { const b = document.body; b.click(); } catch (e) {} });
@@ -375,7 +383,8 @@ async function recordRoom(pick) {
  if (Date.now() > deadline) { result.notes.push('hit MAX_MINUTES'); break; }
  }
 
- try { await page.evaluate(() => { try { if (typeof recMark === 'function') recMark(0) } catch (e) {} }) } catch (e) {}
+ /* 01.54: no recMark(0) from here either — the teacher page clears the badge by itself once
+ this supervisor connection is gone (10-second safety timer). */
  const stopped = await page.evaluate(() => window.__REC.stop());
  result.recStop = new Date().toISOString();
  result.bytes = stopped.bytes;
