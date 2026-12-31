@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.58-fx';
+const VER='2027.01.59-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1566,7 +1566,7 @@ function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e)
 /* 01.54: مؤقت الأمان بقى مستوى مش حافة — على صفحة المعلم بس:
    فيه اتصال ركوردر حيّ (dir+rec) والشارة مطفية => نولّعها (بعد تحديث الصفحة مثلاً).
    مفيش اتصال ركوردر والشارة مولّعة => نطفيها. اتصال السكرتارية لوحده مش تسجيل، عشان كده بنشترط o.rec. */
-setInterval(function(){try{  if(typeof role!=='undefined'&&role=='t'){for(const k in conns){const o=conns[k];if(o&&o.dir&&o.adm&&o.c&&o.c.open)progToDir(o)}} }catch(e){}},5000)
+setInterval(function(){try{  if(typeof role!=='undefined'&&role=='t'){for(const k in conns){const o=conns[k];if(o&&o.dir&&o.adm&&o.c&&o.c.open)coMedia()}} }catch(e){}},5000)
 setInterval(function(){try{
  if(typeof role==='undefined'||role!='t')return;
  let alive=false;
@@ -1581,7 +1581,6 @@ const PROG_BR=8e5;
    لما يتأكد بنشيل البوّابة في نشر منفصل. */
 const PROG_ROOMS=['TEST55','STJM','FP4Z'];
 function progToDir(o){try{
-  if(PROG_ROOMS.indexOf(String(typeof room!=='undefined'?room:'').toUpperCase())<0)return;
   if(!o||!o.dir||!o.c||!o.c.open)return;
   if(typeof peer==='undefined'||!peer||peer.destroyed)return;
   if(o._pv&&(o._pv.open||Date.now()-(o._pvt||0)<20000))return;
@@ -1706,7 +1705,7 @@ async function tData(c,d){
  else if(d.t=='pbg?'&&o.adm&&WPG){const bg=WPG[pi]&&WPG[pi].bg;if(bg){o.pgs&&o.pgs.delete(pgId(bg));pbgTo(o,bg)}}
 }
 function mxAdmit(o){try{if(window.FX&&o&&o.mt&&o.mt.readyState=='live'&&o.adm&&o.can)mxSrc(o.c.peer,o.mt)}catch(e){}}
-function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);if(o.dir)try{progToDir(o)}catch(e){}setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
+function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);if(o.dir)try{coMedia()}catch(e){}setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
  if(!o.dir&&!(o.sid&&SEEN.has(o.sid)))mailStu(o.name);if(o.sid)SEEN.add(o.sid);if(TR.on)try{o.c.send({t:'trapi',on:1})}catch(e){}if(st.tm)st.tm.now=Date.now();if(WPG&&WPG[pi].bg)setTimeout(()=>{pbgTo(o,WPG[pi].bg);pbgPre()},300);if(WPG&&(WPG[pi].n||[]).length)setTimeout(()=>{try{o.c.send({t:'notes',n:WPG[pi].n.map(({id,x,y,w,h,t,c})=>({id,x,y,w,h,t,c}))})}catch(e){}},400);o.c.send({t:'init',chat:chat.filter(x=>!x.sys),st,strokes,ins,can:o.can});if(!o.can)o.c.send({t:'mic',on:0});if(!o.dir)LOG.att.push({ts:Date.now(),n:o.name,ev:'دخل'});if(!o.dir)sdNote('🎓 '+o.name+' دخل الحصة');callOne(o);callCam(o);if(!o.cp)o.c.send({t:'cam',on:0});roster2()}
 function admitAll(){Object.keys(conns).forEach(admit)}
 function deny(k,kick){const o=conns[k];if(!o||o.dir)return;if(kick&&o.sid)SEEN.delete(o.sid);if(o.adm)LOG.att.push({ts:Date.now(),n:o.name,ev:kick?'طُرد':'خرج'});try{o.c.send({t:kick?'kicked':'denied'})}catch(e){}dropMic(o);ssDrop(k);mxBusDel(k);delete conns[k];hands.delete(k);hideCam('s:'+k);setTimeout(()=>{try{o.c.close()}catch(e){}},300);roster2()}
@@ -3397,6 +3396,8 @@ async function pgPdf(noSave,lite){let L;if(role=='t'){pgSave();pgDwell();
  try{if(!window.jspdf)await ldJs('libs/jspdf.umd.min.js')}catch(e){try{await ldJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(x){return alert('تعذّر تجهيز ملف PDF — حاول تاني')}}
  const {jsPDF}=window.jspdf;let doc=null;const keep=[strokes,PBG,st.bt];
  const wasWb=st.wb;st.wb=1;
+ /* 01.59: لو تصدير PDF علّق أو رمى، window._xN كان بيفضل مفتوح للأبد وprogDraw بيرجع من غير ما يرسم → الفيديو بيبقى لون واحد. المراقب ده بيقفله مهما حصل */
+ clearTimeout(window._xT);window._xT=setTimeout(()=>{try{window._xN=null}catch(e){}},120000);
  /* حدود الصفحة = السبورة كلها + أي رسم أو ورقة اتكتبت برّه (فوق/تحت/جنب) — عشان مفيش حاجة تتقص */
  const box=(P,N)=>{let x0=0,y0=0,x1=LW,y1=LH;const add=(x,y,m)=>{if(!isFinite(x)||!isFinite(y))return;x0=Math.min(x0,x-m);y0=Math.min(y0,y-m);x1=Math.max(x1,x+m);y1=Math.max(y1,y+m)};
   (P||[]).forEach(q=>{const m=(q.w||4)/2+12;(q.p||[]).forEach(t=>add(t[0],t[1],m));if(q.a)add(q.a[0],q.a[1],m);if(q.b)add(q.b[0],q.b[1],m);(q.pts||[]).forEach(t=>add(t[0],t[1],m));
@@ -3412,7 +3413,7 @@ async function pgPdf(noSave,lite){let L;if(role=='t'){pgSave();pgDwell();
   const c=wbCanvas(),ori=bw>=bh?'landscape':'portrait';
   if(!doc)doc=new jsPDF({orientation:ori,unit:'px',format:[bw,bh],hotfixes:['px_scaling']});else doc.addPage([bw,bh],ori);
   doc.addImage(c.toDataURL('image/jpeg',lite?.6:.85),'JPEG',0,0,bw,bh,undefined,'FAST')}
- window._xN=null;strokes=keep[0];PBG=keep[1];st.bt=keep[2];st.wb=wasWb;hiEnd();if(noSave)return doc.output('blob');await saveBlob(doc.output('blob'),'itqan-board-'+new Date().toISOString().slice(0,10)+'.pdf')}
+ window._xN=null;clearTimeout(window._xT);strokes=keep[0];PBG=keep[1];st.bt=keep[2];st.wb=wasWb;hiEnd();if(noSave)return doc.output('blob');await saveBlob(doc.output('blob'),'itqan-board-'+new Date().toISOString().slice(0,10)+'.pdf')}
 /* ===== 📖 المصحف على السبورة =====
    المعلم بيختار السورة والآيات ← بتتكتب بالرسم العثماني (خط Amiri Quran) في صفحات السبورة كخلفية ←
    يشرح ويكتب ويلوّن عليها بالقلم، والطلاب بيشوفوها. النص من موسوعة القرآن الكريم (quranenc.com) — رخصة CC BY-SA 4.0 */
@@ -4668,7 +4669,9 @@ async function boardToDrive(sum){if(role!='t'||!RC)return;const base=recBase();
  [].forEach(f=>{try{SHU.add(f);driveUp(f,base+'_'+String(f.name||'ملف').replace(/[\\/:*?"<>|]/g,'_').slice(0,80),f.type||'application/octet-stream')}catch(e){}})}
 function recSelf(suf){return;/* 01.50: the browser-side recorder is gone — the server recorder records the room; see coMedia()/progEnsure() */}
 function coMedia(){
- Object.values(cohosts).forEach(c=>{
+ /* 01.59: الركوردر بيدخل كمشرف (dir) مش كـ cohost، فكانت الحلقة دي بتلف على قايمة فاضية والبرنامج مبيتبعتش أبداً. دلوقتي الاتنين */
+ const _cl=Object.values(cohosts).concat(Object.values(conns||{}).filter(o=>o&&o.dir&&o.rec&&o.c&&o.c.open&&!cohosts[o.c.peer]));
+ _cl.forEach(c=>{
   const want=!!RC&&!recStopped&&peer&&!peer.destroyed;/* 01.47: was also gated on recOwner!='t', which cut the board call as soon as the teacher's own recorder started */
   try{c._cc&&c._cc.close()}catch(e){}c._cc=null;
   if(!want){try{c._mc&&c._mc.close()}catch(e){}c._mc=null;return}
