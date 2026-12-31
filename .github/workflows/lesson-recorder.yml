@@ -6,16 +6,17 @@ name: Lesson recorder
 # Apps Script. Nothing runs on the teacher's device and nothing depends on the
 # teacher's tab staying open.
 #
-# DRY PHASE (31 Dec 2026): only the 20-minute pulse runs and DRY_RUN defaults to 1, so a
-# run only detects and publishes the list of rooms it would enter. It never joins.
-# The two 6-hour shift crons (00/06/12/18 and 03/09/15/21 UTC) go back in the same edit
-# that flips DRY_RUN to 0.
+# TRIGGER: GitHub's scheduler never fired for this workflow (three consecutive */20
+# pulses produced no runs at all), so the run now chains itself. The last step of a
+# successful run dispatches the next run through the API with the repo's own
+# GITHUB_TOKEN, which is the documented exception to "a token cannot trigger a
+# workflow". A generation counter caps the chain and the concurrency group keeps two
+# links from ever overlapping.
 
 on:
   schedule:
-    # Safety pulse: if a runner dies, or the handover leaves the group empty, this puts a
-    # replacement in the queue within 20 minutes. While a runner is alive the pulse run
-    # just sits queued (and gets replaced by the next pulse), so it costs no runner minutes.
+    # Kept as a belt: it has never fired here, but it costs nothing and would restart
+    # the chain if the chain ever breaks.
     - cron: '*/20 * * * *'
   workflow_dispatch:
     inputs:
@@ -28,16 +29,20 @@ on:
         required: false
         default: '300'
       dry:
-        description: '1 = only log which rooms would be entered (default); 0 = really join and record'
+        description: '1 = only log which rooms would be entered; 0 = really join and record'
         required: false
-        default: '1'
+        default: '0'
+      gen:
+        description: 'Chain generation counter - the run sets this itself, do not fill it in'
+        required: false
+        default: '0'
 
 permissions:
   contents: write # the dry-run step pushes its room list to the dry-run branch
+  actions: write # the last step dispatches the next link of the chain
 
 # one recorder at a time, and that is also the room lock: a queued run waits for the
-# running one to finish instead of opening a second recorder on the same room. Only one
-# run can be queued per group, so the pulse cron replaces its own pending run.
+# running one to finish instead of opening a second recorder on the same room.
 concurrency:
   group: lesson-recorder
   cancel-in-progress: false
@@ -88,7 +93,7 @@ jobs:
           WATCH_SECONDS: '1200'
           POLL_SECONDS: '20'
           AWAY_MINUTES: '3'
-          # stop starting new lessons at 12 min and never run past 350 (the job timeout)
+          # stop starting new lessons at 60 min and never run past 350 (the job timeout)
           RUN_BUDGET_MIN: '60'
           MIN_LESSON_MIN: '3'
           REC_VBPS: '180000'
@@ -122,3 +127,41 @@ jobs:
             /tmp/itqan-rec/summary.json
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Chain the next run
+        # Only a run that finished cleanly hands over. A cancelled or failed run stops
+        # the chain on purpose so a broken link cannot keep burning minutes in a loop.
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEN: ${{ github.event.inputs.gen || '0' }}
+          MAX_GEN: '500'
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          WF="lesson-recorder.yml"
+          NEXT=$(( GEN + 1 ))
+          if [ "$NEXT" -gt "$MAX_GEN" ]; then
+            echo "chain cap reached at generation $GEN - stopping here"
+            exit 0
+          fi
+          API="https://api.github.com/repos/$REPO/actions/workflows/$WF"
+          HDR1="Authorization: Bearer $GH_TOKEN"
+          HDR2="Accept: application/vnd.github+json"
+          BUSY=$(curl -s -H "$HDR1" -H "$HDR2" "$API/runs?per_page=30" \
+            | python3 -c "import json,sys,os; d=json.load(sys.stdin); me=int(os.environ['GITHUB_RUN_ID']); print(sum(1 for r in d.get('workflow_runs',[]) if r.get('status') in ('queued','in_progress','waiting','requested') and r.get('id')!=me))" 2>/dev/null || echo "?")
+          echo "other live runs: $BUSY (this run is $GITHUB_RUN_ID)"
+          if [ "$BUSY" != "0" ]; then
+            echo "another run is already queued or in progress - not chaining"
+            exit 0
+          fi
+          CODE=$(curl -s -o /tmp/disp.json -w '%{http_code}' -X POST \
+            -H "$HDR1" -H "$HDR2" \
+            "$API/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$NEXT\",\"dry\":\"0\",\"room\":\"\",\"max_minutes\":\"300\"}}")
+          echo "dispatched generation $NEXT at $(date -u +%H:%M:%SZ) -> HTTP $CODE"
+          if [ "$CODE" != "204" ]; then
+            echo "dispatch failed:"
+            cat /tmp/disp.json || true
+            exit 1
+          fi
