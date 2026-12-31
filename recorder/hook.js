@@ -115,7 +115,7 @@
       if (R.nodes.has(id)) return;
       try {
         var n = R.ac.createMediaStreamSource(new MediaStream([t]));
-        n.connect(R.dest);
+        n.connect(R.mix || R.dest);
         R.nodes.set(id, n);
       } catch (e) {}
     });
@@ -174,6 +174,16 @@
         var AC = window.AudioContext || window.webkitAudioContext;
         R.ac = new AC({ sampleRate: 48000, latencyHint: 'interactive' });
         R.dest = R.ac.createMediaStreamDestination();
+        /* 31 Dec: peaks were hitting 0 dBFS in the captured stream (no AGC on the page,
+           no gain in ffmpeg), so trim 20% and limit before the destination. */
+        try {
+          R.mix = R.ac.createGain(); R.mix.gain.value = 0.8;
+          R.lim = R.ac.createDynamicsCompressor();
+          R.lim.threshold.value = -3; R.lim.knee.value = 0; R.lim.ratio.value = 20;
+          R.lim.attack.value = 0.003; R.lim.release.value = 0.25;
+          R.mix.connect(R.lim); R.lim.connect(R.dest);
+        } catch (e) { R.mix = null; }
+
         try { R.ac.resume(); } catch (e) {}
         sync();
         MIME = pickMime();
@@ -186,6 +196,18 @@
         R.rec.start(2000);
         R.drawTimer = setInterval(draw, Math.round(1000 / FPS));
         R.syncTimer = setInterval(sync, 1500);
+        /* 31 Dec: the teacher page closes the board/program call when recOwner flips to 't'
+           (coMedia() closes _mc and nothing re-opens it), so the recording went black ~1 min
+           in. While recording with no live video track, ask the page to re-open it. */
+        clearInterval(R.coTimer);
+        R.coTimer = setInterval(function () {
+          if (!R.on) return;
+          var live = 0;
+          T.video.forEach(function (t) { if (t && t.readyState === 'live') live++; });
+          if (live) return;
+          try { if (typeof window.coMedia === 'function') window.coMedia(); } catch (e) {}
+        }, 15000);
+
         draw();
         R.on = 1; R.state = 'recording'; R.startedAt = Date.now();
         return Promise.resolve({ ok: true, mime: MIME, w: W, h: H, fps: FPS, vb: VB, ab: AB });
@@ -197,7 +219,7 @@
     stop: function () {
       return new Promise(function (res) {
         if (!R.on || !R.rec) return res(window.__REC.status());
-        R.on = 0;
+        R.on = 0; try { clearInterval(R.coTimer); } catch (e) {}
         R.rec.onstop = function () {
           clearInterval(R.drawTimer); clearInterval(R.syncTimer);
           try { R.nodes.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); } catch (e) {}
