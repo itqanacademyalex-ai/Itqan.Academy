@@ -48,7 +48,7 @@ permissions:
 # one recorder at a time, and that is also the room lock: a queued run waits for the
 # running one to finish instead of opening a second recorder on the same room.
 concurrency:
-  group: lesson-recorder
+  group: lesson-recorder-${{ github.event.inputs.room || 'auto' }}
   cancel-in-progress: false
 
 jobs:
