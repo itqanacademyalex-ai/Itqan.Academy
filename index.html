@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.47-fx';
+const VER='2027.01.48-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4793,9 +4793,22 @@ function progDraw(g,W,H){
  else{g.fillStyle='#468f85';g.beginPath();g.arc(W/2,H/2,100,0,7);g.fill();g.fillStyle='#fff';g.font='bold 100px sans-serif';g.textAlign='center';g.fillText('I',W/2,H/2+35)}}
 let PG=null;
 function progEnsure(){if(PG)return PG;const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');
- PG={c,tr:c.captureStream(10).getVideoTracks()[0]};const t=()=>{try{progDraw(g,1280,720)}catch(e){}};t();
+ PG={c,tr:c.captureStream(10).getVideoTracks()[0],n:0};const t=()=>{try{PG.n++;progDraw(g,1280,720)}catch(e){}};t();
  try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},100)'])));w.onmessage=t}catch(e){setInterval(t,100)}
+ pgWatch();
  return PG}
+/* 01.48: قياس جوه الصفحة — قراءة بكسل واحدة كل ١٥ ثانية من كانفس البرنامج + عدّاد الرسم + حالة التراك.
+   بيتبعت مع تقرير الحصة عشان نعرف من جهاز المعلم نفسه: هل الكانفس بيترسم؟ هل البكسل فيه صورة؟ هل التراك حيّ؟ */
+function pgWatch(){setInterval(()=>{try{
+ if(!PG||typeof role==='undefined'||role!='t')return;
+ const g=PG.c.getContext('2d'),a=g.getImageData(640,360,1,1).data,b=g.getImageData(8,8,1,1).data;
+ window.PGP={t:Date.now(),n:PG.n||0,c:[a[0],a[1],a[2]],k:[b[0],b[1],b[2]],
+  rs:(PG.tr&&PG.tr.readyState)||'-',mu:(PG.tr&&PG.tr.muted)?1:0,
+  wb:(typeof st!=='undefined'&&st.wb)?1:0,bw:(typeof wb!=='undefined'&&wb.width)||0,bh:(typeof wb!=='undefined'&&wb.height)||0,
+  s:(typeof S!=='undefined')?Math.round(S*100)/100:-1,ox:(typeof OX!=='undefined')?OX:-1,oy:(typeof OY!=='undefined')?OY:-1,
+  lw:(typeof LW!=='undefined')?LW:-1,lh:(typeof LH!=='undefined')?LH:-1,
+  cam:(typeof camT!=='undefined'&&camT)?1:0,hid:document.hidden?1:0};
+}catch(e){window.PGP={t:Date.now(),e:String((e&&e.message)||e)}}},15000)}
 </script>
 <script>
 /* ===== تفريغ صوتي تلقائي بلغة الحديث + مشاركة شاشة الطالب + تبديل السبورة/الشاشة ===== */
@@ -5672,7 +5685,8 @@ function repJson(why){
   students:stu,
   uploads:ups,
   flow:(window.ADG&&typeof ADG.flow==='number')?ADG.flow:-1,
-  events:(H.ev||[]).slice(-60).map(e=>e.t+' '+e.m)
+  events:(H.ev||[]).slice(-60).map(e=>e.t+' '+e.m),
+  pg:(window.PGP||null)
  };
 }
 async function repSend(why){
@@ -5746,7 +5760,7 @@ if(window.FX){
     if(closed&&!window.__closedAt)window.__closedAt=Date.now();
     await livePost('/live',{room:String(room),at:Date.now(),closed:closed,
       teacher:{name:String(typeof name!=='undefined'?name:''),rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0,lossMax:cf.loss||0,micResets:H.t.reset||0,wsDrops:H.t.peer||0},
-      students:stu,uploads:ups});
+      students:stu,uploads:ups,pg:(window.PGP||null)});
     /* نسخة من التقرير بتتحفظ على الجهاز وبتتبعت كل نبضة (نفس المعرّف = نفس السجل بيتحدّث).
        كده لو التاب اتقتل من غير أي حدث إغلاق، آخر تقرير بيبقى موجود على الخادم بالفعل. */
     try{const snap=repJson(closed?'live-close':'live');savePending(snap);repPost(snap);}catch(e){}
