@@ -318,11 +318,12 @@ async function recordRoom(pick) {
  /* live delivery: the same bytes are piped through ffmpeg into a fragmented MP4 and pushed
  to Drive in 1.5 MB pieces while the lesson is still running, so a killed runner leaves a
  playable file behind instead of nothing. The local WebM stays as the fallback. */
+ const LIVE_UPLOAD = false; /* 01.60: the streaming uploader created the Drive row before any bytes existed, so a lesson could end with an empty file on Drive. Convert and verify first, then create the row. */
  const dh = dirHash();
  const grp = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
  const folder = grp + ' (' + room.toUpperCase() + ')/' + stamp;
  const fname = grp + '_' + stamp + '.mp4';
- if (dh && !CFG.test) {
+ if (LIVE_UPLOAD && dh && !CFG.test) {
  up = new StreamUploader({ reg: CFG.reg, room, hash: dh, folder, name: fname, mime: 'video/mp4', log });
  ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
  '-f', 'webm', '-i', 'pipe:0',
@@ -385,7 +386,9 @@ async function recordRoom(pick) {
 
  /* 01.54: no recMark(0) from here either — the teacher page clears the badge by itself once
  this supervisor connection is gone (10-second safety timer). */
- const stopped = await page.evaluate(() => window.__REC.stop());
+ let stopped = {};
+ try { stopped = await page.evaluate(() => window.__REC.stop()); }
+ catch (e) { log('stop: the page did not answer (' + String((e && e.message) || e).slice(0, 90) + ') — converting what we already have'); }
  result.recStop = new Date().toISOString();
  result.bytes = stopped.bytes;
  result.chunks = stopped.chunks;
@@ -412,7 +415,7 @@ async function recordRoom(pick) {
  return result;
  }
 
- if (live && live.ok) {
+ if (live && live.ok && (live.bytes || 0) >= 20000) {
  /* the file is already on Drive: verify the local copy for the record, then stop */
  result.drive = { folder: up.folder, name: up.name, fileId: live.id || '', url: live.id ? 'https://drive.google.com/file/d/' + live.id + '/view' : '' };
  result.ok = true;
@@ -439,6 +442,12 @@ async function recordRoom(pick) {
  const a = (probe.streams || []).find((s) => s.codec_type === 'audio');
  result.mp4 = { bytes: fs.statSync(mp4).size, durationSec: Math.round(+probe.format.duration || 0), video: v ? v.codec_name + ' ' + v.width + 'x' + v.height : null, audio: a ? a.codec_name + ' ' + a.channels + 'ch' : null };
  log('mp4: ' + Math.round(result.mp4.bytes / 1048576 * 10) / 10 + ' MB, ' + result.mp4.durationSec + 's, ' + result.mp4.video + ', ' + result.mp4.audio);
+ /* 01.60: nothing reaches Drive unless there is a real, decodable file behind it */
+ if (!result.mp4.bytes || result.mp4.bytes < 20000 || !result.mp4.durationSec || !result.mp4.video) {
+ result.error = 'conversion produced no usable mp4 (' + result.mp4.bytes + ' bytes, ' + result.mp4.durationSec + 's, ' + result.mp4.video + ') — nothing uploaded, no Drive row';
+ log(result.error);
+ return result;
+ }
 
  /* audio must not be silent: measure the mean volume of the actual file */
  try {
