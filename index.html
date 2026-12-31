@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.54-fx';
+const VER='2027.01.56-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1566,12 +1566,32 @@ function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e)
 /* 01.54: مؤقت الأمان بقى مستوى مش حافة — على صفحة المعلم بس:
    فيه اتصال ركوردر حيّ (dir+rec) والشارة مطفية => نولّعها (بعد تحديث الصفحة مثلاً).
    مفيش اتصال ركوردر والشارة مولّعة => نطفيها. اتصال السكرتارية لوحده مش تسجيل، عشان كده بنشترط o.rec. */
+setInterval(function(){try{  if(typeof role!=='undefined'&&role=='t'){for(const k in conns){const o=conns[k];if(o&&o.dir&&o.adm&&o.c&&o.c.open)progToDir(o)}} }catch(e){}},5000)
 setInterval(function(){try{
  if(typeof role==='undefined'||role!='t')return;
  let alive=false;
  for(const k in conns){const o=conns[k];if(o&&o.dir&&o.rec&&o.c&&o.c.open){alive=true;break}}
  if(alive!==!!(st.rec|0))recMark(alive?1:0)
 }catch(e){}},10000)
+/* 01.55: الركوردر بياخد «البرنامج» (السبورة/الشاشة/الكاميرا مركّبين) زي ما السكرتارية بتاخده بالظبط.
+   قبل كده كانت السبورة بتروح للسكرتارية بس، والركوردر مكانش cohost فماكانش بيوصله أي فيديو غير كاميرا المعلم.
+   اتصال زيادة لكل وصلة مشرف (dir) — المعلم هو اللي بيدفع تمنه في الرفع، فالبِتريت بيتظبط حسب الوضوح. */
+const PROG_BR=8e5;
+/* 01.56: بوّابة مؤقتة — البرنامج بيتفتح للركوردر في غرفة الاختبار TEST55 بس، لحد ما الفريم يتأكد.
+   لما يتأكد بنشيل البوّابة في نشر منفصل. */
+const PROG_ROOMS=['TEST55'];
+function progToDir(o){try{
+  if(PROG_ROOMS.indexOf(String(typeof room!=='undefined'?room:'').toUpperCase())<0)return;
+  if(!o||!o.dir||!o.c||!o.c.open)return;
+  if(typeof peer==='undefined'||!peer||peer.destroyed)return;
+  if(o._pv&&(o._pv.open||Date.now()-(o._pvt||0)<20000))return;
+  try{o._pv&&o._pv.close()}catch(e){}
+  const tr=progEnsure().tr;
+  o._pv=peer.call(o.c.peer,new MediaStream([tr]),{metadata:{k:'prog'}});
+  o._pvt=Date.now();
+  setTimeout(()=>{try{tuneCall(o._pv,PROG_BR,'maintain-resolution')}catch(e){}},900);
+  try{hEv('🎥 البرنامج اتفتح للركوردر')}catch(e){}
+}catch(e){}}
 function pushCo(){if(role!='t'||!Object.keys(cohosts).length)return;clearTimeout(coTm);
  coTm=setTimeout(()=>{const E=Object.entries(conns);
   const s={t:'rs',tn:name,gm,am:allMuted,lk:st.lock?1:0,sc:st.scr?1:0,
@@ -1686,7 +1706,7 @@ async function tData(c,d){
  else if(d.t=='pbg?'&&o.adm&&WPG){const bg=WPG[pi]&&WPG[pi].bg;if(bg){o.pgs&&o.pgs.delete(pgId(bg));pbgTo(o,bg)}}
 }
 function mxAdmit(o){try{if(window.FX&&o&&o.mt&&o.mt.readyState=='live'&&o.adm&&o.can)mxSrc(o.c.peer,o.mt)}catch(e){}}
-function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
+function admit(k){const o=conns[k];if(!o||o.adm)return;o.adm=1;mxAdmit(o);if(o.dir)try{progToDir(o)}catch(e){}setTimeout(()=>{try{Object.values(conns).filter(x=>x.adm).forEach(tune)}catch(e){}},1500);if(!o.dir)try{tNote('✅ '+o.name+' دخل الحصة')}catch(e){}o.can=allMuted?0:1;o.cp=camBanAll?0:1;
  if(!o.dir&&!(o.sid&&SEEN.has(o.sid)))mailStu(o.name);if(o.sid)SEEN.add(o.sid);if(TR.on)try{o.c.send({t:'trapi',on:1})}catch(e){}if(st.tm)st.tm.now=Date.now();if(WPG&&WPG[pi].bg)setTimeout(()=>{pbgTo(o,WPG[pi].bg);pbgPre()},300);if(WPG&&(WPG[pi].n||[]).length)setTimeout(()=>{try{o.c.send({t:'notes',n:WPG[pi].n.map(({id,x,y,w,h,t,c})=>({id,x,y,w,h,t,c}))})}catch(e){}},400);o.c.send({t:'init',chat:chat.filter(x=>!x.sys),st,strokes,ins,can:o.can});if(!o.can)o.c.send({t:'mic',on:0});if(!o.dir)LOG.att.push({ts:Date.now(),n:o.name,ev:'دخل'});if(!o.dir)sdNote('🎓 '+o.name+' دخل الحصة');callOne(o);callCam(o);if(!o.cp)o.c.send({t:'cam',on:0});roster2()}
 function admitAll(){Object.keys(conns).forEach(admit)}
 function deny(k,kick){const o=conns[k];if(!o||o.dir)return;if(kick&&o.sid)SEEN.delete(o.sid);if(o.adm)LOG.att.push({ts:Date.now(),n:o.name,ev:kick?'طُرد':'خرج'});try{o.c.send({t:kick?'kicked':'denied'})}catch(e){}dropMic(o);ssDrop(k);mxBusDel(k);delete conns[k];hands.delete(k);hideCam('s:'+k);setTimeout(()=>{try{o.c.close()}catch(e){}},300);roster2()}
