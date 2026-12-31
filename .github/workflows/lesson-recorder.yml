@@ -7,95 +7,89 @@ name: Lesson recorder
 # nothing depends on the teacher's tab staying open.
 
 on:
-  schedule:
-    # Two 6-hour shifts, three hours apart, so a runner is always up: one starts at
-    # 00/06/12/18 UTC and the other at 03/09/15/21 UTC. Each run stays alive for its whole
-    # budget and records lesson after lesson.
-    - cron: '0 0,6,12,18 * * *'
-    - cron: '0 3,9,15,21 * * *'
-    # Safety pulse: if a runner dies, or the handover leaves the group empty, this puts a
-    # replacement in the queue within 20 minutes. While a runner is alive the pulse run just
-    # sits queued (and gets replaced by the next pulse), so it costs no runner minutes.
-    - cron: '*/20 * * * *'
-  workflow_dispatch:
-    inputs:
-      room:
-        description: 'Room code to record now (leave empty to wait for any open room)'
-        required: false
-        default: ''
-      max_minutes:
-        description: 'Hard cap for one lesson'
-        required: false
-        default: '300'
+ # PAUSED 31 Dec 10:40 — schedule block removed on purpose.
+ # The recorder must not join a live room on its own until the 01.49 test passes.
+ # Restore the three cron lines (00/06/12/18, 03/09/15/21, and the */20 pulse) after that.
+ workflow_dispatch:
+ inputs:
+ room:
+ description: 'Room code to record now (leave empty to wait for any open room)'
+ required: false
+ default: ''
+ max_minutes:
+ description: 'Hard cap for one lesson'
+ required: false
+ default: '300'
 
 permissions:
-  contents: read
+ contents: read
 
 # one recorder at a time, and that is also the room lock: a queued run waits for the
 # running one to finish instead of opening a second recorder on the same room. Only one
 # run can be queued per group, so the pulse cron replaces its own pending run.
 concurrency:
-  group: lesson-recorder
-  cancel-in-progress: false
+ group: lesson-recorder
+ cancel-in-progress: false
 
 jobs:
-  record:
-    runs-on: ubuntu-latest
-    timeout-minutes: 350          # hard stop before the 6 hour job limit
-    steps:
-      - uses: actions/checkout@v4
+ record:
+ runs-on: ubuntu-latest
+ timeout-minutes: 350 # hard stop before the 6 hour job limit
+ steps:
+ - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+ - uses: actions/setup-node@v4
+ with:
+ node-version: '22'
 
-      - name: Install recorder dependencies
-        working-directory: recorder
-        run: npm install --no-audit --no-fund
+ - name: Install recorder dependencies
+ working-directory: recorder
+ run: npm install --no-audit --no-fund
 
-      - name: Make sure Chrome is available
-        run: |
-          if command -v google-chrome >/dev/null 2>&1; then
-            echo "chrome: $(google-chrome --version)"
-          else
-            npx --yes @puppeteer/browsers install chrome@stable
-            CH=$(find "$PWD/chrome" -name chrome -type f | head -1)
-            echo "CHROME_PATH=$CH" >> "$GITHUB_ENV"
-            "$CH" --version
-          fi
+ - name: Make sure Chrome is available
+ run: |
+ if command -v google-chrome >/dev/null 2>&1; then
+ echo "chrome: $(google-chrome --version)"
+ else
+ npx --yes @puppeteer/browsers install chrome@stable
+ CH=$(find "$PWD/chrome" -name chrome -type f | head -1)
+ echo "CHROME_PATH=$CH" >> "$GITHUB_ENV"
+ "$CH" --version
+ fi
 
-      - name: Record
-        env:
-          TZ: Africa/Cairo
-          # supervisor sign-in: the same credential the "Academic Supervisor" panel uses.
-          # Its hash is also what the Apps Script accepts for uploads (dir_h), so one secret
-          # covers joining the room and delivering the file.
-          ITQAN_DIR_PW: ${{ secrets.ITQAN_DIR_PW }}
-          # optional: the 64-hex fingerprint instead of the password (uploads only, no join)
-          ITQAN_DIR_H: ${{ secrets.ITQAN_DIR_H }}
-          # optional: lets the recorder stop the moment the red button is pressed
-          REP_READ_KEY: ${{ secrets.REP_READ_KEY }}
-          # optional: key the Apps Script mail action expects, if it needs one
-          ITQAN_REC_KEY: ${{ secrets.ITQAN_REC_KEY }}
-          ROOM: ${{ github.event.inputs.room }}
-          MAX_MINUTES: ${{ github.event.inputs.max_minutes || '300' }}
-          WATCH_SECONDS: '1200'
-          POLL_SECONDS: '20'
-          AWAY_MINUTES: '3'
-          # stop starting new lessons at 330 min and never run past 350 (the job timeout)
-          RUN_BUDGET_MIN: '330'
-          MIN_LESSON_MIN: '20'
-          REC_VBPS: '180000'
-          REC_ABPS: '24000'
-          REC_FPS: '8'
-        run: node recorder/record.mjs
+ - name: Record
+ env:
+ TZ: Africa/Cairo
+ # supervisor sign-in: the same credential the "Academic Supervisor" panel uses.
+ # Its hash is also what the Apps Script accepts for uploads (dir_h), so one secret
+ # covers joining the room and delivering the file.
+ ITQAN_DIR_PW: ${{ secrets.ITQAN_DIR_PW }}
+ # optional: the 64-hex fingerprint instead of the password (uploads only, no join)
+ ITQAN_DIR_H: ${{ secrets.ITQAN_DIR_H }}
+ # optional: lets the recorder stop the moment the red button is pressed
+ REP_READ_KEY: ${{ secrets.REP_READ_KEY }}
+ # optional: key the Apps Script mail action expects, if it needs one
+ ITQAN_REC_KEY: ${{ secrets.ITQAN_REC_KEY }}
+ ROOM: ${{ github.event.inputs.room }}
+ MAX_MINUTES: ${{ github.event.inputs.max_minutes || '300' }}
+ WATCH_SECONDS: '1200'
+ POLL_SECONDS: '20'
+ AWAY_MINUTES: '3'
+ # stop starting new lessons at 330 min and never run past 350 (the job timeout)
+ RUN_BUDGET_MIN: '330'
+ MIN_LESSON_MIN: '20'
+ REC_VBPS: '180000'
+ REC_ABPS: '24000'
+ REC_FPS: '8'
+ run: node recorder/record.mjs
 
-      - name: Keep the summary
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: recorder-summary
-          path: |
-            /tmp/itqan-rec/summary.json
-          if-no-files-found: ignore
-          retention-days: 14
+ - name: Keep the summary
+ if: always()
+ uses: actions/upload-artifact@v4
+ with:
+ name: recorder-summary
+ path: |
+ /tmp/itqan-rec/summary.json
+ if-no-files-found: ignore
+ retention-days: 14
+
