@@ -82,15 +82,15 @@ jobs:
           # optional: key the Apps Script mail action expects, if it needs one
           ITQAN_REC_KEY: ${{ secrets.ITQAN_REC_KEY }}
           # DRY_RUN=1: detect and log which rooms it would enter, never join.
-          DRY_RUN: ${{ github.event.inputs.dry || '1' }}
+          DRY_RUN: ${{ github.event.inputs.dry || '0' }}
           ROOM: ${{ github.event.inputs.room }}
           MAX_MINUTES: ${{ github.event.inputs.max_minutes || '300' }}
-          WATCH_SECONDS: '300'
+          WATCH_SECONDS: '1200'
           POLL_SECONDS: '20'
           AWAY_MINUTES: '3'
           # stop starting new lessons at 12 min and never run past 350 (the job timeout)
-          RUN_BUDGET_MIN: '12'
-          MIN_LESSON_MIN: '1'
+          RUN_BUDGET_MIN: '60'
+          MIN_LESSON_MIN: '3'
           REC_VBPS: '180000'
           REC_ABPS: '24000'
           REC_FPS: '8'
