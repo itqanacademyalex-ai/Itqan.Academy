@@ -75,6 +75,32 @@ function dirHash() {
   return crypto.createHash('sha256').update('itqan-dir|' + CFG.pw).digest('hex');
 }
 
+/* 31 Dec: the registry's dir_h was already set and it did not match the secret we hold, so
+   every upload died with 'start auth' AFTER the lesson was recorded. The page posts the same
+   hash with a='lvl' on every load, so this is the page's own check, not a new power: it tells
+   us at startup whether the registry accepts our password, and whether the secret arrived
+   with stray whitespace (the usual reason a pasted secret hashes differently). */
+async function resolveDirHash() {
+  if (CFG.hash) return CFG.hash;
+  const cands = [];
+  const add = (v, tag) => {
+    if (!v) return;
+    const h = crypto.createHash('sha256').update('itqan-dir|' + v).digest('hex');
+    if (!cands.some((x) => x.h === h)) cands.push({ h, tag, len: v.length });
+  };
+  add(CFG.pw, 'raw');
+  add(String(CFG.pw || '').trim(), 'trimmed');
+  if (!cands.length) return '';
+  if (CFG.test) return cands[0].h;
+  for (const c of cands) {
+    let j = null;
+    try { j = await regPost({ a: 'lvl', h: c.h }); } catch (e) { log('dir auth probe failed: ' + String((e && e.message) || e).slice(0, 90)); continue; }
+    if (j && j.ok) { log('dir password: accepted by the registry (' + c.tag + ', ' + c.len + ' chars)'); return c.h; }
+  }
+  log('WARNING: the registry rejected the director password (raw ' + cands[0].len + ' chars' + (cands[1] ? ', trimmed ' + cands[1].len + ' chars' : '') + ') — uploads will fail with start auth');
+  return cands[0].h;
+}
+
 /* live rooms: the registry knows (teacher reports every minute), the Worker also has /rep/live */
 async function liveRooms() {
   if (CFG.test) return { src: 'test', rooms: CFG.room ? [{ room: CFG.room, group: '', teacher: '' }] : [] };
@@ -159,7 +185,7 @@ async function recordRoom(pick) {
   log('opening room ' + room + ' (group: ' + (pick.group || '?') + ')');
   const hardStop = T0 + CFG.budget * 60000 - 8 * 60000;
   let feed = null; /* where every 2s chunk goes: into the live ffmpeg pipe */
-  let up = null, ff = null; /* live upload + ffmpeg pipe: function scope, used after the finally block */
+  let up = null, ff = null; /* function scope: the live pipe is closed AFTER the try/finally */
   const srv = await startServer({
     root: CFG.root, outFile: webm, port: 8765, onChunk: (b) => { if (feed) feed(b); },
     extras: CFG.test ? { '/__test/mock-teacher.html': new URL('./test/mock-teacher.html', import.meta.url).pathname } : {}
@@ -219,15 +245,31 @@ async function recordRoom(pick) {
     /* 2. open the room as the supervisor participant */
     const link = base + '?s=' + encodeURIComponent(key.room) + '&k=' + encodeURIComponent(key.k) + '&r=s&dir=1' + (pick.group ? '&n=' + encodeURIComponent(pick.group) : '');
     log('opening the room link');
+    /* 31 Dec: the password has to exist BEFORE any page script runs. The page decides
+       DIRM at boot from the stored password, and only DIRM builds the dv signature in
+       vProof(); setting the password after load left dv null, so the teacher got a plain
+       join request instead of a signed supervisor hello. evaluateOnNewDocument runs
+       before the first script on every navigation. */
+    if (CFG.pw) {
+      await page.evaluateOnNewDocument((pw) => {
+        try { localStorage.setItem('itqan_dpw', pw); sessionStorage.setItem('itqan_dpw', pw); } catch (e) {}
+      }, CFG.pw);
+    }
     await page.goto(link, { waitUntil: 'domcontentloaded', timeout: 45000 });
     log('link loaded');
     await sleep(1200);
-    /* the password goes in only now: storing it before the page loads makes the app open
-       the supervisor panel over the join screen instead of joining */
-    await page.evaluate((pw) => {
-      try { localStorage.setItem('itqan_dpw', pw); } catch (e) {}
-      const m = document.getElementById('dirm'); if (m) m.hidden = true;
+    /* belt and braces: unlock the director key explicitly, then report what the page
+       actually holds. key=true means the dv signature can be built for the hello. */
+    const dvProbe = await page.evaluate(async (pw) => {
+      const out = { unlocked: false, key: false, dirm: null, err: '' };
+      try { out.dirm = (typeof DIRM !== 'undefined') ? !!DIRM : null; } catch (e) {}
+      try { await dirUnlock(pw); out.unlocked = true; } catch (e) { out.err = String((e && e.message) || e).slice(0, 80); }
+      try { const k = await dirKey(); out.key = !!k; } catch (e) {}
+      try { const m = document.getElementById('dirm'); if (m) m.hidden = true; } catch (e) {}
+      return out;
     }, CFG.pw);
+    log('supervisor sign-in: password-unlock=' + dvProbe.unlocked + ' dir-key=' + dvProbe.key + ' DIRM=' + dvProbe.dirm + (dvProbe.err ? ' err=' + dvProbe.err : ''));
+    if (!dvProbe.unlocked || !dvProbe.key) log('WARNING: no director key, so the hello will carry no dv signature and the teacher will have to admit manually');
     log('calling join');
     await page.evaluate(() => { try { join('s'); } catch (e) { return String(e && e.message); } });
     log('join called');
@@ -235,6 +277,7 @@ async function recordRoom(pick) {
 
     /* 3. wait until the teacher page admits us */
     let admitted = false;
+    const admitT0 = Date.now();
     const admitWait = +(process.env.ADMIT_WAIT || 90);
     for (let i = 0; i < admitWait / 2 && !admitted; i++) {
       await sleep(2000);
@@ -244,7 +287,7 @@ async function recordRoom(pick) {
       const gate = await page.evaluate(() => { const g = document.querySelector('#gt'); return g ? g.textContent : ''; }).catch(() => '');
       throw new Error('not admitted by the teacher page' + (gate ? ' — page says: ' + gate.slice(0, 120) : ''));
     }
-    log('admitted into the room');
+    log('admitted into the room after ' + Math.round((Date.now() - admitT0) / 1000) + 's (' + (dvProbe.key ? 'signed supervisor hello' : 'unsigned join, manual admit') + ')');
 
     /* 4. start recording */
     await page.evaluate(() => { try { const b = document.body; b.click(); } catch (e) {} });
@@ -260,7 +303,6 @@ async function recordRoom(pick) {
     const grp = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
     const folder = grp + ' (' + room.toUpperCase() + ')/' + stamp;
     const fname = grp + '_' + stamp + '.mp4';
-    up = null; ff = null;
     if (dh && !CFG.test) {
       up = new StreamUploader({ reg: CFG.reg, room, hash: dh, folder, name: fname, mime: 'video/mp4', log });
       ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
@@ -462,6 +504,8 @@ async function waitForRoom(maxWaitMs, lastEnd) {
 
 async function main() {
   const summary = { at: new Date().toISOString(), budgetMinutes: CFG.budget, watchSeconds: CFG.watchSec, jobs: [], error: '' };
+
+  if (!CFG.test && (CFG.pw || CFG.hash)) { try { CFG.hash = await resolveDirHash(); } catch (e) { log('dir auth probe error: ' + String((e && e.message) || e).slice(0, 90)); } }
 
   if (!CFG.pw && !CFG.hash && !CFG.test) {
     log('ITQAN_DIR_PW is not set: the recorder cannot sign in as the supervisor participant, so it cannot join a room.');
