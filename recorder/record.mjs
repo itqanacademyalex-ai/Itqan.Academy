@@ -159,6 +159,7 @@ async function recordRoom(pick) {
   log('opening room ' + room + ' (group: ' + (pick.group || '?') + ')');
   const hardStop = T0 + CFG.budget * 60000 - 8 * 60000;
   let feed = null; /* where every 2s chunk goes: into the live ffmpeg pipe */
+  let up = null, ff = null; /* live upload + ffmpeg pipe: function scope, used after the finally block */
   const srv = await startServer({
     root: CFG.root, outFile: webm, port: 8765, onChunk: (b) => { if (feed) feed(b); },
     extras: CFG.test ? { '/__test/mock-teacher.html': new URL('./test/mock-teacher.html', import.meta.url).pathname } : {}
@@ -259,7 +260,7 @@ async function recordRoom(pick) {
     const grp = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
     const folder = grp + ' (' + room.toUpperCase() + ')/' + stamp;
     const fname = grp + '_' + stamp + '.mp4';
-    let up = null, ff = null;
+    up = null; ff = null;
     if (dh && !CFG.test) {
       up = new StreamUploader({ reg: CFG.reg, room, hash: dh, folder, name: fname, mime: 'video/mp4', log });
       ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
