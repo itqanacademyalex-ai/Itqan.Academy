@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.49-fx';
+const VER='2027.01.50-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4620,9 +4620,7 @@ async function boardToDrive(sum){if(role!='t'||!RC)return;const base=recBase();
    try{const lb=await pgPdf(1,1);if(lb)driveUp(lb,base+'_مصدر-الواجب.pdf','application/pdf')}catch(e){}
    const b=await pgPdf(1);if(b)driveUp(b,base+'_السبورة.pdf','application/pdf')}}catch(e){try{hEv('⚠️ تعذّر تجهيز PDF السبورة للرفع')}catch(x){}}
  [].forEach(f=>{try{SHU.add(f);driveUp(f,base+'_'+String(f.name||'ملف').replace(/[\\/:*?"<>|]/g,'_').slice(0,80),f.type||'application/octet-stream')}catch(e){}})}
-function recSelf(suf){return;/* 01.47: browser recording is off — the server recorder records the room; see coMedia()/progEnsure() */if(SHM)return;if(!RC){try{hEv('❌ التسجيل مااشتغلش — مفيش إعداد Drive')}catch(e){}return}if(recSelfEng||recStopped)return;try{hEv('🎥 التسجيل بدأ على جهاز المعلم'+(suf||''))}catch(e){}
- try{recOwner='t';recSelfEng=recStart({name:recBase()+'_فيديو'+(window.RPART>1?' - الجزء '+window.RPART:'')+(suf||''),f:window.RF,c:room},{draw:progDraw,main:()=>null,cam:()=>null,audio:()=>{const t=mxRecTrack();return t?[t]:[]},onstall:()=>{try{recSelfEng=null;recOwner=null;window.RPART=(+window.RPART||1)+1;hEv('⚠️ التسجيل وقف فجأة — بيكمّل لوحده في جزء جديد');setTimeout(()=>{try{recSelf(' (تكملة)')}catch(e){}},1500)}catch(e){}}},RC.u,RC.k,recRefresh);recSet(1)}
- catch(e){recOwner=null;recSelfEng=null;sys('⚠️ تعذر بدء تسجيل الحصة: المتصفح لا يدعم ذلك');try{hEv('❌ التسجيل مااشتغلش — المتصفح مابيدعمش التسجيل')}catch(x){}}}
+function recSelf(suf){return;/* 01.50: the browser-side recorder is gone — the server recorder records the room; see coMedia()/progEnsure() */}
 function coMedia(){
  Object.values(cohosts).forEach(c=>{
   const want=!!RC&&!recStopped&&peer&&!peer.destroyed;/* 01.47: was also gated on recOwner!='t', which cut the board call as soon as the teacher's own recorder started */
