@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.48-fx';
+const VER='2027.01.49-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1549,7 +1549,7 @@ const SEEN=new Set(); /* معرّفات الطلاب الذين قبلهم ال�
 function coHello(c){c._cn=rnd();try{c.send({t:'conon',n:c._cn})}catch(e){}}
 async function coProof(c,d){const n=c._cn;c._cn=null;if(!n||typeof d.g!=='string')return;
  if(!await vfy(LK.k,'C|'+room+'|'+n,d.g)){try{c.close()}catch(e){}return}
- cohosts[c.peer]=c;coLast='';try{c.send({t:'coack'})}catch(e){}sys('🗂️ السكرتارية متصلة كمشرف مساعد');pushCo();coMedia()}
+ cohosts[c.peer]=c;recStopped=0;coLast='';/* 01.49: مشرف جديد = جلسة تسجيل جديدة؛ recStopped كانت بتفضل 1 للأبد بعد أي recst v=0 فتمنع coMedia نهائيًا */try{c.send({t:'coack'})}catch(e){}sys('🗂️ السكرتارية متصلة كمشرف مساعد');pushCo();coMedia()}
 function pushCo(){if(role!='t'||!Object.keys(cohosts).length)return;clearTimeout(coTm);
  coTm=setTimeout(()=>{const E=Object.entries(conns);
   const s={t:'rs',tn:name,gm,am:allMuted,lk:st.lock?1:0,sc:st.scr?1:0,
@@ -1569,7 +1569,7 @@ function coCmd(d){const k=String(d.k||''),o=conns[k];
   case 'lock':st.lock=st.lock?0:1;bst();ui();render();sys(st.lock?'قفلت السكرتارية الشات':'فتحت السكرتارية الشات');break;
   case 'ml':MAILLIVE=d.v?1:0;try{const k='itqan_tc_'+room,o=JSON.parse(localStorage.getItem(k));if(o){o.ml=MAILLIVE;localStorage.setItem(k,JSON.stringify(o))}}catch(e){}break;
   case 'rc':{const r=recCfgOk(d.v);if(r&&(!RC||RC.k!==r.k||RC.u!==r.u)){const first=!RC;RC=r;if(first&&hubT0&&Date.now()-hubT0>12000)recPlan()}break}
-  case 'recst':if(d.v===1&&!recSelfEng){recOwner='sec';clearTimeout(recWait);recSet(1)}else if(d.v===2){clearTimeout(recWait);recOwner=null;recSelf()}else{clearTimeout(recWait);recOwner=null;recStopped=1;recSet(0)}break;
+  case 'recst':if(d.v===1&&!recSelfEng){recOwner='sec';recStopped=0;clearTimeout(recWait);recSet(1)}else if(d.v===2){clearTimeout(recWait);recOwner=null;recSelf()}else{clearTimeout(recWait);recOwner=null;recStopped=1;recSet(0)}break;
   case 'end':forceEnd();break}}
 function forceEnd(){lastDel();Object.values(conns).forEach(o=>{try{o.c.send({t:'denied',m:'أنهت السكرتارية الجلسة'})}catch(e){}});sys('أنهت السكرتارية الجلسة');endFlowT(1)}
 /* 🗂 الغرفة فاتحاها السكرتارية: نطلب منها تسلّمنا الحصة (مع إثبات إننا المعلم) — بتبعتلنا الطلاب اللي دخلوا والشات وبتخرج، والطلاب بيرجعوا لنا لوحدهم */
