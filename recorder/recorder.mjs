@@ -1,4 +1,3 @@
-/* build 2026-12-31T12:19Z — dry-run mode with per-cycle source tally */
 /* Itqan lesson recorder — GitHub Actions job body.
  *
  * 1. find an open room (Apps Script "lvl" live list, or the Worker's /rep/live)
@@ -292,6 +291,15 @@ async function recordRoom(pick) {
  }
  log('admitted into the room after ' + Math.round((Date.now() - admitT0) / 1000) + 's (' + (dvProbe.key ? 'signed supervisor hello' : 'unsigned join, manual admit') + ')');
 
+ /* 01.51: tell the room it is being recorded. recMark(1) sets st.rec on the teacher page,
+ the page broadcasts st to every admitted student, and both sides show the red badge.
+ The recorder publishes nothing itself: it only receives. */
+ try {
+ const marked = await page.evaluate(() => { try { if (typeof recMark === 'function') { recMark(1); return 1 } return 0 } catch (e) { return -1 } });
+ result.notice = marked;
+ log('recording notice: ' + (marked === 1 ? 'shown on teacher + students' : marked === 0 ? 'recMark missing on the page' : 'recMark threw'));
+ } catch (e) { log('recording notice failed: ' + String((e && e.message) || e).slice(0, 90)) }
+
  /* 4. start recording */
  await page.evaluate(() => { try { const b = document.body; b.click(); } catch (e) {} });
  const started = await page.evaluate((o) => window.__REC.start(o), { vb: CFG.vb, ab: CFG.ab, fps: CFG.fps });
@@ -367,6 +375,7 @@ async function recordRoom(pick) {
  if (Date.now() > deadline) { result.notes.push('hit MAX_MINUTES'); break; }
  }
 
+ try { await page.evaluate(() => { try { if (typeof recMark === 'function') recMark(0) } catch (e) {} }) } catch (e) {}
  const stopped = await page.evaluate(() => window.__REC.stop());
  result.recStop = new Date().toISOString();
  result.bytes = stopped.bytes;
