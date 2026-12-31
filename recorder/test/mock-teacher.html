@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>mock teacher</title></head>
+<body style="background:#111;color:#ddd;font:14px sans-serif">
+<div id="s">mock teacher starting…</div>
+<canvas id="cv" width="1280" height="720" style="width:320px;border:1px solid #444"></canvas>
+<script src="/libs/hub.js"></script>
+<script>
+/* A stand-in for the teacher's page, used only by the local end-to-end test.
+   It speaks the same handshake and uses the same hub/SFU transport (libs/hub.js),
+   so the real index.html joins a real room and receives real WebRTC media. */
+(function () {
+  const q = new URLSearchParams(location.search);
+  const room = (q.get('room') || 'rct1').toLowerCase();
+  const SEC = 25;
+  const LEAVE = +(q.get('leave') || 0);
+  const L = [];
+  const say = (m) => { L.push(new Date().toISOString().slice(11, 19) + ' ' + m); document.getElementById('s').textContent = L.slice(-6).join(' | '); console.log('[mock] ' + m); };
+  const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const enc = (s) => new TextEncoder().encode(s);
+  const ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SG = { name: 'ECDSA', hash: 'SHA-256' };
+  const sgn = async (priv, msg) => b64u(await crypto.subtle.sign(SG, priv, enc(msg)));
+
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  let frame = 0;
+  setInterval(() => {
+    frame++;
+    g.fillStyle = '#fdfdf7'; g.fillRect(0, 0, 1280, 720);
+    g.strokeStyle = '#2b6cb0'; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(80, 200 + 60 * Math.sin(frame / 8)); g.lineTo(1200, 200 + 60 * Math.cos(frame / 9)); g.stroke();
+    g.fillStyle = '#16324f'; g.font = 'bold 64px sans-serif';
+    g.fillText('درس تجريبي — ' + frame, 90, 420);
+    g.font = '36px sans-serif'; g.fillText('Itqan recorder end-to-end test', 90, 520);
+  }, 100);
+
+  (async () => {
+    /* room keypair: the page verifies the teacher certificate against this public key */
+    const rk = await crypto.subtle.generateKey(ALG, true, ['sign', 'verify']);
+    const roomPub = b64u(await crypto.subtle.exportKey('raw', rk.publicKey));
+    const tk = await crypto.subtle.generateKey(ALG, true, ['sign', 'verify']);
+    const tPub = b64u(await crypto.subtle.exportKey('raw', tk.publicKey));
+    const cert = { r: room, p: tPub, e: Date.now() + 30 * 864e5 };
+    const csig = await sgn(rk.privateKey, 'C1|' + cert.r + '|' + cert.p + '|' + cert.e);
+
+    /* media: a canvas "screen" + a 440 Hz tone standing in for the teacher's voice */
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC({ sampleRate: 48000 });
+    const osc = ac.createOscillator(); osc.frequency.value = 440; osc.type = 'sine';
+    const gain = ac.createGain(); gain.gain.value = 0.25;
+    const dest = ac.createMediaStreamDestination();
+    osc.connect(gain); gain.connect(dest); osc.start();
+    await ac.resume().catch(() => {});
+    const vs = cv.captureStream(10);
+    const ms = new MediaStream([vs.getVideoTracks()[0], dest.stream.getAudioTracks()[0]]);
+
+    const p = new (window.PC(room))('itqan-' + room, { config: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+    window.__MT = { room, key: roomPub, ready: 0, calls: 0, log: L };
+    p.on('open', () => { window.__MT.ready = 1; say('room open as itqan-' + room); });
+    p.on('error', (e) => say('error ' + (e && e.type)));
+    p.on('connection', (c) => {
+      say('peer connected ' + c.peer);
+      c.on('data', async (d) => {
+        if (!d) return;
+        if (d.t === 'chal') {
+          const g2 = await sgn(tk.privateKey, 'T|' + room + '|' + d.n);
+          c.send({ t: 'proof', c: cert, s: csig, g: g2 });
+          say('sent proof');
+        } else if (d.t === 'hello') {
+          say('hello from ' + (d.n || '?'));
+          c.send({ t: 'init', chat: [], st: { cam: 0, scr: 0, mic: 1, wb: 0, bg: 1, lock: 0 }, strokes: [], ins: [], can: 0 });
+          await ac.resume().catch(() => {});
+          try {
+            p.call(c.peer, ms);
+            window.__MT.calls++;
+            say('calling with media');
+          } catch (e) { say('call failed ' + e.message); }
+        }
+      });
+    });
+    /* stop the tone after SEC seconds so the test's silence check is meaningful */
+    setTimeout(() => { try { osc.stop(); } catch (e) {} }, SEC * 1000);
+    if (LEAVE) setTimeout(() => { say('teacher leaves the room'); try { p.destroy(); } catch (e) {} }, LEAVE * 1000);
+  })();
+})();
+</script>
+</body></html>
