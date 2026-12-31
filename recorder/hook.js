@@ -134,14 +134,19 @@
     var g = R.g;
     if (!g) return;
     g.fillStyle = '#0b1218'; g.fillRect(0, 0, W, H);
-    var main = null, cam = null;
+    /* 31 Dec: pick by shape, not by area. The board track starts small (simulcast
+       ramps it up from 320x180), so "biggest wins" made the portrait camera the main
+       picture for the first minute and pushed the board into the tiny inset. Landscape
+       wins; area only breaks a tie between two tracks of the same shape. */
+    var cands = [];
     T.video.forEach(function (t) {
       var v = R.els.get(t.id);
       if (!v || !v.videoWidth) return;
-      /* the biggest inbound video is the screen share; the small one is the camera */
-      if (!main || v.videoWidth * v.videoHeight > main.videoWidth * main.videoHeight) { if (main) cam = main; main = v; }
-      else if (!cam) cam = v;
+      var landscape = v.videoWidth >= v.videoHeight * 1.2 ? 1 : 0;
+      cands.push({ v: v, score: landscape * 1e12 + v.videoWidth * v.videoHeight });
     });
+    cands.sort(function (a, b) { return b.score - a.score; });
+    var main = cands[0] ? cands[0].v : null, cam = cands[1] ? cands[1].v : null;
     if (main) fit(g, main, main.videoWidth, main.videoHeight, W, H, 0, 0);
     else {
       g.fillStyle = '#8f9cab'; g.font = '20px sans-serif'; g.textAlign = 'center';
@@ -241,7 +246,20 @@
         queued: R.queue.length, error: R.error, startedAt: R.startedAt, stoppedAt: R.stoppedAt,
         ac: R.ac ? R.ac.state : '', tracks: { audio: T.audio.size, video: T.video.size },
         audioLive: Array.from(T.audio.values()).filter(function (t) { return t.readyState === 'live'; }).length,
-        videoLive: Array.from(T.video.values()).filter(function (t) { return t.readyState === 'live'; }).length
+        videoLive: Array.from(T.video.values()).filter(function (t) { return t.readyState === 'live'; }).length,
+        /* 31 Dec: per-track detail so a black picture can be traced to one track.
+           For every video track: its own size, whether the hidden <video> that the
+           composite draws from actually received frames, and whether it is live. */
+        detail: (function () {
+          var out = [];
+          T.video.forEach(function (t) {
+            var v = R.els.get(t.id);
+            var frames = 0;
+            try { frames = v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : (v ? (v.webkitDecodedFrameCount || 0) : 0); } catch (e) {}
+            out.push('v' + (t.id || '?').toString().slice(-4) + ':' + (v ? v.videoWidth : 0) + 'x' + (v ? v.videoHeight : 0) + ' f=' + frames + ' ' + t.readyState);
+          });
+          return out;
+        })()
       };
     }
   };
