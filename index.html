@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.53-fx';
+const VER='2027.01.54-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1563,13 +1563,14 @@ function recBadge(){try{
  d.hidden=false;
 }catch(e){}}
 function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e){}}recBadge()}
-/* 01.53: مؤقت أمان — الشارة مايفضلش ON لو الركوردر اتقتل من غير ما ينادي recMark(0).
-   على صفحة المعلم بس: لو st.rec=1 ومفيش اتصال مشرف حيّ، نطفيها. */
+/* 01.54: مؤقت الأمان بقى مستوى مش حافة — على صفحة المعلم بس:
+   فيه اتصال ركوردر حيّ (dir+rec) والشارة مطفية => نولّعها (بعد تحديث الصفحة مثلاً).
+   مفيش اتصال ركوردر والشارة مولّعة => نطفيها. اتصال السكرتارية لوحده مش تسجيل، عشان كده بنشترط o.rec. */
 setInterval(function(){try{
- if(typeof role==='undefined'||role!='t'||!st.rec)return;
+ if(typeof role==='undefined'||role!='t')return;
  let alive=false;
- for(const k in conns){const o=conns[k];if(o&&o.dir&&o.c&&o.c.open){alive=true;break}}
- if(!alive){st.rec=0;try{bst()}catch(e){}recBadge()}
+ for(const k in conns){const o=conns[k];if(o&&o.dir&&o.rec&&o.c&&o.c.open){alive=true;break}}
+ if(alive!==!!(st.rec|0))recMark(alive?1:0)
 }catch(e){}},10000)
 function pushCo(){if(role!='t'||!Object.keys(cohosts).length)return;clearTimeout(coTm);
  coTm=setTimeout(()=>{const E=Object.entries(conns);
@@ -1664,7 +1665,7 @@ async function tData(c,d){
  if(d.t=='hello'){
   if(conns[c.peer])return;
   if(d.dv&&typeof d.dv.g=='string'&&Math.abs(Date.now()-d.dv.ts)<10*60000){const ok=await vfy(DIR_PUB,'D|'+room+'|'+c.peer+'|'+d.dv.ts,d.dv.g);
-   if(ok){const o=conns[c.peer]={c,name:'Academic Supervisor',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);/* 01.34: دخول المشرف مايظهرش عند المعلم — لا سطر ولا حدث في التقرير */return}}
+   if(ok){const o=conns[c.peer]={c,name:'Academic Supervisor',can:0,cp:0,adm:0,sid:'',dir:1,rec:(d.rec?1:0)};admit(c.peer);/* 01.54: الركوردر هو اللي بيقول إنه بيسجل — الشارة بتتولّع من هنا على صفحة المعلم، مش من recMark اللي بتتنادى على صفحة الركوردر */if(d.rec)try{recMark(1)}catch(e){}/* 01.34: دخول المشرف مايظهرش عند المعلم — لا سطر ولا حدث في التقرير */return}}
   /* 🗂 السكرتارية داخلة تتابع: توقيع بمفتاح الغرفة نفسه (اللي على جهازها) */
   if(d.sv&&typeof d.sv.g=='string'&&Math.abs(Date.now()-d.sv.ts)<10*60000&&await vfy(LK.k,'S|'+room+'|'+c.peer+'|'+d.sv.ts,d.sv.g)){conns[c.peer]={c,name:'🗂 السكرتارية',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);/* 01.34: دخول السكرتارية مايظهرش عند المعلم */return}
   const sd=typeof d.id=='string'&&/^[A-Za-z0-9_-]{16,32}$/.test(d.id)?d.id:'',back=!!sd&&SEEN.has(sd);
@@ -2179,7 +2180,7 @@ async function vProof(d){const c=conn;
   if(!(d&&d.c&&await certOk(d.c,d.s,room,LK.k)&&await vfy(d.c.p,'T|'+room+'|'+vNonce,d.g)))throw 0;
   if(conn!==c)return;vOk=1;let dv=null,sv=null;if(DIRM&&!SVM){const k=await dirKey();if(k&&peer&&peer.id){const ts=Date.now();dv={ts,g:await sgn(k,'D|'+room+'|'+peer.id+'|'+ts)}}}
   if(SVM&&peer&&peer.id)try{const y=fxGet(room),j=y&&y.jwk;if(j&&j.d){const k=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:j.x,y:j.y,d:j.d,ext:true},ALG,false,['sign']),ts=Date.now();sv={ts,g:await sgn(k,'S|'+room+'|'+peer.id+'|'+ts)}}}catch(e){}
-  if(conn!==c)return;c.send({t:'hello',n:dv?'Academic Supervisor':sv?'🗂 السكرتارية':name,id:sid(),dv,sv})
+  if(conn!==c)return;c.send({t:'hello',n:dv?'Academic Supervisor':sv?'🗂 السكرتارية':name,id:sid(),dv,sv,rec:(dv?1:0)})
  }catch(e){
   if(conn!==c)return;conn=null;try{c.close()}catch(x){}
   showGate('⛔','تعذر التحقق من هوية المعلم — تأكد أنك فتحت الرابط الأصلي من السكرتارية. جارٍ إعادة المحاولة...');
@@ -5688,7 +5689,7 @@ function repJson(why){
  const cf=H.t.cf||{};
  const ups=[];
  try{(RUPS||[]).forEach(u=>ups.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}
- try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}
+ try{(RDONE||[]).forEach(d=>ups.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}  try{(RFAIL||[]).forEach(f=>ups.push({name:f.n||'',size:f.sz||0,sent:0,done:0,err:String(f.err||'failed').slice(0,140)}))}catch(e){}
  return {
   v:1, room:String(room||''), startedAt:new Date(start).toISOString(), endedAt:new Date(now).toISOString(),
   /* علامة الدور + معرّف الحصة: السيرفر بيستخدمهم عشان يبقى تقرير واحد لكل حصة ومن جهاز المعلم بس.
@@ -5773,7 +5774,7 @@ if(window.FX){
  /* ===== ٣) نبض حي: كل ٤٥ ثانية لقطة صغيرة (مين في الغرفة، أرقام الصوت، حالة الرفع) على /rep/live.
     بعد الإغلاق بيفضل يبعت لحد ما الرفع يخلص، وبعدها بيبعت أرقام الرفع النهائية على /rep/upd. ===== */
  if(REP_URL){
-  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}try{(RFAIL||[]).forEach(f=>a.push({name:f.n||'',size:f.sz||0,sent:0,done:0,err:'failed'}))}catch(e){}return a};
+  const upsNow=()=>{const a=[];try{(RUPS||[]).forEach(u=>a.push({name:(u.meta&&u.meta.name)||'',size:(u.meta&&u.meta.sz)||0,sent:(u.meta&&u.meta.off)||0,done:0,err:u.err||''}))}catch(e){}try{(RDONE||[]).forEach(d=>a.push({name:d.n||'',size:d.sz||0,sent:d.sz||0,done:1,err:''}))}catch(e){}try{(RFAIL||[]).forEach(f=>a.push({name:f.n||'',size:f.sz||0,sent:0,done:0,err:String(f.err||'failed').slice(0,140)}))}catch(e){}return a};
   const livePost=async(path,body)=>{try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);const r=await fetch(REP_URL+path,{method:'POST',headers:{'Content-Type':'application/json','x-rep-key':REP_KEY},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({}));clearTimeout(t);return j}catch(e){return null}};
   const beat=async()=>{try{
     if(typeof role==='undefined'||role!='t'||typeof room==='undefined'||!room)return;
