@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.52-fx';
+const VER='2027.01.53-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1563,6 +1563,14 @@ function recBadge(){try{
  d.hidden=false;
 }catch(e){}}
 function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e){}}recBadge()}
+/* 01.53: مؤقت أمان — الشارة مايفضلش ON لو الركوردر اتقتل من غير ما ينادي recMark(0).
+   على صفحة المعلم بس: لو st.rec=1 ومفيش اتصال مشرف حيّ، نطفيها. */
+setInterval(function(){try{
+ if(typeof role==='undefined'||role!='t'||!st.rec)return;
+ let alive=false;
+ for(const k in conns){const o=conns[k];if(o&&o.dir&&o.c&&o.c.open){alive=true;break}}
+ if(!alive){st.rec=0;try{bst()}catch(e){}recBadge()}
+}catch(e){}},10000)
 function pushCo(){if(role!='t'||!Object.keys(cohosts).length)return;clearTimeout(coTm);
  coTm=setTimeout(()=>{const E=Object.entries(conns);
   const s={t:'rs',tn:name,gm,am:allMuted,lk:st.lock?1:0,sc:st.scr?1:0,
@@ -1712,7 +1720,7 @@ setInterval(async()=>{try{
  if(audBad>=2&&audC>32000){audC=32000;audBad=0;audGood=0;audSet();try{hEv('📊 شبكة الرفع مضيقة — بتريت الصوت اتظبط على 32 كيلو')}catch(e){}}
  else if(audGood>=4&&audC<48000){audC=48000;audBad=0;audGood=0;audSet();try{hEv('📊 الشبكة رجعت طبيعية — بتريت الصوت رجع 48 كيلو')}catch(e){}}
 }catch(e){}},5000);
-function tuneCall(call,br,pref,fps){try{const pc=call&&call.peerConnection;if(!pc)return;audioPri(pc);pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='video')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=br;if(fps)q.encodings[0].maxFramerate=fps;else delete q.encodings[0].maxFramerate;q.degradationPreference=pref;se.setParameters(q).catch(()=>{})})}catch(e){}}
+function tuneCall(call,br,pref,fps,down){try{const pc=call&&call.peerConnection;if(!pc)return;audioPri(pc);pc.getSenders().forEach(se=>{if(!se.track||se.track.kind!='video')return;const q=se.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=br;if(fps)q.encodings[0].maxFramerate=fps;else delete q.encodings[0].maxFramerate;if(down&&down>1)q.encodings[0].scaleResolutionDownBy=down;q.degradationPreference=pref;se.setParameters(q).catch(()=>{})})}catch(e){}}
 /* المعلم بيبعت نسخة لكل طالب، فرفع النت عنده بيتقسم على الكل — لو الصورة أخدت كل الرفع الصوت بيتقطّع عند الجميع.
    BWF بيتظبط لوحده (تحت في الوضع الخفيف): ينزل بسرعة أول ما يبان ضغط، ويطلع بالراحة لما النت يستقر */
 window.BWF=1;
@@ -1725,10 +1733,14 @@ function tuneBr(){const n=window.HUBMODE?1:Math.max(1,Object.values(conns).filte
    الفيديو المتشارك (S.__vid) بيفضل بحركة طبيعية */
 /* مشاركة ملف أو شرائح (مش فيديو): فريمات أقل = كل فريم بياخد بيانات أكتر = الكلام أوضح */
 function shareFps(lt){if(!(scrT||stuS))return lt?10:0;if(scrT&&scrT.__vid)return lt||MOB?10:15;if(scrT&&scrT.__st)return lt?3:4;return lt?4:6}
-function tune(o){const lt=window.LITE&&window.LITE(),doc=scrT&&!scrT.__vid?1.25:1;try{o.cc&&tuneCall(o.cc,camBr()*(lt?.5:1),'balanced',lt?10:15)}catch(e){}tuneCall(o.call,Math.max(8e4,tuneBr()*(o.wf||1)*doc)*(lt?.5:1),(scrT||stuS)?'maintain-resolution':'balanced',shareFps(lt))}
+function tune(o){
+ /* 01.53: الوضع الخفيف لاتصال الركوردر — ٢٠٠ كيلو، نص الدقة، من غير كاميرا.
+    الركوردر بياخد اللي محتاجه (البروجرام + الصوت) بدل ما ياخد نسخة طالب كاملة. */
+ if(o.dir){try{o.cc&&o.cc.close()}catch(e){}o.cc=null;tuneCall(o.call,2e5,'maintain-framerate',10,2);return}
+ const lt=window.LITE&&window.LITE(),doc=scrT&&!scrT.__vid?1.25:1;try{o.cc&&tuneCall(o.cc,camBr()*(lt?.5:1),'balanced',lt?10:15)}catch(e){}tuneCall(o.call,Math.max(8e4,tuneBr()*(o.wf||1)*doc)*(lt?.5:1),(scrT||stuS)?'maintain-resolution':'balanced',shareFps(lt))}
 /* كاميرا المعلم (الدايرة الصغيرة): جزء صغير من نصيب كل طالب — الصوت والسبورة أهم */
 function camBr(){return Math.max(6e4,Math.min(4e5,tuneBr()*.4))}
-function callCam(o){try{o.cc&&o.cc.close()}catch(e){}o.cc=null;if(!camT)return;o.cc=peer.call(o.c.peer,new MediaStream([camT]),{metadata:{k:'cam'}});setTimeout(()=>tuneCall(o.cc,camBr(),'balanced',15),900)}
+function callCam(o){try{o.cc&&o.cc.close()}catch(e){}o.cc=null;if(!camT||o.dir)return;o.cc=peer.call(o.c.peer,new MediaStream([camT]),{metadata:{k:'cam'}});setTimeout(()=>tuneCall(o.cc,camBr(),'balanced',15),900)}
 /* ===== الصوت بيعلّق: اتصال الصوت/الفيديو منفصل عن اتصال الحصة، فلو وقع لوحده محدش كان بيلاحظ =====
    المعلم: كل 5 ثواني يشوف اتصال كل طالب — لو فشل أو اتقفل والطالب لسه في الحصة يتصل بيه تاني.
    الطالب: كل 3 ثواني يتأكد إن صوت المعلم واصل فعلاً — لو الاتصال فشل أو مفيش صوت بيوصل ~9 ثواني يطلب من المعلم يتصل تاني،
@@ -5697,7 +5709,8 @@ function repJson(why){
   uploads:ups,
   flow:(window.ADG&&typeof ADG.flow==='number')?ADG.flow:-1,
   events:(H.ev||[]).slice(-60).map(e=>e.t+' '+e.m),
-  pg:(window.PGP||null)
+  pg:(window.PGP||null),
+  rec:(typeof st!=='undefined'&&st.rec)?1:0
  };
 }
 async function repSend(why){
@@ -5771,7 +5784,7 @@ if(window.FX){
     if(closed&&!window.__closedAt)window.__closedAt=Date.now();
     await livePost('/live',{room:String(room),at:Date.now(),closed:closed,
       teacher:{name:String(typeof name!=='undefined'?name:''),rttMaxMs:cf.rtt?Math.round(cf.rtt*1000):0,lossMax:cf.loss||0,micResets:H.t.reset||0,wsDrops:H.t.peer||0},
-      students:stu,uploads:ups,pg:(window.PGP||null)});
+      students:stu,uploads:ups,pg:(window.PGP||null),rec:(typeof st!=='undefined'&&st.rec)?1:0});
     /* نسخة من التقرير بتتحفظ على الجهاز وبتتبعت كل نبضة (نفس المعرّف = نفس السجل بيتحدّث).
        كده لو التاب اتقتل من غير أي حدث إغلاق، آخر تقرير بيبقى موجود على الخادم بالفعل. */
     try{const snap=repJson(closed?'live-close':'live');savePending(snap);repPost(snap);}catch(e){}
