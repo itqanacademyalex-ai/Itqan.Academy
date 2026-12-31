@@ -54,3 +54,4 @@ jobs:
  MIN_LESSON_MIN: '1'
  AWAY_MINUTES: '3'
  run: node recorder/record.mjs
+
