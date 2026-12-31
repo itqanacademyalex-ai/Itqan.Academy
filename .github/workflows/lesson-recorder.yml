@@ -36,6 +36,10 @@ on:
         description: 'Chain generation counter - the run sets this itself, do not fill it in'
         required: false
         default: '0'
+      fails:
+        description: 'Consecutive Record failures carried along the chain - the run sets this itself'
+        required: false
+        default: '0'
 
 permissions:
   contents: write # the dry-run step pushes its room list to the dry-run branch
@@ -59,10 +63,23 @@ jobs:
           node-version: '22'
 
       - name: Install recorder dependencies
+        id: npm
         working-directory: recorder
         run: npm install --no-audit --no-fund
 
+      - name: Install ffmpeg
+        id: ffmpeg
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg: $(ffmpeg -version | head -1)"
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+            ffmpeg -version | head -1
+          fi
+
       - name: Make sure Chrome is available
+        id: chrome
         run: |
           if command -v google-chrome >/dev/null 2>&1; then
             echo "chrome: $(google-chrome --version)"
@@ -74,6 +91,7 @@ jobs:
           fi
 
       - name: Record
+        id: rec
         env:
           TZ: Africa/Cairo
           # supervisor sign-in: the same credential the "Academic Supervisor" panel uses.
@@ -129,18 +147,29 @@ jobs:
           retention-days: 14
 
       - name: Chain the next run
-        # Only a run that finished cleanly hands over. A cancelled or failed run stops
-        # the chain on purpose so a broken link cannot keep burning minutes in a loop.
-        if: success()
+        # 31 Dec: chain unless SETUP failed. A Record failure still hands over, because a
+        # recorder that dies mid-lesson must not end coverage for the rest of the day. The
+        # runaway guard is the consecutive-failure counter: three Record failures in a row
+        # and the chain stops instead of spinning on a systematically broken recorder.
+        if: always() && steps.npm.outcome == 'success' && steps.chrome.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEN: ${{ github.event.inputs.gen || '0' }}
+          FAILS_IN: ${{ github.event.inputs.fails || '0' }}
+          REC_OUTCOME: ${{ steps.rec.outcome }}
           MAX_GEN: '500'
+          MAX_FAILS: '3'
           REPO: ${{ github.repository }}
         run: |
           set -u
           WF="lesson-recorder.yml"
           NEXT=$(( GEN + 1 ))
+          if [ "$REC_OUTCOME" = "failure" ]; then FAILS=$(( FAILS_IN + 1 )); else FAILS=0; fi
+          echo "record outcome=$REC_OUTCOME consecutive failures=$FAILS"
+          if [ "$FAILS" -ge "$MAX_FAILS" ]; then
+            echo "STOP: $FAILS Record failures in a row - not chaining"
+            exit 0
+          fi
           if [ "$NEXT" -gt "$MAX_GEN" ]; then
             echo "chain cap reached at generation $GEN - stopping here"
             exit 0
@@ -158,8 +187,8 @@ jobs:
           CODE=$(curl -s -o /tmp/disp.json -w '%{http_code}' -X POST \
             -H "$HDR1" -H "$HDR2" \
             "$API/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$NEXT\",\"dry\":\"0\",\"room\":\"\",\"max_minutes\":\"300\"}}")
-          echo "dispatched generation $NEXT at $(date -u +%H:%M:%SZ) -> HTTP $CODE"
+            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$NEXT\",\"fails\":\"$FAILS\",\"dry\":\"0\",\"room\":\"\",\"max_minutes\":\"300\"}}")
+          echo "dispatched generation $NEXT (fails=$FAILS) at $(date -u +%H:%M:%SZ) -> HTTP $CODE"
           if [ "$CODE" != "204" ]; then
             echo "dispatch failed:"
             cat /tmp/disp.json || true
