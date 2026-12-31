@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.50-fx';
+const VER='2027.01.51-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1549,7 +1549,20 @@ const SEEN=new Set(); /* معرّفات الطلاب الذين قبلهم ال�
 function coHello(c){c._cn=rnd();try{c.send({t:'conon',n:c._cn})}catch(e){}}
 async function coProof(c,d){const n=c._cn;c._cn=null;if(!n||typeof d.g!=='string')return;
  if(!await vfy(LK.k,'C|'+room+'|'+n,d.g)){try{c.close()}catch(e){}return}
- cohosts[c.peer]=c;recStopped=0;coLast='';/* 01.49: مشرف جديد = جلسة تسجيل جديدة؛ recStopped كانت بتفضل 1 للأبد بعد أي recst v=0 فتمنع coMedia نهائيًا */try{c.send({t:'coack'})}catch(e){}sys('🗂️ السكرتارية متصلة كمشرف مساعد');pushCo();coMedia()}
+ cohosts[c.peer]=c;recStopped=0;coLast='';if(c._rec)try{recMark(1)}catch(e){}/* 01.49: مشرف جديد = جلسة تسجيل جديدة؛ recStopped كانت بتفضل 1 للأبد بعد أي recst v=0 فتمنع coMedia نهائيًا */try{c.send({t:'coack'})}catch(e){}sys('🗂️ السكرتارية متصلة كمشرف مساعد');pushCo();coMedia()}
+/* 01.51: شارة التسجيل — بتظهر للمعلم والطالب طول ما ركوردر السيرفر في الغرفة.
+   الطالب بياخدها من st.rec اللي بيتبعت في رسالة st، فمفيش مسار جديد.
+   الاسم recMark مش recSet عشان recSet موجودة أصلاً في الصفحة لحالة التسجيل المحلي. */
+function recBadge(){try{
+ let d=$('#recbadge');
+ if(!st.rec){if(d)d.hidden=true;return}
+ if(!d){d=document.createElement('div');d.id='recbadge';
+  d.style.cssText='position:fixed;z-index:70;top:8px;left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;border-radius:999px;padding:6px 16px;font:600 14px/1.2 inherit;box-shadow:0 6px 18px #0008;direction:rtl;pointer-events:none';
+  document.body.appendChild(d)}
+ d.textContent='🔴 الحصة دي بتتسجل';
+ d.hidden=false;
+}catch(e){}}
+function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e){}}recBadge()}
 function pushCo(){if(role!='t'||!Object.keys(cohosts).length)return;clearTimeout(coTm);
  coTm=setTimeout(()=>{const E=Object.entries(conns);
   const s={t:'rs',tn:name,gm,am:allMuted,lk:st.lock?1:0,sc:st.scr?1:0,
@@ -1604,7 +1617,7 @@ async function startTPeer(){
   sys('خطأ في الاتصال: '+e.type)});
  peer.on('connection',c=>{
   c.on('data',d=>tData(c,d));
-  c.on('close',()=>{if(cohosts[c.peer]===c){delete cohosts[c.peer];sys('🗂️ انقطع اتصال السكرتارية');if(recOwner=='sec'){recOwner=null;if(!recStopped)recSelf(' (تكملة)')}}const o=conns[c.peer];delete conns[c.peer];ssDrop(c.peer);mxBusDel(c.peer);o&&dropMic(o);o&&o.adm&&!o.dir&&LOG.att.push({ts:Date.now(),n:o.name,ev:'خرج'});o&&o.adm&&!o.dir&&!o.rep&&(tNote('🚪 '+o.name+' خرج من الحصة'),sdNote('🚪 '+o.name+' خرج من الحصة'));hands.delete(c.peer);hideCam('s:'+c.peer);roster2()});
+  c.on('close',()=>{if(cohosts[c.peer]===c){delete cohosts[c.peer];sys('🗂️ انقطع اتصال السكرتارية');try{recMark(Object.values(cohosts).some(x=>x._rec)?1:0)}catch(e){}if(recOwner=='sec'){recOwner=null;if(!recStopped)recSelf(' (تكملة)')}}const o=conns[c.peer];delete conns[c.peer];ssDrop(c.peer);mxBusDel(c.peer);o&&dropMic(o);o&&o.adm&&!o.dir&&LOG.att.push({ts:Date.now(),n:o.name,ev:'خرج'});o&&o.adm&&!o.dir&&!o.rep&&(tNote('🚪 '+o.name+' خرج من الحصة'),sdNote('🚪 '+o.name+' خرج من الحصة'));hands.delete(c.peer);hideCam('s:'+c.peer);roster2()});
  });
  peer.on('call',c=>{c.answer();
   if(c.metadata&&c.metadata.k=='scr'){
@@ -1637,7 +1650,7 @@ async function tData(c,d){
   Object.values(conns).forEach(o=>{try{o.c.send({t:'hold'})}catch(e){}});sys('👩‍🏫 المعلم دخل — بنسلّمه الحصة…');try{hEv('👩‍🏫 المعلم دخل واستلم الحصة من السكرتارية')}catch(e){}
   setTimeout(()=>{endDone=1;try{peer.destroy()}catch(e){}showGate('✅','المعلم دخل واستلم الحصة — الطلاب انتقلوا له لوحدهم.',0)},1500)}catch(e){}return}
  if(d.t=='chal'){tProof(c,d);return}
- if(d.t=='cohello'){coHello(c);return}
+ if(d.t=='cohello'){try{c._rec=d.rec?1:0;c._nm=String(d.nm||'')}catch(e){}coHello(c);return}
  if(d.t=='coproof'){coProof(c,d);return}
  if(cohosts[c.peer]===c){if(d.t=='cmd')coCmd(d);return}
  if(d.t=='hello'){
@@ -2318,7 +2331,7 @@ function sdNote(m){if(role!='t'||!document.body.classList.contains('nos'))return
 function sdUp(){const b=$('#sdu');if(!b)return;const n=chat.filter(x=>!x.sys).length;if(!document.body.classList.contains('nos')){sdSeen=n;b.textContent='';return}
  const wn=role=='t'?Object.values(conns).filter(x=>!x.adm).length:0,hd=role=='t'?roster.h.length:0;b.textContent=[n>sdSeen?'💬'+(n-sdSeen):'',wn?'🔔'+wn:'',hd?'✋'+hd:''].filter(Boolean).join(' ')}
 try{if(localStorage.getItem('itqan_side')=='0')document.body.classList.add('nos')}catch(e){}
-function ui(){
+function ui(){try{recBadge()}catch(e){}
  $('#av').hidden=!!(st.scr||isBigT());
  $('#avt').textContent=(st.cam?'':'الكاميرا مقفولة — ')+(st.mic?'الصوت شغّال':'الصوت مكتوم');
  $('#v').style.visibility=st.scr?'visible':'hidden';
