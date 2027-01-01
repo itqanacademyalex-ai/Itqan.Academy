@@ -407,24 +407,24 @@ body.stj #hws input[type=radio]{accent-color:var(--cl-pu);width:20px!important;h
 </style>
 <style id="itqan-light">
 /* ===== ☀️ الثيم الفاتح (اختياري) — طبقة متغيرات فوق الثيم الغامق، من غير أي لمس لكود الصوت/السبورة/التسجيل =====
-   التفعيل: data-theme="light" على <html>. الافتراضي بيتبع إعداد الجهاز (prefers-color-scheme)،
-   والاختيار اليدوي بيتحفظ في localStorage باسم itqan_theme وبيغلب إعداد الجهاز.
+   التفعيل: data-theme="light" على <html>. الافتراضي لأي حد لسه مختارش = الفاتح الفيروزي،
+   والاختيار (من صفحة البداية) بيتحفظ في localStorage باسم itqan_theme.
    كل القواعد هنا محصورة في html[data-theme=light] — يعني الثيم الغامق زي ما هو بالحرف. */
 html[data-theme=light]{
- --bg:#eef3f7;--side:#ffffff;--vid:#ffffff;--p:#0e8a7d;--p2:#a9762a;
- --lt-bg:#eef3f7;--lt-panel:#fff;--lt-soft:#f4f7fa;--lt-soft2:#e9eff5;--lt-line:#dbe4ec;--lt-line2:#c9d7e3;
- --lt-ink:#1e2a35;--lt-ink2:#41505f;--lt-mute:#5e6f7f;--lt-teal:#0e8a7d;--lt-teal-d:#0a6a60;--lt-teal-s:#e2f1ee;
+ --bg:#edf6f7;--side:#ffffff;--vid:#ffffff;--p:#0d7f8c;--p2:#a9762a;
+ --lt-bg:#edf6f7;--lt-panel:#fff;--lt-soft:#f2f9fa;--lt-soft2:#e2eff1;--lt-line:#d2e3e6;--lt-line2:#bcd6da;
+ --lt-ink:#12303a;--lt-ink2:#37545e;--lt-mute:#56727c;--lt-teal:#0d7f8c;--lt-teal-d:#0a6873;--lt-teal-s:#dcf1f3;
  --lt-gold:#8a5a13;--lt-gold-s:#f8eed9;--lt-red:#c0453f;--lt-sh:0 8px 22px rgba(24,44,64,.10)}
 /* ---------- الصفحة ---------- */
-html[data-theme=light] body{background-color:var(--lt-bg);background-image:radial-gradient(1200px 700px at 85% -10%,#e8f6f3 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#fdf4e6 0%,transparent 55%),linear-gradient(160deg,#f8fafc 0%,#eef3f7 60%,#e8eff5 100%) fixed;color:var(--lt-ink)}
-html[data-theme=light] body.stu{background-color:var(--lt-bg);background-image:radial-gradient(1200px 600px at 85% -10%,#e8f6f3 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#fdf4e6 0%,transparent 60%),linear-gradient(160deg,#f8fafc 0%,#eef3f7 55%,#e6eef5 100%) fixed}
-html[data-theme=light] body:not(.stj) #join,html[data-theme=light] body:not(.stj) #gate,html[data-theme=light] #sec{background-color:var(--lt-bg);background-image:radial-gradient(1000px 600px at 85% -10%,#e8f6f3 0%,transparent 60%),radial-gradient(800px 520px at -10% 110%,#fdf4e6 0%,transparent 55%),linear-gradient(160deg,#f8fafc 0%,#eef3f7 60%,#e8eff5 100%)!important;color:var(--lt-ink)}
+html[data-theme=light] body{background-color:var(--lt-bg);background-image:radial-gradient(1200px 700px at 85% -10%,#dcf1f3 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#eaf7f8 0%,transparent 55%),linear-gradient(160deg,#f8fcfc 0%,#edf6f7 60%,#e4f0f2 100%) fixed;color:var(--lt-ink)}
+html[data-theme=light] body.stu{background-color:var(--lt-bg);background-image:radial-gradient(1200px 600px at 85% -10%,#dcf1f3 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#eaf7f8 0%,transparent 60%),linear-gradient(160deg,#f8fcfc 0%,#edf6f7 55%,#e4f0f2 100%) fixed}
+html[data-theme=light] body:not(.stj) #join,html[data-theme=light] body:not(.stj) #gate,html[data-theme=light] #sec{background-color:var(--lt-bg);background-image:radial-gradient(1000px 600px at 85% -10%,#dcf1f3 0%,transparent 60%),radial-gradient(800px 520px at -10% 110%,#eaf7f8 0%,transparent 55%),linear-gradient(160deg,#f8fcfc 0%,#edf6f7 60%,#e4f0f2 100%)!important;color:var(--lt-ink)}
 html[data-theme=light] #splash{background:var(--lt-bg)}html[data-theme=light] #splash b{color:var(--lt-gold)}
 html[data-theme=light] #splash img{filter:drop-shadow(0 10px 26px rgba(24,44,64,.18))}
 /* ---------- الشريط العلوي ---------- */
 html[data-theme=light] .brand{color:var(--lt-mute)}
 html[data-theme=light] .badge.gray{background:var(--lt-soft2);color:var(--lt-ink2)}
-html[data-theme=light] .badge.green{background:#35756c;color:#fff}
+html[data-theme=light] .badge.green{background:#0d7f8c;color:#fff}
 html[data-theme=light] .badge.live{background:#b3453f;color:#fff}
 html[data-theme=light] .pop{background:#fff;color:var(--lt-ink2);border:1px solid var(--lt-line);box-shadow:0 2px 6px rgba(24,44,64,.07)}
 html[data-theme=light] .pop:hover{border-color:var(--lt-line2)}
@@ -445,13 +445,13 @@ html[data-theme=light] #pgx{background:rgba(255,255,255,.94)!important;color:var
 html[data-theme=light] #tmx{background:rgba(255,255,255,.96);color:var(--lt-ink);border-color:var(--lt-gold)}
 html[data-theme=light] #tmx.end{background:#c0605a;border-color:#c0605a;color:#fff}
 html[data-theme=light] .cb{border-color:#fff;box-shadow:0 6px 18px rgba(24,44,64,.28)}
-html[data-theme=light] .cb span{background:rgba(255,255,255,.9);color:#1e2a35}
-html[data-theme=light] .cb button{background:rgba(255,255,255,.9);color:#1e2a35}
+html[data-theme=light] .cb span{background:rgba(255,255,255,.9);color:#12303a}
+html[data-theme=light] .cb button{background:rgba(255,255,255,.9);color:#12303a}
 html[data-theme=light] #poll{background:#fff;color:var(--lt-ink);border:1px solid var(--lt-teal);box-shadow:var(--lt-sh)}
 html[data-theme=light] #poll button{background:var(--lt-teal);color:#fff}
 html[data-theme=light] #unm{background:var(--lt-teal)!important;color:#fff}
 /* ---------- شريط الأزرار (مايك/كاميرا/خروج) ---------- */
-html[data-theme=light] .c{background:var(--lt-soft2);color:#243342;border:1px solid var(--lt-line);box-shadow:0 2px 0 rgba(24,44,64,.08)}
+html[data-theme=light] .c{background:var(--lt-soft2);color:#16333c;border:1px solid var(--lt-line);box-shadow:0 2px 0 rgba(24,44,64,.08)}
 html[data-theme=light] .c.st{background:var(--lt-soft2);filter:grayscale(1) brightness(.72)}
 html[data-theme=light] .c.st.lt{background:var(--lt-teal);color:#fff;filter:none;box-shadow:0 0 0 2px rgba(14,138,125,.25),0 0 14px rgba(14,138,125,.35)}
 html[data-theme=light] .c.off{background:#8a4a48;color:#fff;filter:none}
@@ -461,8 +461,8 @@ html[data-theme=light] .c.st.lt:hover,html[data-theme=light] .c.end:hover,html[d
 html[data-theme=light] .tools .c{box-shadow:0 2px 0 rgba(24,44,64,.08)}
 html[data-theme=light] .tr{background:#c0453f;color:#fff}
 html[data-theme=light] .tp{background:var(--lt-teal);color:#fff}
-html[data-theme=light] .tg{background:#0e8a7d;color:#fff}
-html[data-theme=light] .tz{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] .tg{background:#0d7f8c;color:#fff}
+html[data-theme=light] .tz{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] .c.on{outline-color:var(--lt-teal)}
 html[data-theme=light] .c.lt,html[data-theme=light] .c.end,html[data-theme=light] .c.off,html[data-theme=light] .tr,html[data-theme=light] .tp,html[data-theme=light] .tg{color:#fff}
 html[data-theme=light] .ib{border-color:rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(24,44,64,.18)}
@@ -472,25 +472,25 @@ html[data-theme=light] .tabs button{background:var(--lt-soft);color:var(--lt-ink
 html[data-theme=light] .tabs button.a{background:var(--lt-teal-s);color:var(--lt-teal-d);border-color:var(--lt-teal);font-weight:700}
 html[data-theme=light] #list .m{background:var(--lt-soft);color:var(--lt-ink);border:1px solid #e6edf3}
 html[data-theme=light] #list .m b{color:var(--lt-gold)}
-html[data-theme=light] #list .m.s{background:none;border:0;color:#5d6d7c}
+html[data-theme=light] #list .m.s{background:none;border:0;color:#506b75}
 html[data-theme=light] #list .m[style]{color:var(--lt-ink)}
 html[data-theme=light] .inp input{background:#fff;border:1px solid var(--lt-line2);color:var(--lt-ink)}
-html[data-theme=light] .inp input::placeholder{color:#93a3b3}
+html[data-theme=light] .inp input::placeholder{color:#7d97a0}
 html[data-theme=light] .inp input:focus{border-color:var(--lt-teal);box-shadow:0 0 0 3px rgba(14,138,125,.12)}
 html[data-theme=light] .inp button{background:var(--lt-teal);color:#fff}
-html[data-theme=light] #cimg{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #cimg{background:var(--lt-soft2);color:#16333c}
 /* ---------- أدوات السبورة (شريط الألوان + القوايم) ---------- */
 html[data-theme=light] #tb{background:rgba(255,255,255,.97)!important;border:1px solid var(--lt-line)!important;box-shadow:0 8px 24px rgba(24,44,64,.16)!important}
-html[data-theme=light] #tb button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #tb button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] #tb button.on{background:var(--lt-teal-s);outline-color:var(--lt-teal)}
 html[data-theme=light] #tb .sp,html[data-theme=light] #tb .grip{background:var(--lt-line2)}
-html[data-theme=light] #tb .grip{color:#243342}
+html[data-theme=light] #tb .grip{color:#16333c}
 html[data-theme=light] #tb .sw{border-color:rgba(24,44,64,.18)}
 html[data-theme=light] #tb .dd::after{border-top-color:var(--lt-gold)}
 html[data-theme=light] #tb .cdot{border-color:#fff}
 html[data-theme=light] #tbp,html[data-theme=light] #bgm,html[data-theme=light] #tlm,html[data-theme=light] #shm{background:#fff!important;border:1px solid var(--lt-line)!important;box-shadow:0 12px 30px rgba(24,44,64,.18)!important}
 html[data-theme=light] #tbp b{color:var(--lt-mute)!important;text-shadow:none!important}
-html[data-theme=light] #tbp button,html[data-theme=light] #bgm button,html[data-theme=light] #tlm button,html[data-theme=light] #shm button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #tbp button,html[data-theme=light] #bgm button,html[data-theme=light] #tlm button,html[data-theme=light] #shm button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] #tbp button.on{outline-color:var(--lt-teal);background:var(--lt-teal-s)}
 html[data-theme=light] #tbp .sw{border-color:rgba(24,44,64,.18)}
 html[data-theme=light] #tbp .wide.dg{background:#f6dedd;color:#8a2320}
@@ -498,25 +498,25 @@ html[data-theme=light] #bgm button,html[data-theme=light] #tlm button{color:var(
 html[data-theme=light] #tb.tbdrag{outline-color:var(--lt-teal)}
 /* ---------- شريط التكبير/التصغير على السبورة (بيتعمل من الكود) ---------- */
 html[data-theme=light] #zm{background:rgba(255,255,255,.96);color:var(--lt-ink);border:1px solid var(--lt-line);box-shadow:0 4px 14px rgba(24,44,64,.16)}
-html[data-theme=light] #zm button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #zm button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] #zm button.on{background:var(--lt-teal);color:#fff}
 /* ---------- رسايل الحالة ---------- */
 html[data-theme=light] #sdn div{background:rgba(255,255,255,.97);color:var(--lt-ink);border:1px solid var(--lt-line);box-shadow:0 8px 20px rgba(24,44,64,.16)}
-html[data-theme=light] #toast{background:#0b6f65;color:#fff;box-shadow:0 12px 32px rgba(11,111,101,.32)}
+html[data-theme=light] #toast{background:#0a5f69;color:#fff;box-shadow:0 12px 32px rgba(11,111,101,.32)}
 html[data-theme=light] #mbar{background:#b3453f!important;border-color:#fff!important;box-shadow:0 8px 24px rgba(24,44,64,.28)}
 /* ---------- الشات الخاص ---------- */
 html[data-theme=light] #pm{background:#fff;border:1px solid var(--lt-line);box-shadow:0 10px 28px rgba(24,44,64,.16)}
-html[data-theme=light] #pm .ch button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #pm .ch button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] .pb{background:var(--lt-soft2);color:var(--lt-ink)}
-html[data-theme=light] .pb.me{background:#0b6f65;color:#fff}
+html[data-theme=light] .pb.me{background:#0a5f69;color:#fff}
 html[data-theme=light] #pm .pr input{background:#fff;border:1px solid var(--lt-line2);color:var(--lt-ink)}
-html[data-theme=light] #pm .pr button{background:#0b6f65;color:#fff}
+html[data-theme=light] #pm .pr button{background:#0a5f69;color:#fff}
 /* ---------- الحاسبة / المؤقت / الاستيكر / ديسموز / ملخص الحصة ---------- */
 html[data-theme=light] #calc,html[data-theme=light] #tmp,html[data-theme=light] #stk,html[data-theme=light] #dsm,html[data-theme=light] .aic{background:#fff;border:1px solid var(--lt-line);box-shadow:0 10px 28px rgba(24,44,64,.16);color:var(--lt-ink)}
-html[data-theme=light] #calc .ch button,html[data-theme=light] #tmp .ch button,html[data-theme=light] #stk button,html[data-theme=light] #dsm .ch button,html[data-theme=light] .aih button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #calc .ch button,html[data-theme=light] #tmp .ch button,html[data-theme=light] #stk button,html[data-theme=light] #dsm .ch button,html[data-theme=light] .aih button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] #cin{background:#fff;border:1px solid var(--lt-line2);color:var(--lt-ink)}
 html[data-theme=light] #cout{color:var(--lt-teal-d)}
-html[data-theme=light] #cks button,html[data-theme=light] #tmp .md button,html[data-theme=light] #tmp .ps button,html[data-theme=light] #tmp .ac button{background:var(--lt-soft2);color:#243342}
+html[data-theme=light] #cks button,html[data-theme=light] #tmp .md button,html[data-theme=light] #tmp .ps button,html[data-theme=light] #tmp .ac button{background:var(--lt-soft2);color:#16333c}
 html[data-theme=light] #cks button.o,html[data-theme=light] #cks button.eq,html[data-theme=light] #tmp .ac #tmgo{background:var(--lt-teal);color:#fff}
 html[data-theme=light] #tmp .md button.a{border-color:var(--lt-teal)}
 html[data-theme=light] #tmp .ps input{background:#fff;border:1px solid var(--lt-line2);color:var(--lt-ink)}
@@ -533,7 +533,7 @@ html[data-theme=light] body:not(.stj) .card{background:var(--lt-panel);border:1p
 html[data-theme=light] body:not(.stj) .card h2{color:var(--lt-gold)}
 html[data-theme=light] body:not(.stj) .card small,html[data-theme=light] body:not(.stj) .card .brand{color:var(--lt-mute)}
 html[data-theme=light] body:not(.stj) .card input{background:var(--lt-soft);border:1px solid var(--lt-line2);color:var(--lt-ink)}
-html[data-theme=light] body:not(.stj) .card input::placeholder{color:#93a3b3}
+html[data-theme=light] body:not(.stj) .card input::placeholder{color:#7d97a0}
 html[data-theme=light] body:not(.stj) .card .w{background:var(--lt-soft2);color:var(--lt-ink)}
 html[data-theme=light] body:not(.stj) .card .row button{background:var(--lt-teal);color:#fff}
 html[data-theme=light] body:not(.stj) .card .row button+button{background:#0f7a72;color:#fff}
@@ -561,24 +561,24 @@ html[data-theme=light] .sxw{background:var(--lt-gold-s);color:var(--lt-gold)}
 html[data-theme=light] .sxb.d{background:var(--lt-soft2);color:var(--lt-ink)}
 /* ---------- شيبس الحالة (المعلم متصل…) وأزرار قايمة الطلبة (ألوانها جاية من الكود) ---------- */
 html[data-theme=light] #tst{color:#fff}
-html[data-theme=light] #tst.on{background:#14724a}
+html[data-theme=light] #tst.on{background:#0a6f7a}
 html[data-theme=light] #tst.off{background:#b3453f}
 html[data-theme=light] #list .m button[style],html[data-theme=light] #list button.m[style]{color:#fff!important}
-html[data-theme=light] #list button.m[style*="#468f85"]{background:#2f7a70!important;color:#fff!important}
-html[data-theme=light] #list button.m[style*="#2a7fa6"]{background:#1d6284!important;color:#fff!important}
-html[data-theme=light] #list button.m[style*="#33475a"]{background:#e2e9f0!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
+html[data-theme=light] #list button.m[style*="#468f85"]{background:#0a6f7a!important;color:#fff!important}
+html[data-theme=light] #list button.m[style*="#2a7fa6"]{background:#12707e!important;color:#fff!important}
+html[data-theme=light] #list button.m[style*="#33475a"]{background:#e2eff1!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
 html[data-theme=light] #list button.m[style*="#c9706c"]{background:#a8493f!important;color:#fff!important}
 html[data-theme=light] #list .m button[style*="transparent"]{color:var(--lt-ink)!important}
-html[data-theme=light] #list .m button[style*="#468f85"]{background:#2f7a70!important}
+html[data-theme=light] #list .m button[style*="#468f85"]{background:#0a6f7a!important}
 html[data-theme=light] #list .m button[style*="#c9706c"]{background:#a8493f!important}
-html[data-theme=light] #list .m button[style*="#2a7fa6"]{background:#1d6284!important}
-html[data-theme=light] #list .m button[style*="#33475a"]{background:#e2e9f0!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
-html[data-theme=light] #list .m button[style*="#3d5468"]{background:#e2e9f0!important;color:var(--lt-ink)!important}
+html[data-theme=light] #list .m button[style*="#2a7fa6"]{background:#12707e!important}
+html[data-theme=light] #list .m button[style*="#33475a"]{background:#e2eff1!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
+html[data-theme=light] #list .m button[style*="#3d5468"]{background:#e2eff1!important;color:var(--lt-ink)!important}
 html[data-theme=light] #list .m button[style*="#d8bf96"]{background:#8a5a13!important;color:#fff!important}
 html[data-theme=light] #list .m button[style*="#e5484d"]{background:#b03a3d!important}
 html[data-theme=light] #list .m button[style*="#2fb38f"]{background:#1d7a63!important}
 html[data-theme=light] .ib[style*="#d8bf96"]{background:#8a5a13!important}
-html[data-theme=light] .ib[style*="#3d5468"]{background:#dbe4ec!important;color:#243342!important}
+html[data-theme=light] .ib[style*="#3d5468"]{background:#d2e3e6!important;color:#16333c!important}
 html[data-theme=light] .ib[style*="#c9706c"],html[data-theme=light] .ib[style*="#e5484d"]{color:#fff!important}
 html[data-theme=light] .ic{filter:grayscale(1) brightness(.55);opacity:.8}
 html[data-theme=light] .ic.lt{filter:none;opacity:1;text-shadow:none;background:rgba(14,138,125,.14)}
@@ -590,12 +590,28 @@ html[data-theme=light] body:not(.stj) #join .card>#jlink>div[style*="rgba(43,56,
 html[data-theme=light] #inst{background:var(--lt-soft)!important;border:1px solid var(--lt-line)!important;color:var(--lt-ink)}
 html[data-theme=light] #inst *:not(button),html[data-theme=light] #join div[style*="43, 56, 70"] *:not(button){color:var(--lt-ink2)!important}
 html[data-theme=light] #join div[style*="43, 56, 70"]{background:var(--lt-soft)!important;border:1px dashed var(--lt-line2)!important;color:var(--lt-ink)}
-html[data-theme=light] #join .card button[style*="70, 143, 133"],html[data-theme=light] #join .card button[style*="#468f85"]{background:#2f7a70!important;color:#fff!important}
-html[data-theme=light] #join .card button[style*="43, 56, 70"],html[data-theme=light] #join .card button[style*="#33475a"]{background:#e2e9f0!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
+html[data-theme=light] #join .card button[style*="70, 143, 133"],html[data-theme=light] #join .card button[style*="#468f85"]{background:#0a6f7a!important;color:#fff!important}
+html[data-theme=light] #join .card button[style*="43, 56, 70"],html[data-theme=light] #join .card button[style*="#33475a"]{background:#e2eff1!important;color:var(--lt-ink)!important;border:1px solid var(--lt-line)!important}
 html[data-theme=light] #jback{background:#8a5a13!important;color:#fff!important}
-/* ---------- زرار التبديل (فاتح/غامق) ---------- */
-html[data-theme=light] #thb{background:#fff;color:var(--lt-ink);border:1px solid var(--lt-line);box-shadow:0 2px 6px rgba(24,44,64,.08);padding:5px 11px}
-#thb{font-size:14px;line-height:1.2;min-width:34px;justify-content:center}
+/* ---------- ☀️🌙 اختيار الوضع (فاتح/غامق) في صفحة البداية ---------- */
+#thsw{display:flex;gap:5px;width:100%;margin:2px 0 2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);direction:inherit}
+#thsw button{flex:1;border:0;border-radius:999px;padding:8px 6px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:#a9b8c6;transition:background .18s,color .18s,box-shadow .18s}
+#thsw button.on{background:#d8bf96;color:#1f2a36;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+#thsw button:active{transform:scale(.98)}
+html[data-theme=light] #thsw{background:#eaf6f8;border-color:#cfe4e8}
+html[data-theme=light] #thsw button{color:#56727c}
+html[data-theme=light] #thsw button.on{background:#0d7f8c;color:#fff;box-shadow:0 3px 10px rgba(13,127,140,.28)}
+/* ---------- 🎙 شيب «مين بيتكلم» في وضع ملء الشاشة ---------- */
+#spkc{position:fixed;z-index:35;inset-inline-start:12px;bottom:64px;display:flex;align-items:center;gap:8px;max-width:min(62vw,340px);padding:7px 14px;border-radius:999px;background:rgba(9,74,82,.9);color:#fff;font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 8px 22px rgba(5,36,42,.38);pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);direction:inherit;opacity:0;transform:translateY(6px);transition:opacity .18s ease,transform .18s ease}
+#spkc[hidden]{display:none}
+#spkc.show{opacity:1;transform:none}
+#spkc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spkc i{display:inline-flex;gap:2px;align-items:center;height:12px;flex:none}
+#spkc i b{width:3px;border-radius:2px;background:#7ff0e6;animation:spkb .7s ease-in-out infinite}
+#spkc i b:nth-child(2){animation-delay:.15s}
+#spkc i b:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){#spkc i b{animation:none;height:8px}}
+
 </style>
 </head>
 <body data-role="">
@@ -739,7 +755,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.68';
+const VER='2027.01.69';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -6105,36 +6121,138 @@ if(window.FX){
 }
 </script>
 <script id="itqan-theme-js">
-/* ===== ☀️🌙 مفتاح الثيم الفاتح/الغامق =====
-   - الافتراضي: بيتبع إعداد الجهاز (prefers-color-scheme).
-   - أول ما المستخدم يدوس الزرار، الاختيار بيتحفظ في localStorage (itqan_theme) وبيغلب إعداد الجهاز.
+/* ===== ☀️🌙 اختيار الوضع (فاتح فيروزي / غامق) =====
+   - الافتراضي لأي حد لسه مختارش: الفاتح الفيروزي (مش إعداد الجهاز).
+   - الاختيار من صفحة البداية (كارت الدخول/قايمة الحصص) وبيتحفظ في localStorage (itqan_theme).
+   - مفيش أي زرار تبديل جوه الغرفة — مكان الاختيار واحد بس.
    - مفيش أي علاقة بالصوت/التسجيل/السبورة — CSS بس + الزرار. */
 (function(){
-  var KEY='itqan_theme',R=document.documentElement;
+  var KEY='itqan_theme',R=document.documentElement,EN=false;
   function saved(){try{var v=localStorage.getItem(KEY);return v==='light'||v==='dark'?v:null}catch(e){return null}}
-  var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
+  function isEN(){try{return (R.getAttribute('lang')||'ar').toLowerCase().indexOf('en')===0}catch(e){return false}}
   function paint(t){
     R.setAttribute('data-theme',t);
-    try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='light'?'#eef3f7':'#1f2a36')}catch(e){}
-    var b=document.getElementById('thb');
-    if(b){var light=t==='light';b.textContent=light?'🌙':'☀️';b.title=light?'الوضع الغامق':'الوضع الفاتح';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',light?'true':'false')}
+    try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='light'?'#edf6f7':'#1f2a36')}catch(e){}
+    var sw=document.getElementById('thsw');
+    if(sw){var bs=sw.querySelectorAll('button');for(var i=0;i<bs.length;i++){var on=bs[i].getAttribute('data-th')===t;bs[i].classList.toggle('on',on);bs[i].setAttribute('aria-pressed',on?'true':'false')}}
+    labels();
   }
-  function set(t,keep){if(keep){try{localStorage.setItem(KEY,t)}catch(e){}}paint(t)}
-  paint(saved()||(mq&&mq.matches?'light':'dark'));
-  if(mq&&mq.addEventListener)mq.addEventListener('change',function(e){if(!saved())paint(e.matches?'light':'dark')});
-  window.__themeSet=function(t){set(t==='light'?'light':'dark',1)};
-  window.__themeToggle=function(){set(R.getAttribute('data-theme')==='light'?'dark':'light',1)};
+  function labels(){
+    var sw=document.getElementById('thsw');if(!sw)return;
+    var en=isEN(),l=sw.querySelectorAll('button');
+    if(l[0])l[0].textContent=(en?'☀️ Light':'☀️ فاتح');
+    if(l[1])l[1].textContent=(en?'🌙 Dark':'🌙 غامق');
+    sw.setAttribute('aria-label',en?'Display mode':'وضع العرض');
+  }
+  paint(saved()||'light');
+  window.__themeSet=function(t){t=(t==='dark')?'dark':'light';try{localStorage.setItem(KEY,t)}catch(e){}paint(t)};
   function mk(){
-    var top=document.querySelector('#app .top');
-    if(!top||document.getElementById('thb'))return;
-    var b=document.createElement('button');
-    b.id='thb';b.type='button';b.className='pop';b.setAttribute('translate','no');
-    b.onclick=function(){window.__themeToggle()};
-    var lg=document.getElementById('lgb2');
-    if(lg&&lg.parentNode===top)top.insertBefore(b,lg);else top.appendChild(b);
-    paint(R.getAttribute('data-theme')||'dark');
+    var card=document.querySelector('#join .card');
+    if(!card||document.getElementById('thsw'))return;
+    var w=document.createElement('div');w.id='thsw';w.setAttribute('role','group');
+    [['light','☀️ فاتح'],['dark','🌙 غامق']].forEach(function(p){
+      var b=document.createElement('button');b.type='button';b.setAttribute('data-th',p[0]);b.textContent=p[1];
+      b.onclick=function(){window.__themeSet(p[0])};w.appendChild(b);
+    });
+    var anchor=card.querySelector('small[data-i18n="sub"]');
+    if(anchor&&anchor.nextSibling)card.insertBefore(w,anchor.nextSibling);else if(anchor)card.appendChild(w);else card.insertBefore(w,card.firstChild);
+    paint(R.getAttribute('data-theme')||'light');
+    try{new MutationObserver(labels).observe(R,{attributes:true,attributeFilter:['lang']})}catch(e){}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mk);else mk();
+})();
+</script>
+<script id="itqan-speaker-chip">
+/* ===== 🎙 «مين بيتكلم» في وضع ملء الشاشة =====
+   شيب صغير في الركن (اسم + موجة بتتحرك) بيظهر أول ما حد يتكلم ويختفي بعد ~1.7 ثانية سكوت.
+   - كشف الكلام: نفس الـ analysers اللي البرنامج بيعملها أصلاً لكل طالب (قايمة الطلاب/الشريط العلوي) — مفيش تحليل صوت جديد للطلاب.
+   - صوت المعلم نفسه: analyser واحد خفيف على نفس تراك المايك ونفس محرّك الصوت الموجود (قراءة 512 بايت كل ربع ثانية، من غير أي تغيير في مسار الصوت).
+   - الطالب: بيوصله اسم المتكلم من المعلم على نفس قناة البيانات المستخدمة أصلاً (رسالة صغيرة spk) — من غير أي مسار جديد.
+   - بيشتغل بس في ملء الشاشة (body.pfs) وفي شاشة المعلم والطالب. في الوضع العادي مش بيظهر. */
+(function(){
+  if(window.__spkChip)return;window.__spkChip=1;
+  var TB=new Uint8Array(512),chip=null,lastTxt='',hideAt=0,myAn=null,mySrc=null,myTrack=null,mySp=0,
+      lastSent='',lastSentAt=0,lastConn=null,remote=[],remoteAt=0;
+  function box(){
+    if(!chip){chip=document.createElement('div');chip.id='spkc';chip.hidden=true;chip.setAttribute('translate','no');
+      var i=document.createElement('i');i.innerHTML='<b></b><b></b><b></b>';
+      var s=document.createElement('span');chip.appendChild(i);chip.appendChild(s);document.body.appendChild(chip)}
+    return chip;
+  }
+  function hide(now){
+    if(!chip)return;
+    if(now){chip.hidden=true;chip.classList.remove('show');return}
+    chip.classList.remove('show');
+    setTimeout(function(){if(chip&&!chip.classList.contains('show'))chip.hidden=true},220);
+  }
+  function show(names,force){
+    if(!names||!names.length){ if(force||Date.now()>hideAt)hide(force?1:0); return }
+    var c=box(),key=names.join('|');
+    if(key!==lastTxt){lastTxt=key;var sp=c.querySelector('span');if(sp)sp.textContent=names.join('، ')}
+    hideAt=Date.now()+1700;
+    if(c.hidden){c.hidden=false;requestAnimationFrame(function(){if(c)c.classList.add('show')})}else c.classList.add('show');
+  }
+  function rms(an){try{an.getByteTimeDomainData(TB);var s=0;for(var i=0;i<TB.length;i++){var v=(TB[i]-128)/128;s+=v*v}return Math.sqrt(s/TB.length)}catch(e){return 0}}
+  function ownLevel(){
+    try{
+      if(typeof micT==='undefined'||!micT||micT.readyState!=='live')return 0;
+      if(typeof mxAC!=='function')return 0;
+      var ac=mxAC();if(!ac)return 0;
+      if(!myAn||myTrack!==micT){
+        try{mySrc&&mySrc.disconnect()}catch(e){}
+        mySrc=ac.createMediaStreamSource(new MediaStream([micT]));
+        myAn=ac.createAnalyser();myAn.fftSize=512;mySrc.connect(myAn);myTrack=micT;
+      }
+      return rms(myAn);
+    }catch(e){return 0}
+  }
+  function teacherList(){
+    var now=Date.now(),L=[];
+    try{
+      var C=(typeof conns!=='undefined')?conns:{};
+      Object.keys(C).forEach(function(k){
+        var o=C[k];
+        if(!o||!o.adm||o.dir||!o.can||!o.mt||o.mt.readyState!=='live')return;
+        if(!o.an||!o.an.an||o.anT!==o.mt)return;
+        var l=rms(o.an.an);o.__lv=l;
+        if(l>0.035)o.__sp=now;
+        if(o.__sp&&now-o.__sp<900)L.push({n:o.name,l:l});
+      });
+    }catch(e){}
+    var ml=ownLevel();
+    if(ml>0.035)mySp=now;
+    if(mySp&&now-mySp<900)L.push({n:(typeof name!=='undefined'&&name)?name:'',l:ml});
+    L=L.filter(function(x){return x.n});
+    if(!L.length)return [];
+    L.sort(function(a,b){return b.l-a.l});
+    var top=L[0].l;
+    return L.filter(function(x){return x.l>=top*.7}).slice(0,2).map(function(x){return x.n});
+  }
+  /* الطالب: اسمع رسالة spk من المعلم على نفس اتصال البيانات الموجود */
+  setInterval(function(){
+    try{
+      if(typeof conn==='undefined'||!conn||conn===lastConn||typeof conn.on!=='function')return;
+      lastConn=conn;
+      conn.on('data',function(d){ if(d&&d.t==='spk'){remote=(d.n instanceof Array)?d.n.slice(0,2):[];remoteAt=Date.now()} });
+    }catch(e){}
+  },1000);
+  setInterval(function(){
+    try{
+      var fs=document.body.classList.contains('pfs'),r=(typeof role!=='undefined')?role:'';
+      if(!fs){ show([],1); if(r==='t'&&lastSent){lastSent='';try{if(typeof bc==='function')bc({t:'spk',n:[]})}catch(e){}} return }
+      if(r==='t'){
+        var ns=teacherList();
+        show(ns,0);
+        var sig=ns.join('|'),now=Date.now();
+        if(sig!==lastSent||(ns.length&&now-lastSentAt>800)){
+          lastSent=sig;lastSentAt=now;
+          try{if(typeof bc==='function')bc({t:'spk',n:ns})}catch(e){}
+        }
+      }else if(r==='s'){
+        show((Date.now()-remoteAt<1700)?remote:[],0);
+      }else show([],0);
+    }catch(e){}
+  },250);
 })();
 </script>
 </body>
