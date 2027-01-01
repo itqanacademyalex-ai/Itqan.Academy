@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.62-fx';
+const VER='2027.01.63-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1557,9 +1557,9 @@ function recBadge(){try{
  let d=$('#recbadge');
  if(!st.rec){if(d)d.hidden=true;return}
  if(!d){d=document.createElement('div');d.id='recbadge';
-  d.style.cssText='position:fixed;z-index:70;top:8px;left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;border-radius:999px;padding:2px 9px;font:700 10px/1.2 inherit;box-shadow:0 2px 6px #0007;direction:rtl;pointer-events:none';
+  d.style.cssText='position:fixed;z-index:70;top:6px;right:6px;background:#b3261e;color:#fff;border-radius:999px;padding:1px 5px;font:700 9px/1.1 inherit;box-shadow:0 2px 6px #0007;direction:rtl;pointer-events:none';
   document.body.appendChild(d)}
- d.innerHTML='<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-inline-end:5px;vertical-align:middle"></span>Rec';
+ d.innerHTML='<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;margin-inline-end:3px;vertical-align:middle"></span>Rec';
  d.hidden=false;
 }catch(e){}}
 function recMark(v){const n=v?1:0;if((st.rec|0)!==n){st.rec=n;try{bst()}catch(e){}}recBadge()}
