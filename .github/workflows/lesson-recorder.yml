@@ -126,6 +126,8 @@ jobs:
           # stop rules that end a lesson are the red button and 3 minutes with no teacher.
           RUN_BUDGET_MIN: '150'
           STOP_RESERVE_MIN: '10'
+          # no new bytes for this long means the room stopped sending: stop and mark the file PARTIAL
+          MEDIA_STALL_SEC: '180'
           MIN_LESSON_MIN: '3'
           REC_VBPS: '180000'
           REC_ABPS: '24000'
