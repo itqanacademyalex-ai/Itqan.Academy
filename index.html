@@ -758,7 +758,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.70';
+const VER='2027.01.71';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1902,10 +1902,16 @@ async function tData(c,d){
    if(ok){const o=conns[c.peer]={c,name:'Academic Supervisor',can:0,cp:0,adm:0,sid:'',dir:1,rec:(d.rec?1:0)};admit(c.peer);/* 01.54: الركوردر هو اللي بيقول إنه بيسجل — الشارة بتتولّع من هنا على صفحة المعلم، مش من recMark اللي بتتنادى على صفحة الركوردر */if(d.rec)try{recMark(1)}catch(e){}/* 01.34: دخول المشرف مايظهرش عند المعلم — لا سطر ولا حدث في التقرير */return}}
   /* 🗂 السكرتارية داخلة تتابع: توقيع بمفتاح الغرفة نفسه (اللي على جهازها) */
   if(d.sv&&typeof d.sv.g=='string'&&Math.abs(Date.now()-d.sv.ts)<10*60000&&await vfy(LK.k,'S|'+room+'|'+c.peer+'|'+d.sv.ts,d.sv.g)){conns[c.peer]={c,name:'🗂 السكرتارية',can:0,cp:0,adm:0,sid:'',dir:1};admit(c.peer);/* 01.34: دخول السكرتارية مايظهرش عند المعلم */return}
+  /* 01.71: identity is the real id and nothing else. A name is not an identity: two students
+   called the same thing are two students, and the replace path below must never kick one out.
+   A page with no id keeps its own connection and is heard once (the broadcast list dedupes
+   by mic sid); the double-tab case for a no-id page stays open on purpose. */
   const sd=typeof d.id=='string'&&/^[A-Za-z0-9_-]{16,32}$/.test(d.id)?d.id:'',back=!!sd&&SEEN.has(sd);
   if(gm==2&&!back){c.send({t:'denied',m:'الغرفة مقفلة حالياً'});setTimeout(()=>{try{c.close()}catch(e){}},300);return}
   /* نفس الطالب فتح الحصة في تبويب/جهاز تاني: القديم بيتقاله «اتفتحت في مكان تاني» ويقف (بدل ما الاتنين يفضلوا يطردوا بعض) */
-  if(sd)Object.entries(conns).forEach(([k,x])=>{if(x.sid===sd){x.rep=1;try{x.c.send({t:'replaced'})}catch(e){}setTimeout(()=>{try{x.c.close()}catch(e){}},400)}});
+  /* 01.71: the old connection is silenced and dropped at once. The 400 ms window used to keep
+   both connections admitted, so the student's mic was in the broadcast list twice. */
+  if(sd)Object.entries(conns).forEach(([k,x])=>{if(x.sid===sd){x.rep=1;try{x.c.send({t:'replaced'})}catch(e){}try{dropMic(x)}catch(e){}try{x.c.close()}catch(e){}try{delete conns[k]}catch(e){}}});
   const o=conns[c.peer]={c,name:String(d.n).slice(0,40),can:allMuted?0:1,cp:camBanAll?0:1,adm:0,sid:sd};if(recOn)try{c.send({t:'recon',on:1})}catch(e){}
   if(back){sys('↩️ '+o.name+' عاد للحصة تلقائياً');admit(c.peer)}
   else if(gm==1)admit(c.peer);else{c.send({t:'wait'});chime();sdNote('⏳ '+o.name+' ينتظر الدخول — اضغط ☰ للقبول');sys('⏳ '+o.name+' ينتظر الدخول — افتح تبويب «الطلاب» للقبول');render()}
@@ -2347,7 +2353,9 @@ let FXP=null;async function daFx(){if(!peer||!peer.pubTracks)return null;const t
  const S=peer._sfu;if(FXP&&FXP.t===t&&S&&S.sid===FXP.sid&&S.pub&&S.pub.has(t.id))return FXP;
  if(FXP&&FXP.busy)return null;FXP={busy:1};try{const r=await peer.pubTracks([t]);FXP={t,sid:r.sid,tn:r.names}}catch(e){FXP=null}return FXP}
 setInterval(async()=>{if(role!='t'||!window.DAMODE||!peer)return;try{
- const L=Object.values(conns).filter(o=>o.adm&&!o.dir&&o.can&&o.mc&&!o.mc._x&&o.mc._sid&&Array.isArray(o.mc._tn)).map(o=>({k:o.c.peer,sid:o.mc._sid,tn:o.mc._tn.filter(n=>/^audio-/.test(n))})).filter(x=>x.tn.length);
+ /* 01.71: one entry per unique mic sid - a second connection for the same mic no longer doubles the voice */
+ const seenSid=new Set();
+ const L=Object.values(conns).filter(o=>o.adm&&!o.dir&&o.can&&o.mc&&!o.mc._x&&o.mc._sid&&Array.isArray(o.mc._tn)).map(o=>({k:o.c.peer,sid:o.mc._sid,tn:o.mc._tn.filter(n=>/^audio-/.test(n))})).filter(x=>x.tn.length).filter(x=>{if(seenSid.has(x.sid))return false;seenSid.add(x.sid);return true});
  if(stuS&&stuS.call&&!stuS.call._x&&stuS.call._sid&&Array.isArray(stuS.call._tn)){const tn=stuS.call._tn.filter(n=>/^audio-/.test(n));if(tn.length)L.push({k:'SS:'+stuS.k,sid:stuS.call._sid,tn})}
  const fx=Object.keys(conns).length?await daFx():null;if(fx&&fx.sid)L.push({k:'#fx',sid:fx.sid,tn:fx.tn});
  const sig=JSON.stringify(L),now=Date.now();if(sig===window.DASIG&&now-(window.DAT||0)<20000)return;window.DASIG=sig;window.DAT=now;
@@ -2426,7 +2434,7 @@ function sData(d){
  if(d.t=='wait'){showGate('⏳','أنت في غرفة الانتظار — سيسمح لك المعلم بالدخول قريباً')}
  else if(d.t=='replaced'){final=1;lgLeave();daClear();try{dropCall()}catch(e){}stopMic();showGate('📱','الحصة اتفتحت عندك في تبويب أو جهاز تاني — كمّل من هناك. لو عايز تكمّل هنا اضغط «رجوع».',1);try{$('#gb').onclick=()=>location.reload()}catch(e){}}
  else if(d.t=='denied'||d.t=='kicked'){final=1;lgLeave();daClear();lastDel();stopMic();showGate('⛔',d.t=='kicked'?'أخرجك المعلم من الحصة':(d.m||'رفض المعلم دخولك'),1)}
- else if(d.t=='init'){admitted=1;window.WASIN=0;clearTimeout(LG.t);lgLeave();daClear();rcBar();if(window.MERR)setTimeout(()=>dg('mic',window.MERR),500);canTalk=d.can===0?0:1;$('#gate').hidden=true;chat=d.chat;st=d.st;tmFix();strokes=d.strokes;ins=d.ins||ins;dirty=1;ui();fit();if(canTalk)micReady().then(ok=>{if(ok)sendMic();else sys('اضغط 🎤 لتشغيل الميكروفون')});sSrStart()}
+ else if(d.t=='init'){admitted=1;window.WASIN=0;clearTimeout(LG.t);lgLeave();daClear();rcBar();if(window.MERR)setTimeout(()=>dg('mic',window.MERR),500);canTalk=d.can===0?0:1;$('#gate').hidden=true;try{sys('🎧 لو معاك هيدفون استخدمه — بيمنع إن صوت زمايلك يرجع للفصل')}catch(e){}chat=d.chat;st=d.st;tmFix();strokes=d.strokes;ins=d.ins||ins;dirty=1;ui();fit();if(canTalk)micReady().then(ok=>{if(ok)sendMic();else sys('اضغط 🎤 لتشغيل الميكروفون')});sSrStart()}
  else if(d.t=='chat'){if(d.img&&!(typeof d.img=='string'&&CIMG.test(d.img)))delete d.img;chat.push(d)}
  else if(d.t=='roster'){roster=d}
  else if(d.t=='hold'){window.HOLDT=Date.now()}
