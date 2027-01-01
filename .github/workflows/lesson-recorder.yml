@@ -40,6 +40,10 @@ on:
         description: 'Consecutive Record failures carried along the chain - the run sets this itself'
         required: false
         default: '0'
+      mode:
+        description: 'director = do not record, dispatch one recorder run per live room'
+        required: false
+        default: 'record'
 
 permissions:
   contents: write # the dry-run step pushes its room list to the dry-run branch
@@ -48,7 +52,8 @@ permissions:
 # one recorder at a time, and that is also the room lock: a queued run waits for the
 # running one to finish instead of opening a second recorder on the same room.
 concurrency:
-  group: lesson-recorder-${{ github.event.inputs.room || 'auto' }}
+  # per room for a recorder, one shared slot for the director that hands rooms out
+  group: lesson-recorder-${{ github.event.inputs.room || (github.event.inputs.mode == 'director' && 'director') || 'auto' }}
   cancel-in-progress: false
 
 jobs:
@@ -107,6 +112,11 @@ jobs:
           # DRY_RUN=1: detect and log which rooms it would enter, never join.
           DRY_RUN: ${{ github.event.inputs.dry || '0' }}
           ROOM: ${{ github.event.inputs.room }}
+          MODE: ${{ github.event.inputs.mode || 'record' }}
+          # the director needs to dispatch one run per live room
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+          FAN_MAX: '6'
           MAX_MINUTES: ${{ github.event.inputs.max_minutes || '300' }}
           WATCH_SECONDS: '1200'
           POLL_SECONDS: '20'
@@ -151,7 +161,10 @@ jobs:
         # recorder that dies mid-lesson must not end coverage for the rest of the day. The
         # runaway guard is the consecutive-failure counter: three Record failures in a row
         # and the chain stops instead of spinning on a systematically broken recorder.
-        if: always() && steps.npm.outcome == 'success' && steps.chrome.outcome == 'success'
+        # A room-targeted run and the director do not chain: the director hands itself
+        # over inside recorder.mjs (one shared concurrency slot), and a recorder that
+        # was dispatched for one room stops when that room ends.
+        if: always() && steps.npm.outcome == 'success' && steps.chrome.outcome == 'success' && github.event.inputs.room == '' && github.event.inputs.mode != 'director'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEN: ${{ github.event.inputs.gen || '0' }}
@@ -187,7 +200,7 @@ jobs:
           CODE=$(curl -s -o /tmp/disp.json -w '%{http_code}' -X POST \
             -H "$HDR1" -H "$HDR2" \
             "$API/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$NEXT\",\"fails\":\"$FAILS\",\"dry\":\"0\",\"room\":\"\",\"max_minutes\":\"300\"}}")
+            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$NEXT\",\"fails\":\"$FAILS\",\"dry\":\"0\",\"room\":\"\",\"max_minutes\":\"300\",\"mode\":\"director\"}}")
           echo "dispatched generation $NEXT (fails=$FAILS) at $(date -u +%H:%M:%SZ) -> HTTP $CODE"
           if [ "$CODE" != "204" ]; then
             echo "dispatch failed:"
