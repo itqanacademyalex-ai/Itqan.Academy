@@ -47,7 +47,15 @@ const CFG = {
  /* TEST_MODE keeps every call away from production: no registry, no Drive, no email */
  test: process.env.TEST_MODE === '1',
  /* DRY_RUN=1: only detect and log which rooms would be entered. Never joins, never records. */
- dry: process.env.DRY_RUN === '1'
+ dry: process.env.DRY_RUN === '1',
+ /* DIRECTOR: do not record anything itself. List the live rooms and dispatch one
+  * recorder run per room, so three rooms open at the same time produce three files
+  * instead of one. The workflow's concurrency group is per room, so two runs can
+  * never record the same room at once. */
+ mode: String(process.env.MODE || 'record').toLowerCase(),
+ ghToken: process.env.GH_TOKEN || '',
+ ghRepo: process.env.GITHUB_REPO || '',
+ fanMax: +(process.env.FAN_MAX || 6)
 };
 
 const T0 = Date.now();
@@ -127,6 +135,62 @@ async function liveRooms() {
  } catch (e) { log('rep/live failed: ' + e.message); }
  }
  return { src: 'none', rooms: [] };
+}
+
+/* Is a recorder already inside this room? The teacher's page reports the participants
+ * to the Worker, and a recorder joins under the name "Academic Supervisor", so its
+ * presence there is the signal. null = could not tell (no key, or the request failed). */
+async function roomHasRecorder(room) {
+ if (!CFG.repKey) return null;
+ try {
+  const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
+  const j = await r.json();
+  const x = (j.live || []).find((v) => String(v.room || '').toLowerCase() === room);
+  if (!x) return false;
+  return (x.students || []).some((s) => String(s.name || '').trim().toLowerCase() === 'academic supervisor');
+ } catch (e) { return null; }
+}
+
+async function dispatchRun(inputs, why) {
+ if (!CFG.ghToken || !CFG.ghRepo) { log('cannot dispatch (' + why + '): no GH token in this runner'); return false; }
+ const url = 'https://api.github.com/repos/' + CFG.ghRepo + '/actions/workflows/lesson-recorder.yml/dispatches';
+ try {
+  const r = await fetch(url, {
+   method: 'POST',
+   headers: { Authorization: 'Bearer ' + CFG.ghToken, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+   body: JSON.stringify({ ref: 'main', inputs: inputs })
+  });
+  if (r.status !== 204) { log('dispatch (' + why + ') failed: HTTP ' + r.status + ' ' + String(await r.text()).slice(0, 140)); return false; }
+  return true;
+ } catch (e) { log('dispatch (' + why + ') error: ' + String((e && e.message) || e).slice(0, 120)); return false; }
+}
+
+function dispatchRoom(room, maxMin) {
+ return dispatchRun({ room: room, max_minutes: String(maxMin || 300), dry: '0', gen: '0', fails: '0', mode: 'record' }, 'room ' + room);
+}
+
+/* ---------- director: one long-lived run that covers every live room ---------- */
+async function director() {
+ const sent = {};
+ log('director: watching for live rooms (fan-out max ' + CFG.fanMax + ', poll ' + CFG.pollSec + 's)');
+ while (budgetLeft() > 120000) {
+  let d = { src: 'none', rooms: [] };
+  try { d = await liveRooms(); } catch (e) { log('director: list failed: ' + String((e && e.message) || e).slice(0, 120)); }
+  const out = [];
+  let dispatched = 0;
+  for (const r of d.rooms) {
+   if (dispatched >= CFG.fanMax) { out.push(r.room + ':over-fanout-cap'); continue; }
+   if (Date.now() - (sent[r.room] || 0) < 8 * 60000) { out.push(r.room + ':sent'); continue; }
+   const has = await roomHasRecorder(r.room);
+   if (has) { out.push(r.room + ':in-room'); continue; }
+   if (await dispatchRoom(r.room, 300)) { sent[r.room] = Date.now(); dispatched++; out.push(r.room + ':dispatched'); }
+   else out.push(r.room + ':failed');
+  }
+  log('director (' + d.src + '): ' + (out.join(', ') || 'no live rooms') + ' · budget left ' + Math.round(budgetLeft() / 60000) + ' min');
+  await sleep(CFG.pollSec * 1000);
+ }
+ const ok = await dispatchRun({ room: '', max_minutes: '300', dry: '0', gen: '0', fails: '0', mode: 'director' }, 'director handover');
+ log('director: budget spent - handover ' + (ok ? 'dispatched' : 'failed'));
 }
 
 async function roomLive(room) {
@@ -537,6 +601,9 @@ async function main() {
 
  if (!CFG.test && (CFG.pw || CFG.hash)) { try { CFG.hash = await resolveDirHash(); } catch (e) { log('dir auth probe error: ' + String((e && e.message) || e).slice(0, 90)); } }
 
+ /* the director only needs the registry list and the dispatch token */
+ if (CFG.mode === 'director') { await director(); return; }
+
  if (!CFG.pw && !CFG.hash && !CFG.test) {
  log('ITQAN_DIR_PW is not set: the recorder cannot sign in as the supervisor participant, so it cannot join a room.');
  summary.error = 'missing ITQAN_DIR_PW';
@@ -575,7 +642,10 @@ async function main() {
 
  const lastEnd = {};
  if (CFG.room) {
- log('ROOM=' + CFG.room + ' given, skipping detection');
+  /* never send a second recorder into a room that already has one */
+  const has = await roomHasRecorder(CFG.room);
+  if (has) { log('room ' + CFG.room + ' already has a recorder in it - not joining'); return; }
+  log('ROOM=' + CFG.room + ' given, skipping detection');
  summary.jobs.push(await recordRoom({ room: CFG.room, group: '', teacher: '' }, lastEnd));
  } else if (summary.error) {
  /* nothing to do without the credential */
