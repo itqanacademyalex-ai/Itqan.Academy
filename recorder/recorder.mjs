@@ -120,7 +120,7 @@ async function liveRooms() {
  if (h) {
  try {
  const j = await regPost({ a: 'lvl', h, all: 1 });
- if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: x.c, group: x.n || '', teacher: x.t || '', at: x.at || 0 })) };
+ if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: x.c, group: x.n || '', teacher: x.t || '', at: x.at || 0, rc: !!x.rc })) };
  if (j && j.e) log('lvl said: ' + j.e);
  } catch (e) { log('lvl failed: ' + e.message); }
  }
@@ -153,6 +153,12 @@ async function roomHasRecorder(room) {
  } catch (e) { return null; }
 }
 
+/* tell the registry a recorder is inside this room, so the director stops sending more */
+async function recMark(room, dh, off) {
+ if (!dh || CFG.test) return;
+ try { await regPost({ a: 'rec', c: room, h: dh, off: off ? 1 : 0 }, 15000); } catch (e) { /* presence is best effort */ }
+}
+
 async function dispatchRun(inputs, why) {
  if (!CFG.ghToken || !CFG.ghRepo) { log('cannot dispatch (' + why + '): no GH token in this runner'); return false; }
  const url = 'https://api.github.com/repos/' + CFG.ghRepo + '/actions/workflows/lesson-recorder.yml/dispatches';
@@ -183,6 +189,9 @@ async function director() {
   for (const r of d.rooms) {
    if (dispatched >= CFG.fanMax) { out.push(r.room + ':over-fanout-cap'); continue; }
    if (Date.now() - (sent[r.room] || 0) < 8 * 60000) { out.push(r.room + ':sent'); continue; }
+   /* the recorder writes rec_<room> into the registry while it is inside; that is the
+    * authoritative answer, the page's participant list is only a fallback */
+   if (r.rc) { out.push(r.room + ':rec'); continue; }
    const has = await roomHasRecorder(r.room);
    if (has) { out.push(r.room + ':in-room'); continue; }
    if (await dispatchRoom(r.room, 300)) { sent[r.room] = Date.now(); dispatched++; out.push(r.room + ':dispatched'); }
@@ -412,7 +421,7 @@ async function recordRoom(pick) {
  * - teacher gone for 3 min -> stop and upload
  * A dropped connection or a vanished track is never a close signal, so nothing here
  * keys off the media path; only the room's own "closed" report or a 3 minute absence. */
- let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0;
+ let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0, lastMark = 0;
  const AWAY_STOP_MS = +(process.env.AWAY_MINUTES || 3) * 60000;
  const startDeadlineMax = Date.now() + CFG.maxMin * 60000;
  const deadline = Math.min(startDeadlineMax, hardStop);
@@ -445,6 +454,7 @@ async function recordRoom(pick) {
  else if (!awaySince) awaySince = Date.now();
 
  const mins = Math.round((Date.now() - Date.parse(result.recStart)) / 60000);
+ if (Date.now() - lastMark > 60000) { lastMark = Date.now(); recMark(room, dh, 0); }
  log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?') + (st && st.rec && st.rec.detail && st.rec.detail.length ? ' · ' + st.rec.detail.join(' ') : ''));
 
  if (awaySince && Date.now() - awaySince >= AWAY_STOP_MS) { result.notes.push('teacher away ' + Math.round(AWAY_STOP_MS / 60000) + ' min'); break; }
@@ -463,6 +473,7 @@ async function recordRoom(pick) {
  try { stopped = await page.evaluate(() => window.__REC.stop()); }
  catch (e) { log('stop: the page did not answer (' + String((e && e.message) || e).slice(0, 90) + ') — converting what we already have'); }
  result.recStop = new Date().toISOString();
+ recMark(room, dh, 1);
  result.bytes = stopped.bytes;
  result.chunks = stopped.chunks;
  result.seconds = Math.round((Date.parse(result.recStop) - Date.parse(result.recStart)) / 1000);
