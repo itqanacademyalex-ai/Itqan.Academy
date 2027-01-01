@@ -398,6 +398,11 @@ async function recordRoom(pick) {
  };
  let sup = await supCount();
  if (sup < 2) { await sleep(5000); sup = Math.max(sup, await supCount()); }
+ /* 1 Jan 22:00 — the admission check only sees a recorder that is already inside. adcn joined
+  * 32 s after this recorder and both recorded the same room for 894 of 920 s. The loop re-checks
+  * every 2 minutes below; a second supervisor has to be there on two checks in a row before this
+  * run gives the room up, so a teacher or supervisor who pops in for a minute does not stop it. */
+ let dupStrikes = 0, lastDupCheck = Date.now();
  if (sup > 1) {
   log('another recorder is already inside room ' + room + ' (' + sup + ' supervisors) - leaving without recording');
   return { room: room, recStart: new Date().toISOString(), recStop: new Date().toISOString(), bytes: 0, chunks: 0, seconds: 0, notes: ['another recorder was already inside - no file made'], skipped: 'second recorder' };
@@ -434,7 +439,7 @@ async function recordRoom(pick) {
  const dh = dirHash();
  const grp = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
  const folder = grp + ' (' + room.toUpperCase() + ')/' + stamp;
- const fname = grp + '_' + stamp + '.mp4';
+ const fname = grp + '_' + stamp + (result.dup ? '_DUP' : '') + '.mp4';
  if (LIVE_UPLOAD && dh && !CFG.test) {
  up = new StreamUploader({ reg: CFG.reg, room, hash: dh, folder, name: fname, mime: 'video/mp4', log });
  ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
@@ -483,6 +488,22 @@ async function recordRoom(pick) {
   * old window here was 120 s. A recording now ends only on the hub's closed flag (the page
   * sets it on the red button - explicitEnd() above) or on 3 minutes with no teacher inside.
   * A vanished listing is still printed in the t+ line below, it just no longer ends a lesson. */
+
+ /* 1 Jan 22:00: a second recorder that joined after us is invisible to the admission check.
+  * Re-check every 2 minutes; two strikes = give the room up, keep what we have and name it _DUP
+  * so the uploader keeps the longer file instead of passing two copies off as one lesson. */
+ if (Date.now() - lastDupCheck > 120000) {
+  lastDupCheck = Date.now();
+  const nowSup = await supCount();
+  if (nowSup > 1) { dupStrikes++; log('second recorder check: ' + nowSup + ' supervisors in the room (strike ' + dupStrikes + '/2)'); }
+  else dupStrikes = 0;
+  if (dupStrikes >= 2) {
+   result.dup = true;
+   result.notes.push('left the room: a second recorder is inside (' + nowSup + ' supervisors)');
+   log('a second recorder is inside room ' + room + ' - stopping, the file will be marked DUP');
+   break;
+  }
+ }
 
  /* presence = the room connection itself. The registry listing is only used for the
  explicit-end fast path above, so a registry hiccup can never end a recording. */
@@ -540,6 +561,9 @@ async function recordRoom(pick) {
  if (ff) {
  try { await new Promise((res) => { const t = setTimeout(res, 60000); ff.on('close', () => { clearTimeout(t); res(); }); try { ff.stdin.end(); } catch (e) { res(); } }); } catch (e) {}
  }
+ /* the name is sent to Drive when the first chunk opens the session, so this only takes
+  * effect when a second recorder showed up before anything was streamed */
+ if (up && result.dup && !up.session) up.name = up.name.replace(/\.mp4$/, '_DUP.mp4');
  if (up) { live = await up.finish(); log('live upload: ' + JSON.stringify(live).slice(0, 160)); }
 
  const sink = srv.stats();
@@ -613,7 +637,7 @@ async function recordRoom(pick) {
  if (free >= 0) log('Drive free space: ' + Math.round(free / 1073741824 * 10) / 10 + ' GB');
  const group = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
  const folder = group + ' (' + room.toUpperCase() + ')/' + stamp;
- const name = group + '_' + stamp + (result.partial ? '_PARTIAL' : '') + '.mp4';
+ const name = group + '_' + stamp + (result.dup ? '_DUP' : '') + (result.partial ? '_PARTIAL' : '') + '.mp4';
  try {
  const up = await uploadFile({ reg: CFG.reg, room, hash: h, folder, name, mime: 'video/mp4', file: mp4, log });
  result.drive = { folder, name, fileId: up.id || '', url: up.id ? 'https://drive.google.com/file/d/' + up.id + '/view' : '' };
