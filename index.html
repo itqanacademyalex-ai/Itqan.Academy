@@ -758,7 +758,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.71';
+const VER='2027.01.72';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -1912,7 +1912,7 @@ async function tData(c,d){
   /* 01.71: the old connection is silenced and dropped at once. The 400 ms window used to keep
    both connections admitted, so the student's mic was in the broadcast list twice. */
   if(sd)Object.entries(conns).forEach(([k,x])=>{if(x.sid===sd){x.rep=1;try{x.c.send({t:'replaced'})}catch(e){}try{dropMic(x)}catch(e){}try{x.c.close()}catch(e){}try{delete conns[k]}catch(e){}}});
-  const o=conns[c.peer]={c,name:String(d.n).slice(0,40),can:allMuted?0:1,cp:camBanAll?0:1,adm:0,sid:sd};if(recOn)try{c.send({t:'recon',on:1})}catch(e){}
+  const o=conns[c.peer]={c,name:String(d.n).slice(0,40),can:allMuted?0:1,cp:camBanAll?0:1,adm:0,sid:sd,aec:(d.aec&&typeof d.aec=='object')?d.aec:null};if(recOn)try{c.send({t:'recon',on:1})}catch(e){}
   if(back){sys('↩️ '+o.name+' عاد للحصة تلقائياً');admit(c.peer)}
   else if(gm==1)admit(c.peer);else{c.send({t:'wait'});chime();sdNote('⏳ '+o.name+' ينتظر الدخول — اضغط ☰ للقبول');sys('⏳ '+o.name+' ينتظر الدخول — افتح تبويب «الطلاب» للقبول');render()}
   return}
@@ -2155,7 +2155,10 @@ function prepMic(g){
  window._gumT=Date.now();micP=navigator.mediaDevices.getUserMedia(MC).then(x=>{
   const t=x.getAudioTracks()[0];t.enabled=false;
   t.onended=()=>{if(micS!==t)return;if(t.enabled)window.micWant=1;micS=null;window.MERR='ended';dropCall();if(admitted)sys('توقف الميكروفون (ربما استخدمه تطبيق آخر) — اضغط 🎤 لإعادة تشغيله')};
-  micS=t;t.addEventListener('mute',()=>{if(!document.hidden)window.auInt=1});meter(t);$('#mg').hidden=true;window.MERR='';mbarUpd();return true
+  micS=t;t.addEventListener('mute',()=>{if(!document.hidden)window.auInt=1});meter(t);$('#mg').hidden=true;window.MERR='';mbarUpd();
+  /* 01.72: if the device is not cancelling echo, say it once and say what to do about it */
+  try{const a=aecV();if(a&&a.ec!==true&&!window._ecWarn){window._ecWarn=1;sys('🎧 المايك مش بيلغي الصدى على الجهاز ده — استخدم هيدفون وإلا زمايلك هيسمعوا نفسهم')}}catch(e){}
+  return true
  }).catch(e=>{micErr(e,0,g);return false}).finally(()=>{micP=null});
  return micP}
 /* بيفتح المايك ويبعته للمعلم — يتنفذ تلقائياً أول ما الطالب يتقبل */
@@ -2416,13 +2419,16 @@ function lgSetup(p){if(!p||!p.on||p._lg)return;p._lg=1;
 function lgChat(m){if(!LG.on||st.lock||!peer||!peer.broadcast)return false;peer.broadcast({t:'lc',n:name,m});chat.push({n:name,m,ts:Date.now()});render();return true}
 let vOk=0,vNonce='',hubMiss=0;
 /* معرّف ثابت للطالب في هذه الغرفة — يسمح للمعلم بإرجاعه تلقائياً بعد انقطاع النت بدون غرفة الانتظار */
+/* 01.72: what the browser actually did with the audio constraints - read only, nothing is changed */
+function aecV(){try{const t=(typeof micS!=='undefined'&&micS)?micS:(typeof micT!=='undefined'&&micT?micT:null);if(!t||!t.getSettings)return null;
+ const s=t.getSettings()||{};return {ec:(s.echoCancellation===undefined?null:!!s.echoCancellation),ns:(s.noiseSuppression===undefined?null:!!s.noiseSuppression),agc:(s.autoGainControl===undefined?null:!!s.autoGainControl),dev:s.deviceId?String(s.deviceId).slice(0,8):'',lab:t.label?String(t.label).slice(0,24):''};}catch(e){return null}}
 function sid(){const k='itqan_sid_'+room;let v='';try{v=localStorage.getItem(k)||''}catch(e){}if(!/^[A-Za-z0-9_-]{16,32}$/.test(v)){v=rnd();try{localStorage.setItem(k,v)}catch(e){}}return v}
 async function vProof(d){const c=conn;
  try{
   if(!(d&&d.c&&await certOk(d.c,d.s,room,LK.k)&&await vfy(d.c.p,'T|'+room+'|'+vNonce,d.g)))throw 0;
   if(conn!==c)return;vOk=1;let dv=null,sv=null;if(DIRM&&!SVM){const k=await dirKey();if(k&&peer&&peer.id){const ts=Date.now();dv={ts,g:await sgn(k,'D|'+room+'|'+peer.id+'|'+ts)}}}
   if(SVM&&peer&&peer.id)try{const y=fxGet(room),j=y&&y.jwk;if(j&&j.d){const k=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:j.x,y:j.y,d:j.d,ext:true},ALG,false,['sign']),ts=Date.now();sv={ts,g:await sgn(k,'S|'+room+'|'+peer.id+'|'+ts)}}}catch(e){}
-  if(conn!==c)return;c.send({t:'hello',n:dv?'Academic Supervisor':sv?'🗂 السكرتارية':name,id:sid(),dv,sv,rec:(dv?1:0)})
+  if(conn!==c)return;c.send({t:'hello',n:dv?'Academic Supervisor':sv?'🗂 السكرتارية':name,id:sid(),dv,sv,rec:(dv?1:0),aec:aecV()})
  }catch(e){
   if(conn!==c)return;conn=null;try{c.close()}catch(x){}
   showGate('⛔','تعذر التحقق من هوية المعلم — تأكد أنك فتحت الرابط الأصلي من السكرتارية. جارٍ إعادة المحاولة...');
@@ -6078,7 +6084,7 @@ if(window.FX){
   const beat=async()=>{try{
     if(typeof role==='undefined'||role!='t'||typeof room==='undefined'||!room)return;
     const cf=(typeof H!=='undefined'&&H.t&&H.t.cf)||{};
-    const stu=Object.keys((typeof H!=='undefined'&&H.stu)||{}).map(n=>{const x=H.stu[n]||{};return {name:n,loss:x.loss||0,rtt:x.rtt?Math.round(x.rtt*1000):0,mic:x.mic||'',relay:x.relay||'',recall:x.recall||0}});
+    const stu=Object.keys((typeof H!=='undefined'&&H.stu)||{}).map(n=>{const x=H.stu[n]||{},cx=Object.values(conns).find(o=>o.name===n);return {name:n,loss:x.loss||0,rtt:x.rtt?Math.round(x.rtt*1000):0,mic:x.mic||'',relay:x.relay||'',recall:x.recall||0,aec:(cx&&cx.aec)||null}});
     const ups=upsNow();
     const closed=!!(typeof endDone!=='undefined'&&endDone)||!!window.__autoClosed;
     if(closed&&!window.__closedAt)window.__closedAt=Date.now();
