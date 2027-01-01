@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.59-fx';
+const VER='2027.01.60-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -4672,12 +4672,15 @@ function coMedia(){
  /* 01.59: الركوردر بيدخل كمشرف (dir) مش كـ cohost، فكانت الحلقة دي بتلف على قايمة فاضية والبرنامج مبيتبعتش أبداً. دلوقتي الاتنين */
  const _cl=Object.values(cohosts).concat(Object.values(conns||{}).filter(o=>o&&o.dir&&o.rec&&o.c&&o.c.open&&!cohosts[o.c.peer]));
  _cl.forEach(c=>{
+ /* 01.60: اتصال المشرف (conns) معرّفه في c.c.peer، مش c.peer — كان النداء بيروح لمعرّف فاضي فالبرنامج مبيوصلش للركوردر */
+ const _pid=c.peer||(c.c&&c.c.peer);
+ if(!_pid)return;
   const want=!!RC&&!recStopped&&peer&&!peer.destroyed;/* 01.47: was also gated on recOwner!='t', which cut the board call as soon as the teacher's own recorder started */
   try{c._cc&&c._cc.close()}catch(e){}c._cc=null;
   if(!want){try{c._mc&&c._mc.close()}catch(e){}c._mc=null;return}
   if(c._mc&&(c._mc.open||Date.now()-(c._mct||0)<20000))return;
   try{c._mc&&c._mc.close()}catch(e){}
-  try{const at=mxRecTrack();c._mc=peer.call(c.peer,new MediaStream([progEnsure().tr,...(at?[at]:[])]),{metadata:{k:'rec'}});c._mct=Date.now();setTimeout(()=>tuneCall(c._mc,8e5,'maintain-resolution'),900)}catch(e){}});
+  try{const at=mxRecTrack();c._mc=peer.call(_pid,new MediaStream([progEnsure().tr,...(at?[at]:[])]),{metadata:{k:'rec'}});c._mct=Date.now();setTimeout(()=>tuneCall(c._mc,8e5,'maintain-resolution'),900)}catch(e){}});
  pushCo()}
 /* ---- جانب السكرتارية (لكل حصة فيديو وتسجيل مستقل) ---- */
 function rvEl(X,k){if(!X.rv[k]){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(v);X.rv[k]=v}return X.rv[k]}
