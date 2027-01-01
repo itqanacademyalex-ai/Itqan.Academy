@@ -109,6 +109,10 @@ jobs:
           REP_READ_KEY: ${{ secrets.REP_READ_KEY }}
           # optional: key the Apps Script mail action expects, if it needs one
           ITQAN_REC_KEY: ${{ secrets.ITQAN_REC_KEY }}
+          # 1 Jan: recordings are delivered by the 2015 uploader (the file must be owned by
+          # the 2015 account, because Drive quota follows the owner). Everything else still
+          # goes to the registry. Remove this line to send uploads back through the registry.
+          ITQAN_UP_URL: 'https://script.google.com/macros/s/AKfycbw1vbo909prXRXvYzfMRGl8HK9ExkhbUfeJxQM1z0d32faizYbbeRLqO1sFIBfzyxlbTg/exec'
           # DRY_RUN=1: detect and log which rooms it would enter, never join.
           DRY_RUN: ${{ github.event.inputs.dry || '0' }}
           ROOM: ${{ github.event.inputs.room }}
