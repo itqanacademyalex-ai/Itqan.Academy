@@ -319,7 +319,21 @@ async function recordRoom(pick) {
  } catch (e) { log('resolveCode: ' + String(e.message || e).slice(0, 120)); }
  if (!key) await sleep(5000);
  }
- if (!key) throw new Error('could not resolve the room key — the teacher page is not answering the room code');
+ if (!key) {
+ /* 1 Jan: a run that was dispatched for a room can start after that room has closed -
+  * the queue is not instant. That is not a fault: the lesson ended before we got there,
+  * so say so and exit clean instead of turning the run red. A red run for something that
+  * is not broken trains everyone to ignore red runs. */
+ let stillLive = null;
+ try { const L2 = await liveList(); if (L2) stillLive = L2.rooms.some((x) => x.room === room); } catch (e) {}
+ if (stillLive === null) { try { const j = await regPost({ a: 'chk', c: room }, 20000); if (j && j.ok) stillLive = !!j.live; } catch (e) {} }
+ if (stillLive === false) {
+  log('room ' + room + ' is not live any more - closed before I got there, nothing to record');
+  result.notes.push('room closed before the recorder arrived');
+  return result;
+ }
+ throw new Error('could not resolve the room key — the teacher page is not answering the room code');
+ }
  log('room key resolved');
 
  /* 2. open the room as the supervisor participant */
