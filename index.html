@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.66-fx';
+const VER='2027.01.67';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -5042,8 +5042,9 @@ async function endFlowT(forced){if(endBusy)return;endBusy=1;
  endDone=1;try{lsSet(0)}catch(e){}try{recSaveUI()}catch(e){}
  try{showGate('✅','انتهت الحصة — الملخص والسبورة بيتجهزوا في الخلفية');setTimeout(()=>{try{$('#gate').hidden=true}catch(e){}},1200)}catch(e){}
  _mk('screen-clear');
+ try{trSync(true)}catch(e){}
  const recP=recSelfEng?recSelfEng.stop().catch(()=>{}):Promise.resolve();
- try{await trFlush()}catch(e){}_mk('trFlush');
+ try{await trFlush()}catch(e){}try{trSync(true)}catch(e){}_mk('trFlush');
  try{if(srOn){srOn=0;sr&&sr.stop()}}catch(e){}
  let sum='',why='';
  const upP=Promise.race([boardToDrive(''),new Promise(r=>setTimeout(r,25000))]).catch(()=>{});
@@ -5060,6 +5061,25 @@ async function endFlowT(forced){if(endBusy)return;endBusy=1;
  try{fetch(regUrl(),{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'live',room:String(room),at:Date.now(),closed:true,endMs:_M.join(',')})}).catch(()=>{})}catch(e){}
  setTimeout(()=>{try{window.NOWARN=1;location.href=location.pathname}catch(e){}},2500);
 }
+/* ===== 1 Jan: transcript to the server as it goes ===== */
+const SUM_URL='https://script.google.com/macros/s/AKfycbzLQ4PROYWXOmbEWt2YxBJQOmJ3Qbd9GctrFXPeMKUTsJjP9FyDBxeLT4I25LxYLXVK/exec';
+let TRSENT=0,SUMD='',SUMGEN=0;
+function sumDate(){try{const d=new Date(LOG.start||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}catch(e){return 'x'}}
+function trSync(final){try{
+ if(!SUM_URL||!room)return;
+ if(!SUMD)SUMD=sumDate();
+ const all=(LOG.tr||[]).slice().sort((a,b)=>a.ts-b.ts);
+ if(all.length>TRSENT){
+  const fresh=all.slice(TRSENT).map(x=>[new Date(x.ts).toLocaleTimeString('en-GB'),x.n||'',String(x.t||'').slice(0,600)]);
+  TRSENT=all.length;
+  const st={c:String(room),title:'حصة '+room,t:String(typeof name!=='undefined'?name:''),d:SUMD,min:Math.round((Date.now()-(LOG.start||Date.now()))/60000)};
+  const body={a:'tr',c:String(room),d:SUMD,l:fresh,st:st};
+  if(!window.__AIKEYED){window.__AIKEYED=1;try{const cf=aiCfgAuto();body.ai={p:cf.p,m:cf.model,k:cf.key,u:cf.url||''}}catch(e){}}
+  fetch(SUM_URL,{method:'POST',keepalive:!!final,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).catch(()=>{});
+ }
+ if(final&&!SUMGEN){SUMGEN=1;setTimeout(()=>{try{fetch(SUM_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'sum',c:String(room),d:SUMD})}).catch(()=>{})}catch(e){}}},800)}
+}catch(e){}}
+setInterval(()=>{try{if(role=='t'&&!endDone)trSync(false)}catch(e){}},60000);
 function sxDropWatch(X){clearTimeout(X.dropT);if(X.bye||!X.had||!mlOn())return;
  X.dropT=setTimeout(()=>{if(!sxLive(X)||X.hub||X.bye)return;mailSend('⚠️ انقطع اتصال المعلم عن الحصة '+(X.title||X.room),'انقطع اتصال المعلم'+(X.tn?' ('+X.tn+')':'')+' عن الحصة ('+(X.title||X.room)+') منذ حوالي دقيقة ونصف ولم يعد. قد يكون أغلق الصفحة أو انقطع الإنترنت عنده.\nالوقت: '+mailNow())},90000)}
 </script>
