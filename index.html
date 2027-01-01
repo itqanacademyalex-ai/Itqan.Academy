@@ -547,7 +547,7 @@ const $=s=>document.querySelector(s);
 const PWA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.itqanApp&&window.itqanApp.prompt){window.prompt=(m,d)=>window.itqanApp.prompt(m,d);const b=document.querySelector('#jnone button');if(b)b.remove()}
-const VER='2027.01.64-fx';
+const VER='2027.01.65-fx';
 if(window.FX)(function(){let wl=null;const want=async()=>{try{if(!navigator.wakeLock||document.hidden||final)return;if(wl&&!wl.released)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null});try{window.ADG&&ADG.put('wakelock','on')}catch(e){}}catch(e){try{window.ADG&&ADG.put('wakelock','fail')}catch(x){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)want()});setInterval(want,20000)})();
 /* 🔄 فيه نسخة أحدث من الموقع؟ برّه الحصة: الصفحة بتتحدّث لوحدها لما تبقى في الخلفية (أو بزرار). جوه الحصة: تنبيه بس */
 setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=/const VER='([^']+)'/.exec(t);if(!m||m[1]===VER)return;
@@ -984,6 +984,10 @@ const REC_HOSTS=[
 ];
 /* هامش الأمان: لازم يبقى أكبر من أكبر تسجيل واحد، عشان الحساب مايتمليش في نص الرفع (ونضيّع آخر الفيديو).
    حصة ساعتين ≈ 700 ميجا فيديو، فـ 300 ميجا قليل — سيبها 1 جيجا، وكبّرها لو الحصص أطول من كده */
+/* 1 Jan: 0 = lesson recordings never leave the teacher's device; the server recorder owns them.
+   1 = the old device uploader comes back. Board PDFs, transcripts and shared files still go
+   through driveUp() either way. */
+const DEV_REC_UP=0;
 const REC_MARGIN=1024*1024*1024;
 const REC_IX='itqan_rec_host'; /* رقم الحساب اللي بنرفع عليه دلوقتي — محفوظ على الجهاز عشان يفضل بعد أي تحديث للصفحة */
 function recIdx(){try{const i=+localStorage.getItem(REC_IX);return i>=0&&i<REC_HOSTS.length?i:0}catch(e){return 0}}
@@ -4073,6 +4077,9 @@ function flock_(c,f,fn){
  M[k]=tail;tail.then(()=>{if(M[k]===tail)delete M[k]});
  return p}
 function recUp(meta,onSt){
+ /* 1 Jan: with DEV_REC_UP=0 a lesson recording never reaches this uploader - it returns a sink
+    that swallows the chunks, so the recorder keeps running and nothing is queued for Drive. */
+ if(!DEV_REC_UP){const _noop={meta:meta,q:[],mem:[],busy:1,fin:1,err:'',needDisk:0,add:function(){},pump:function(){},save:function(){}};try{onSt&&onSt()}catch(e){}return _noop}
  const U={meta,q:[],busy:0,err:'',fails:0,fin:0,ok:Date.now(),firstAt:Date.now()};
  const sv=()=>rtx('meta','readwrite',s=>s.put(meta)).catch(()=>{});
  /* كل طلب ليه مهلة دقيقتين: لو النت اتغيّر (4G ← Wi-Fi) الطلب بيعلّق للأبد — كده بيتلغى ويتعاد لوحده */
