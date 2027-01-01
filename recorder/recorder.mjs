@@ -33,6 +33,9 @@ const CFG = {
  maxMin: +(process.env.MAX_MINUTES || 180),
  /* minutes kept free at the end of a runner for the convert + verify + upload */
  reserve: +(process.env.STOP_RESERVE_MIN || 10),
+ /* seconds of no new bytes before the feed is called dead. A real lesson adds bytes on
+  * every 20 s poll (measured: 238 KB -> 810 KB in 40 s), so 180 s is nine silent polls. */
+ stallSec: +(process.env.MEDIA_STALL_SEC || 180),
  vb: +(process.env.REC_VBPS || 180000),
  ab: +(process.env.REC_ABPS || 24000),
  fps: +(process.env.REC_FPS || 8),
@@ -422,6 +425,7 @@ async function recordRoom(pick) {
  * A dropped connection or a vanished track is never a close signal, so nothing here
  * keys off the media path; only the room's own "closed" report or a 3 minute absence. */
  let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0, lastMark = 0;
+ let lastGrowBytes = -1, stallSince = 0;
  const AWAY_STOP_MS = +(process.env.AWAY_MINUTES || 3) * 60000;
  const startDeadlineMax = Date.now() + CFG.maxMin * 60000;
  const deadline = Math.min(startDeadlineMax, hardStop);
@@ -456,6 +460,20 @@ async function recordRoom(pick) {
  const mins = Math.round((Date.now() - Date.parse(result.recStart)) / 60000);
  if (Date.now() - lastMark > 60000) { lastMark = Date.now(); recMark(room, dh, 0); }
  log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?') + (st && st.rec && st.rec.detail && st.rec.detail.length ? ' · ' + st.rec.detail.join(' ') : ''));
+
+ /* 1 Jan: a dead feed looks exactly like a quiet lesson until you look at the bytes.
+  * The room can stop sending while its page stays alive and keeps heartbeating, which is
+  * what happened in shk7 at 11:53: two recorders lost every track at the same second and
+  * recorded a blank placeholder for 15 more minutes. If the file has not grown for
+  * MEDIA_STALL_SEC, stop and mark it partial so a half lesson is never passed off as one. */
+ if (lastBytes > lastGrowBytes) { lastGrowBytes = lastBytes; stallSince = 0; }
+ else if (!stallSince) stallSince = Date.now();
+ if (stallSince && Date.now() - stallSince >= CFG.stallSec * 1000) {
+  result.partial = true;
+  result.notes.push('media stalled ' + Math.round(CFG.stallSec / 60) + ' min - partial');
+  log('media stalled: no new bytes for ' + CFG.stallSec + 's - stopping, the file will be marked PARTIAL');
+  break;
+ }
 
  if (awaySince && Date.now() - awaySince >= AWAY_STOP_MS) { result.notes.push('teacher away ' + Math.round(AWAY_STOP_MS / 60000) + ' min'); break; }
  if (Date.now() > deadline) {
@@ -556,7 +574,7 @@ async function recordRoom(pick) {
  if (free >= 0) log('Drive free space: ' + Math.round(free / 1073741824 * 10) / 10 + ' GB');
  const group = (pick.group || '').replace(/[\\:*?"<>|]/g, '_').trim() || 'حصة';
  const folder = group + ' (' + room.toUpperCase() + ')/' + stamp;
- const name = group + '_' + stamp + '.mp4';
+ const name = group + '_' + stamp + (result.partial ? '_PARTIAL' : '') + '.mp4';
  try {
  const up = await uploadFile({ reg: CFG.reg, room, hash: h, folder, name, mime: 'video/mp4', file: mp4, log });
  result.drive = { folder, name, fileId: up.id || '', url: up.id ? 'https://drive.google.com/file/d/' + up.id + '/view' : '' };
