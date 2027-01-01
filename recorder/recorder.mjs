@@ -495,7 +495,14 @@ async function recordRoom(pick) {
  if (Date.now() - lastDupCheck > 120000) {
   lastDupCheck = Date.now();
   const nowSup = await supCount();
-  if (nowSup > 1) { dupStrikes++; log('second recorder check: ' + nowSup + ' supervisors in the room (strike ' + dupStrikes + '/2)'); }
+  /* 1 Jan 22:12: log who the other supervisor is, by name and peer id, so a real lesson tells
+   * us how to tell a second recorder from a human supervisor instead of guessing by the name. */
+  if (nowSup > 1) {
+   dupStrikes++;
+   let who = '';
+   try { who = await page.evaluate(() => JSON.stringify(Object.values((typeof conns !== 'undefined' && conns) || {}).filter((o) => o && /academic supervisor|المسجل/i.test(String(o.name || ''))).map((o) => ({ n: String(o.name || '').slice(0, 24), id: String((o.c && o.c.peer) || o.peer || '').slice(0, 24), sid: String(o.sid || '').slice(0, 8) })))); } catch (e) {}
+   log('second recorder check: ' + nowSup + ' supervisors in the room (strike ' + dupStrikes + '/2) ' + who);
+  }
   else dupStrikes = 0;
   if (dupStrikes >= 2) {
    result.dup = true;
