@@ -14,11 +14,16 @@ import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 import { startServer } from './server.mjs';
-import { uploadFile, freeSpace, StreamUploader } from './upload.mjs';
+import { uploadFile, freeSpace, StreamUploader, setUploadUrl } from './upload.mjs';
 import { sendEndedEmail, endedMessage } from './mail.mjs';
 
 const DEFAULT_REG = 'https://script.google.com/macros/s/AKfycbxhgZRvumyMQNCnM-ILPktMdO9sPkB5F28XFxg1dwIavRN6oGnPQFsSCYLRI0rENZdoaQ/exec';
 const DEFAULT_HUB = 'https://itqan-hub.itqanacademy-alex.workers.dev';
+
+/* 1 Jan: recordings are delivered by the 2015 uploader when ITQAN_UP_URL is set.
+   The registry keeps doing everything else. Unset = upload through the registry as before. */
+const UP_URL = String(process.env.ITQAN_UP_URL || '').trim();
+setUploadUrl(UP_URL);
 
 const CFG = {
  root: path.resolve(process.env.REPO_ROOT || '.'),
@@ -531,6 +536,11 @@ async function recordRoom(pick) {
  return result;
  }
 
+ if (live && live.ok && (live.bytes || 0) >= 20000 && !live.id) {
+ log('FAILED: the uploader accepted ' + live.bytes + ' bytes but returned no file id - the recording is NOT on Drive');
+ result.error = 'upload finished without a file id';
+ return result;
+ }
  if (live && live.ok && (live.bytes || 0) >= 20000) {
  /* the file is already on Drive: verify the local copy for the record, then stop */
  result.drive = { folder: up.folder, name: up.name, fileId: live.id || '', url: live.id ? 'https://drive.google.com/file/d/' + live.id + '/view' : '' };

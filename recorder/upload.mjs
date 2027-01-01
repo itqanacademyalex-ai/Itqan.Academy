@@ -12,6 +12,13 @@ import fs from 'node:fs';
 
 const CHUNK = 1572864; /* 6 x 256 KiB, same piece size the page uses */
 
+/* 1 Jan: the recording itself can go to a different Apps Script than the registry.
+   The registry stays where it is (rooms, codes, homework, PDFs, mail); only the bytes
+   of the recording move, so the Drive file is created by the account that owns the
+   uploader - that is what moves the storage quota. Unset = everything on the registry. */
+let UP_URL = '';
+export function setUploadUrl(u) { UP_URL = String(u || '').trim(); }
+
 async function post(url, body, timeoutMs = 120000) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), timeoutMs);
@@ -42,6 +49,7 @@ export async function freeSpace(reg) {
 }
 
 export async function uploadFile({ reg, room, hash, folder, name, mime, file, log = () => {} }) {
+  reg = UP_URL || reg;
   const size = fs.statSync(file).size;
   if (!size) throw new Error('empty file');
   let session = null;
@@ -114,6 +122,7 @@ export async function uploadFile({ reg, room, hash, folder, name, mime, file, lo
  */
 export class StreamUploader {
   constructor({ reg, room, hash, folder, name, mime, log = () => {}, piece = CHUNK }) {
+    reg = UP_URL || reg;
     this.reg = reg; this.room = room; this.hash = hash; this.folder = folder;
     this.name = name; this.mime = mime; this.log = log; this.piece = piece;
     this.session = null; this.off = 0; this.buf = [];
