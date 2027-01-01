@@ -31,6 +31,8 @@ const CFG = {
  watchSec: +(process.env.WATCH_SECONDS || 1200),
  pollSec: +(process.env.POLL_SECONDS || 20),
  maxMin: +(process.env.MAX_MINUTES || 180),
+ /* minutes kept free at the end of a runner for the convert + verify + upload */
+ reserve: +(process.env.STOP_RESERVE_MIN || 10),
  vb: +(process.env.REC_VBPS || 180000),
  ab: +(process.env.REC_ABPS || 24000),
  fps: +(process.env.REC_FPS || 8),
@@ -249,7 +251,7 @@ async function recordRoom(pick) {
  result.lessonStart = pick.firstSeen || new Date().toISOString();
 
  log('opening room ' + room + ' (group: ' + (pick.group || '?') + ')');
- const hardStop = T0 + CFG.budget * 60000 - 8 * 60000;
+ const hardStop = T0 + CFG.budget * 60000 - CFG.reserve * 60000;
  let feed = null; /* where every 2s chunk goes: into the live ffmpeg pipe */
  let up = null, ff = null; /* function scope: the live pipe is closed AFTER the try/finally */
  const srv = await startServer({
@@ -412,7 +414,8 @@ async function recordRoom(pick) {
  * keys off the media path; only the room's own "closed" report or a 3 minute absence. */
  let lastSeenAt = 0, hadRoom = false, awaySince = 0, lastBytes = 0;
  const AWAY_STOP_MS = +(process.env.AWAY_MINUTES || 3) * 60000;
- const deadline = Math.min(Date.now() + CFG.maxMin * 60000, hardStop);
+ const startDeadlineMax = Date.now() + CFG.maxMin * 60000;
+ const deadline = Math.min(startDeadlineMax, hardStop);
  for (;;) {
  await sleep(CFG.pollSec * 1000);
  const st = await page.evaluate(() => ({
@@ -445,7 +448,13 @@ async function recordRoom(pick) {
  log('t+' + mins + 'm · ' + Math.round(lastBytes / 1024) + ' KB · in-room=' + (st && st.admitted) + ' · listed=' + !!rec + (awaySince ? ' · away ' + Math.round((Date.now() - awaySince) / 1000) + 's' : '') + ' · tracks=' + (st && st.rec ? st.rec.videoLive + 'v/' + st.rec.audioLive + 'a' : '?') + (st && st.rec && st.rec.detail && st.rec.detail.length ? ' · ' + st.rec.detail.join(' ') : ''));
 
  if (awaySince && Date.now() - awaySince >= AWAY_STOP_MS) { result.notes.push('teacher away ' + Math.round(AWAY_STOP_MS / 60000) + ' min'); break; }
- if (Date.now() > deadline) { result.notes.push('hit MAX_MINUTES'); break; }
+ if (Date.now() > deadline) {
+  /* say which limit stopped it: a lesson cut by the runner budget is a coverage bug,
+   * a lesson cut by MAX_MINUTES is the runaway guard doing its job */
+  const byMax = (deadline === startDeadlineMax);
+  result.notes.push(byMax ? 'hit MAX_MINUTES' : 'hit runner budget (' + CFG.budget + ' min - ' + CFG.reserve + ' reserve)');
+  break;
+ }
  }
 
  /* 01.54: no recMark(0) from here either — the teacher page clears the badge by itself once
