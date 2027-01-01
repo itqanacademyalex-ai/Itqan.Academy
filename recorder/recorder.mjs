@@ -124,12 +124,20 @@ async function resolveDirHash() {
 /* live rooms: the registry knows (teacher reports every minute), the Worker also has /rep/live */
 async function liveRooms() {
  if (CFG.test) return { src: 'test', rooms: CFG.room ? [{ room: CFG.room, group: '', teacher: '' }] : [] };
+ /* 1 Jan: neither list is allowed to say "no live rooms" on its own. The registry marker
+  * expires 150 s after the page's last heartbeat and its cache can be rewritten under us,
+  * while the page also posts a snapshot to the Worker every 45 s. Both are read and the
+  * rooms are merged, so one source going quiet can no longer hide a live lesson. */
+ const rooms = [];
+ let regOk = false, hubOk = false;
  const h = dirHash();
  if (h) {
  try {
  const j = await regPost({ a: 'lvl', h, all: 1 });
- if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: x.c, group: x.n || '', teacher: x.t || '', at: x.at || 0, rc: !!x.rc })) };
- if (j && j.e) log('lvl said: ' + j.e);
+ if (j && j.ok && Array.isArray(j.live)) {
+ regOk = true;
+ j.live.forEach((x) => rooms.push({ room: String(x.c || '').toLowerCase(), group: x.n || '', teacher: x.t || '', at: +x.at || 0, rc: !!x.rc }));
+ } else if (j && j.e) log('lvl said: ' + j.e);
  } catch (e) { log('lvl failed: ' + e.message); }
  }
  if (CFG.repKey) {
@@ -137,14 +145,18 @@ async function liveRooms() {
  const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
  const j = await r.json();
  if (j && j.ok) {
- return {
- src: 'rep/live',
- rooms: (j.live || []).filter((x) => !x.closed).map((x) => ({ room: x.room, group: (x.teacher && x.teacher.name) || '', teacher: (x.teacher && x.teacher.name) || '', at: x.at || 0 }))
- };
+ hubOk = true;
+ (j.live || []).filter((x) => !x.closed).forEach((x) => {
+ const c = String(x.room || '').toLowerCase(), nm = (x.teacher && x.teacher.name) || '';
+ const have = rooms.find((y) => y.room === c);
+ if (!have) rooms.push({ room: c, group: nm, teacher: nm, at: +x.at || 0, rc: false });
+ else { if (!have.at) have.at = +x.at || 0; if (!have.group && nm) { have.group = nm; have.teacher = nm; } }
+ });
  }
  } catch (e) { log('rep/live failed: ' + e.message); }
  }
- return { src: 'none', rooms: [] };
+ const src = [regOk ? 'registry' : null, hubOk ? 'rep/live' : null].filter(Boolean).join('+') || 'none';
+ return { src: src, rooms: rooms };
 }
 
 /* Is a recorder already inside this room? The teacher's page reports the participants
@@ -225,21 +237,10 @@ async function roomLive(room) {
 /* live rooms with the moment the teacher last reported in (null = unknown) */
 async function liveList() {
  if (CFG.test) return null;
- const h = dirHash();
- if (h) {
- try {
- const j = await regPost({ a: 'lvl', h }, 30000);
- if (j && j.ok && Array.isArray(j.live)) return { src: 'registry', rooms: j.live.map((x) => ({ room: String(x.c || '').toLowerCase(), at: +x.at || 0 })) };
- } catch (e) {}
- }
- if (CFG.repKey) {
- try {
- const r = await fetch(CFG.hub + '/rep/live', { headers: { 'x-rep-key': CFG.repKey } });
- const j = await r.json();
- if (j && j.ok) return { src: 'rep/live', rooms: (j.live || []).filter((x) => !x.closed).map((x) => ({ room: String(x.room).toLowerCase(), at: +x.at || 0 })) };
- } catch (e) {}
- }
- return null;
+ /* same two sources as liveRooms(): the registry on its own is not allowed to say a room is gone */
+ const d = await liveRooms();
+ if (!d || d.src === 'none') return null;
+ return { src: d.src, rooms: d.rooms.map((x) => ({ room: String(x.room || '').toLowerCase(), at: +x.at || 0 })) };
 }
 
 /* did the teacher page report an explicit end (red button)? null = cannot tell */
@@ -388,6 +389,20 @@ async function recordRoom(pick) {
  }
  log('admitted into the room after ' + Math.round((Date.now() - admitT0) / 1000) + 's (' + (dvProbe.key ? 'signed supervisor hello' : 'unsigned join, manual admit') + ')');
 
+ /* 1 Jan: two recorders inside one room made two copies of the same lesson (19:12-19:28 and
+  * 19:29-19:38 on 1 Jan). The marker goes in the moment we are inside instead of 60 s later,
+  * and a second supervisor already in the room means this run leaves without making a file. */
+ try { await recMark(room, dirHash(), 0); } catch (e) {}
+ const supCount = async () => {
+  try { return await page.evaluate(() => { try { return Object.keys((typeof H !== 'undefined' && H.stu) || {}).filter((n) => /academic supervisor/i.test(n)).length; } catch (e) { return 0; } }); } catch (e) { return 0; }
+ };
+ let sup = await supCount();
+ if (sup < 2) { await sleep(5000); sup = Math.max(sup, await supCount()); }
+ if (sup > 1) {
+  log('another recorder is already inside room ' + room + ' (' + sup + ' supervisors) - leaving without recording');
+  return { room: room, recStart: new Date().toISOString(), recStop: new Date().toISOString(), bytes: 0, chunks: 0, seconds: 0, notes: ['another recorder was already inside - no file made'], skipped: 'second recorder' };
+ }
+
  /* 01.54: the notice is lit on the teacher page by this page's hello (rec:1 on the supervisor
  path), and the teacher's own broadcast carries it to every admitted student. Calling recMark here
  only ever set st.rec on this headless page and broadcast to nobody, which is why the old line
@@ -462,12 +477,12 @@ async function recordRoom(pick) {
 
  /* the page itself reported the red button */
  if (end === true) { result.notes.push('explicit end (page reported closed)'); break; }
- /* the room vanished right after a fresh heartbeat: that is liveOff(), i.e. the red button.
- A dropped tab keeps the room listed for ~150s, so it never matches this. */
- if (L && !rec && hadRoom && lastSeenAt && Date.now() - lastSeenAt < 120000) {
- result.notes.push('explicit end (room went offline right after its last heartbeat)');
- break;
- }
+ /* 1 Jan: "the room vanished from the list" is not a stop signal any more. It ended five
+  * sessions of one live lesson on 1 Jan (18:51, 19:28, 19:38) because the registry marker
+  * expires 150 s after the page's last heartbeat while the room itself is still up, and the
+  * old window here was 120 s. A recording now ends only on the hub's closed flag (the page
+  * sets it on the red button - explicitEnd() above) or on 3 minutes with no teacher inside.
+  * A vanished listing is still printed in the t+ line below, it just no longer ends a lesson. */
 
  /* presence = the room connection itself. The registry listing is only used for the
  explicit-end fast path above, so a registry hiccup can never end a recording. */
