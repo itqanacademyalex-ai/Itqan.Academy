@@ -25,9 +25,9 @@ on:
         required: false
         default: ''
       max_minutes:
-        description: 'Hard cap for one lesson'
+        description: 'Runaway guard for one lesson - not a lesson length. Real lessons end on the red button or 3 min with no teacher'
         required: false
-        default: '300'
+        default: '180'
       dry:
         description: '1 = only log which rooms would be entered; 0 = really join and record'
         required: false
@@ -121,8 +121,11 @@ jobs:
           WATCH_SECONDS: '1200'
           POLL_SECONDS: '20'
           AWAY_MINUTES: '3'
-          # stop starting new lessons at 60 min and never run past 350 (the job timeout)
-          RUN_BUDGET_MIN: '60'
+          # A runner must outlast a whole lesson: 150 min of budget keeps 10 min free for the
+          # convert and upload, so a 90-minute lesson is recorded to its own close. The only
+          # stop rules that end a lesson are the red button and 3 minutes with no teacher.
+          RUN_BUDGET_MIN: '150'
+          STOP_RESERVE_MIN: '10'
           MIN_LESSON_MIN: '3'
           REC_VBPS: '180000'
           REC_ABPS: '24000'
